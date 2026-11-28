@@ -398,7 +398,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.28-2239";</script>
+<script>window.TDH_VERSION="2026.11.28-2309";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -957,7 +957,7 @@
 // 權限只有 drive.file：只能看到這個 app 自己建立的檔案，碰不到使用者其他的雲端資料。
 (() => {
   const T = window.__tdh;
-  const SCOPE = "openid email https://www.googleapis.com/auth/drive.file";
+  const SCOPE = "openid email profile https://www.googleapis.com/auth/drive.file";
   const AT = "tdh.gat";   // 存短效權杖（約一小時）
   let conf = null, access = (() => { try { return JSON.parse(localStorage.getItem(AT) || "null"); } catch (e) { return null; } })();
   const redirect = () => location.origin + "/";
@@ -1054,7 +1054,7 @@
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { error: "Google 登入失敗：" + (j.detail || j.error || r.status) };
     saveAccess(j.access_token, j.expires_in || 3600);
-    T.setCfg(Object.assign({ gEmail: j.email || T.cfg.gEmail || "" }, j.refresh_token ? { gRefresh: j.refresh_token } : {}));
+    T.setCfg(Object.assign({ gEmail: j.email || T.cfg.gEmail || "", gName: j.name || T.cfg.gName || "", gPic: j.picture || T.cfg.gPic || "" }, j.refresh_token ? { gRefresh: j.refresh_token } : {}));
     // 登入畫面上「雲端硬碟」那一項沒打勾：Google 不給存取檔案的權限
     if (j.scope && !/drive\.file|auth\/drive\b/.test(j.scope)) { try { sessionStorage.setItem("tdh.noScope", "1"); } catch (e) {} }
     else { try { sessionStorage.removeItem("tdh.noScope"); } catch (e) {} }
@@ -1115,12 +1115,14 @@
   }
   // 舊的資料表少了新欄位 → 自動補在最右邊
   async function fixHeaders(id) {
-    const r = await T.google.api(`${SS(id)}/values:batchGet?` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!1:1`)).join("&"));
+    const r = await T.google.api(`${SS(id)}/values:batchGet?` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ30`)).join("&"));
     const data = [];
     KINDS.forEach((k, i) => {
-      const head = ((r.valueRanges[i] || {}).values || [[]])[0] || [];
+      const vals = (r.valueRanges[i] || {}).values || [];
+      let hi = vals.findIndex(v => String((v || [])[0] || "").trim() === "id"); if (hi < 0) hi = 0;
+      const head = vals[hi] || [];
       const miss = ["id"].concat(S[k].fields.map(f => f[0])).filter(n => !head.includes(n));
-      if (miss.length) data.push({ range: `'${S[k].tab}'!${colL(head.length)}1`, values: [miss] });
+      if (miss.length) data.push({ range: `'${S[k].tab}'!${colL(head.length)}${hi + 1}`, values: [miss] });
     });
     if (data.length) await T.google.api(`${SS(id)}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data } });
   }
@@ -1136,10 +1138,47 @@
     loading = (async () => {
       const id = T.cfg.gData; if (!id) throw err("not_configured", "還沒設定資料");
       const r = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
-      T.snap.set("g:data", { at: Date.now(), r });
-      cache = build(r, Date.now()); return cache;
+      let rr = r;
+      if (await repair(id, r)) rr = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
+      T.snap.set("g:data", { at: Date.now(), r: rr });
+      cache = build(rr, Date.now()); return cache;
     })().finally(() => { loading = null; });
     return loading;
+  }
+  // ---------- 自動修復：資料被寫歪（標題不在第 1 列、整列跑到右邊）就整理回來，整理前先備份成新分頁 ----------
+  const isId = (x) => /^[0-9a-f]{32}$/.test(String(x || "").trim());
+  async function repair(id, r) {
+    const fixes = [];
+    KINDS.forEach((k, i) => {
+      const vals = (r.valueRanges[i] || {}).values || [];
+      let hi = -1, hx = 0;
+      vals.forEach((row, y) => (row || []).forEach((cell, x) => { if (hi < 0 && String(cell).trim() === "id" && (x === 0 || isId((vals[y] || [])[x - 1]) === false)) { const nx = (row[x + 1] || ""); if (nx === S[k].fields[0][0]) { hi = y; hx = x; } } }));
+      if (hi < 0) return;
+      const head = vals[hi].slice(hx); let w = head.length; while (w && !head[w - 1]) w--; const H = head.slice(0, w);
+      const recs = [], seen = new Set();
+      vals.forEach((row, y) => {
+        for (let x = 0; x < (row || []).length; x++) {
+          if (y === hi && x === hx) { x += w - 1; continue; }
+          if (String(row[x]).trim() === "id" && row[x + 1] === S[k].fields[0][0]) { x += w - 1; continue; }   // 多出來的標題
+          if (isId(row[x]) && !seen.has(String(row[x]).trim())) { seen.add(String(row[x]).trim()); recs.push(row.slice(x, x + w)); x += w - 1; }
+        }
+      });
+      const ok = hi === 0 && hx === 0 && vals.every((row, y) => y === 0 || !(row || []).length || (isId(row[0]) && !(row || []).slice(w).some(c => String(c).trim() !== "")));
+      if (!ok) fixes.push({ k, vals, H, recs });
+    });
+    if (!fixes.length) return false;
+    const stamp = new Date(), tag = `${stamp.getMonth() + 1}${String(stamp.getDate()).padStart(2, "0")}-${String(stamp.getHours()).padStart(2, "0")}${String(stamp.getMinutes()).padStart(2, "0")}`;
+    for (const f of fixes) {
+      const tab = S[f.k].tab, bk = `備份_${tab}_${tag}`;
+      try {
+        await T.google.api(`${SS(id)}:batchUpdate`, { method: "POST", body: { requests: [{ addSheet: { properties: { title: bk } } }] } });
+        await T.google.api(`${SS(id)}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data: [{ range: `'${bk}'!A1`, values: f.vals.map(r0 => (r0 || []).map(c => c === undefined ? "" : c)) }] } });
+      } catch (e) { console.warn("備份失敗，先不整理", e); continue; }
+      await T.google.api(`${SS(id)}/values:batchClear`, { method: "POST", body: { ranges: [`'${tab}'!A1:AZ5000`] } });
+      await T.google.api(`${SS(id)}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data: [{ range: `'${tab}'!A1`, values: [f.H].concat(f.recs.map(r0 => f.H.map((_, j) => r0[j] === undefined ? "" : r0[j]))) }] } });
+    }
+    if (T.toast) T.toast("資料表的排列被打亂了，已經幫你整理好（原本的樣子備份在新分頁）");
+    return true;
   }
   const loadW = () => load(!cache || !!cache.snap);
   // 找某一筆：記憶體裡沒有就重新向雲端讀一次再找（剛新增、或別的裝置改過）
@@ -1153,16 +1192,18 @@
       const c = { at, byId: {} };
       KINDS.forEach((k, i) => {
         const vals = (r.valueRanges[i] || {}).values || [];
-        const head = vals[0] || [];
+        // 標題列：A 欄是「id」的那一列（通常是第 1 列；被人動過也找得到）
+        let hi = vals.findIndex(v => String((v || [])[0] || "").trim() === "id"); if (hi < 0) hi = 0;
+        const head = vals[hi] || [];
         const rows = [];
-        for (let j = 1; j < vals.length; j++) {
+        for (let j = hi + 1; j < vals.length; j++) {
           const v = vals[j], rid = String(v[0] || "").trim();
           if (!rid) continue;
           const o = {}; head.forEach((h, x) => { if (h && h !== "id") o[h] = v[x] === undefined ? "" : v[x]; });
           const rec = { id: rid, kind: k, row: j + 1, v: o };
           rows.push(rec); c.byId[rid] = rec;
         }
-        c[k] = { head, rows };
+        c[k] = { head, rows, hrow: hi + 1, next: Math.max(vals.length, hi + 1) + 1 };
       });
       return c;
     }
@@ -1287,21 +1328,44 @@
   async function create(kind, props, content) {
     const c = await load(true), tab = S[kind].tab, head = c[kind].head;
     const id = T.hex32(), row = head.map(h => h === "id" ? id : h === "內容" && content ? JSON.stringify(content) : props[h] !== undefined ? cellOf(kind, h, props[h]) : "");
-    const r = await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent(`'${tab}'!A1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: "POST", body: { values: [row] } });
-    const m = String((r.updates || {}).updatedRange || "").match(/(\d+)(?::[A-Z]+\d+)?$/);
-    const rec = { id, kind, row: m ? +m[1] : c[kind].rows.length + 2, v: Object.fromEntries(head.map((h, i) => [h, row[i]])) };
+    // 直接寫到最後一列的下一列（不用 append：append 有時會把資料寫到右邊的欄位或標題上面）
+    const n = c[kind].next;
+    await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent(`'${tab}'!A${n}`)}?valueInputOption=RAW`, { method: "PUT", body: { range: `'${tab}'!A${n}`, majorDimension: "ROWS", values: [row] } });
+    c[kind].next = n + 1;
+    const rec = { id, kind, row: n, v: Object.fromEntries(head.map((h, i) => [h, row[i]])) };
     c[kind].rows.push(rec); c.byId[id] = rec; T.snap.drop(k => k === "g:data");
     return id;
   }
   async function remove(kind, id) {
     const c = await load(true), rec = c.byId[idOf(id)]; if (!rec) return;
+    // 刪之前再確認那一列真的是這筆，不會刪到別列或標題
+    const chk = await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent(`'${S[kind].tab}'!A${rec.row}`)}`);
+    if (rec.row <= c[kind].hrow || String((((chk.values || [])[0]) || [])[0] || "").trim() !== rec.id) throw err("changed", "資料表剛被改過，請下拉重新整理後再刪一次");
     const meta = await T.google.api(`${SS(T.cfg.gData)}?fields=sheets.properties`);
     const sh = (meta.sheets || []).find(s => s.properties.title === S[kind].tab);
     await T.google.api(`${SS(T.cfg.gData)}:batchUpdate`, { method: "POST", body: { requests: [{ deleteDimension: { range: { sheetId: sh.properties.sheetId, dimension: "ROWS", startIndex: rec.row - 1, endIndex: rec.row } } }] } });
     drop();
   }
 
+  // ---------- 個人設定也存在資料表的「設定」分頁：換手機、刪了主畫面圖示，登入同一個 Google 帳號就回來 ----------
+  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme"];
+  async function prefsGet() {
+    try {
+      const meta = await T.google.api(`${SS(T.cfg.gData)}?fields=sheets.properties.title`);
+      if (!(meta.sheets || []).some(x => x.properties.title === "設定")) return null;
+      const r = await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent("'設定'!A1:B40")}`); const o = {}; (r.values || []).forEach(([k, v]) => { if (PREF_KEYS.includes(k)) o[k] = v || ""; }); return o; }
+    catch (e) { return null; }
+  }
+  async function prefsSet(o) {
+    const id = T.cfg.gData; if (!id) return;
+    const rows = [["設定（劇場幫幫自動寫入，可以不用管）", ""]].concat(PREF_KEYS.map(k => [k, o[k] ?? ""]));
+    const put = () => T.google.api(`${SS(id)}/values/${encodeURIComponent("'設定'!A1")}?valueInputOption=RAW`, { method: "PUT", body: { range: "'設定'!A1", majorDimension: "ROWS", values: rows } });
+    const meta = await T.google.api(`${SS(id)}?fields=sheets.properties.title`);
+    if (!(meta.sheets || []).some(x => x.properties.title === "設定")) { try { await T.google.api(`${SS(id)}:batchUpdate`, { method: "POST", body: { requests: [{ addSheet: { properties: { title: "設定" } } }] } }); } catch (e) {} }
+    await put();
+  }
   T.gstore = {
+    prefsGet, prefsSet,
     ensure, load, queryView, fetchText, updateContent, updateProps, create, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },
     async update(kind, id, vals) { const rec = await recOf(id); if (!rec) throw err("not_found", "找不到這筆資料"); await writeFields(rec, vals); },
@@ -1486,6 +1550,11 @@
   T.applyTheme = applyTheme;
   T.toast = (m) => toast(m);
   T.solo = () => T.cfg.use === "solo";
+  T.logout = () => {
+    const g = T.cfg.mode === "google";
+    if (!confirm(g ? "確定要登出？\n你的資料和設定都存在 Google 雲端，下次登入同一個帳號就會回來。" : "確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) return;
+    ["tdh.settings.v1", "tdh.gat", "tdh.tab", "tdh.recent"].forEach(k => localStorage.removeItem(k)); if (T.snap) T.snap.clear(); location.reload();
+  };
   T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明
   T.help = (text) => `<button type="button" class="tdh-q" data-help="${String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" aria-label="說明">?</button>`;
@@ -1643,7 +1712,7 @@
           <button class="ghost" id="tdhSwitch">${mode === "google" ? "改用 Notion" : "改用 Google 雲端"}</button></div>
         ${googleCard(true)}
         ${mode === "notion" ? notionCard(c, seen, true) : ""}
-        <div class="tdh-st tdh-end"><button class="ghost" id="tdhClose">關閉</button><button class="danger" id="tdhOut">登出並清除設定</button></div>`;
+        <div class="tdh-st tdh-end"><button class="ghost" id="tdhClose">關閉</button><button class="danger" id="tdhOut">${T.cfg.mode === "google" ? "登出" : "登出並清除設定"}</button></div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.gData)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
     } else if (mode === "notion" || resume === "notion") {
@@ -1694,6 +1763,14 @@
         try {
           await T.gstore.ensure((m) => { const x = $("tdhGStep"); if (x) x.textContent = m; });
           $("tdhGStep").innerHTML = `<span class="ok">✓ 資料放在你的雲端硬碟「劇場幫幫 / 劇場幫幫資料」</span>`;
+          // 換手機、重新加到主畫面：從雲端把之前的設定拿回來，直接進去
+          const pf = await T.gstore.prefsGet();
+          if (pf && pf.tdName) {
+            T.setCfg(Object.assign({}, pf, { named: true }));
+            try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
+            $("tdhGStep").innerHTML += `<div class="ok" style="margin-top:6px">✓ 歡迎回來，${esc(pf.tdName)}！已經找回你的設定</div>`;
+            setTimeout(() => location.reload(), 900); return;
+          }
           showWho();
         } catch (e) {
           if (/insufficient authentication scopes|insufficientPermissions|PERMISSION_DENIED/i.test(String(e.message || e)) || e.code === "forbidden") { noScope(); return; }
@@ -1765,6 +1842,7 @@
       const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
       if (crewLike && !force && !T.cfg.use) patch.use = "solo";   // Crew、助理第一次設定：預設用個人打卡
       T.setCfg(patch);
+      if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {});
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
       if (!force) { location.reload(); return; }
       changed = true; toast("已儲存");
@@ -1774,7 +1852,7 @@
       ov.querySelectorAll("[data-ui-v]").forEach(x => x.classList.toggle("on", x === b)); toast("返回後切換成 " + b.dataset.uiV);
     });
     ov.querySelectorAll("[data-use-v]").forEach(b => b.onclick = () => {
-      T.setCfg({ use: b.dataset.useV }); try { localStorage.removeItem("tdh.tab"); } catch (e) {} changed = true;
+      T.setCfg({ use: b.dataset.useV }); if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {}); try { localStorage.removeItem("tdh.tab"); } catch (e) {} changed = true;
       ov.querySelectorAll("[data-use-v]").forEach(x => x.classList.toggle("on", x === b)); toast("關閉設定後切換");
     });
     ov.querySelectorAll("[data-theme-v]").forEach(b => b.onclick = () => {
@@ -1796,7 +1874,7 @@
       if (T.cfg.mode === "google") { T.setCfg({ mode: "notion" }); ov.remove(); open(false, "notion"); }
       else { T.setCfg({ mode: "google" }); if (T.google.signedIn) { ov.remove(); open(false, "google"); } else T.google.login("setup"); }
     };
-    if ($("tdhOut")) $("tdhOut").onclick = () => { if (confirm("確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) { localStorage.removeItem("tdh.settings.v1"); localStorage.removeItem("tdh.gat"); if (T.snap) T.snap.clear(); location.reload(); } };
+    if ($("tdhOut")) $("tdhOut").onclick = () => T.logout();
   }
 
   T.openSettings = (cb) => open(true, undefined, cb);
@@ -2887,6 +2965,17 @@
   .pstick .sum-r{font-size:11px!important;line-height:1.5!important}
   .pstick .prog{margin-top:8px}.pstick .prog-t{font-size:11px;margin-bottom:4px}.pstick .prog-b{height:6px}
   .tdh-drawer [hidden]{display:none!important}
+  .tdh-drawer .acct{margin:0 2px 6px;border-top:1px solid var(--line);padding-top:8px}
+  .tdh-drawer .acc{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .2s}
+  .tdh-drawer .acc:active,.tdh-drawer .acct.open .acc{background:var(--sel)}
+  .tdh-drawer .acc img,.tdh-drawer .acc i{width:36px;height:36px;border-radius:50%;flex:0 0 auto;object-fit:cover}
+  .tdh-drawer .acc i{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink,#fff);font-style:normal;font-weight:800;font-size:16px}
+  .tdh-drawer .acc span{flex:1;min-width:0}.tdh-drawer .acc b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdh-drawer .acc small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tdh-drawer .acc em{width:7px;height:7px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(-45deg);transition:transform .25s;flex:0 0 auto;margin-right:4px}
+  .tdh-drawer .acct.open .acc em{transform:rotate(135deg)}
+  .tdh-drawer .accm{display:none}.tdh-drawer .acct.open .accm{display:block;animation:tdhViewIn .25s backwards}
+  .tdh-drawer .acc-note{font-size:12px;color:var(--muted);line-height:1.6;padding:6px 10px 4px}
+  .tdh-drawer #drOut{border:0;background:transparent;color:#c0392b;font:inherit;font-weight:700;font-size:14.5px;text-align:left;padding:8px 10px;cursor:pointer}
   .tdh-drawer .donate{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;margin:0 6px 8px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer;transition:background .2s,transform .12s}
   .tdh-drawer .donate span{grid-row:span 2;font-size:20px}.tdh-drawer .donate b{font-size:14px}.tdh-drawer .donate small{font-size:11.5px;color:var(--muted)}
   .tdh-drawer .donate:active{transform:scale(.98);background:var(--sel)}
@@ -3036,11 +3125,18 @@
       </div>
       <div class="sync" id="drSync"></div>
       ${DONATE_URL ? `<button class="donate" id="drDonate"><span>☕</span><b>支持劇場幫幫</b><small>維護需要時間和成本，喜歡的話請我喝杯咖啡</small></button>` : ""}
+      ${T.cfg.mode === "google" && T.cfg.gEmail ? `<div class="acct"><button class="acc" id="drAcct">${T.cfg.gPic ? `<img src="${T.cfg.gPic}" alt="" referrerpolicy="no-referrer">` : `<i>${(T.cfg.gName || T.cfg.tdName || T.cfg.gEmail || "?").trim().slice(0, 1).toUpperCase()}</i>`}<span><b>${(T.cfg.gName || T.cfg.tdName || "Google 帳號").replace(/</g, "&lt;")}</b><small>${T.cfg.gEmail.replace(/</g, "&lt;")}</small></span><em></em></button>
+        <div class="accm" id="drAcctM"><div class="acc-note">資料和設定都存在這個 Google 帳號的雲端硬碟。換手機、刪掉主畫面圖示，用同一個帳號登入就會回來。</div><button type="button" id="drOut">登出</button></div></div>` : ""}
       <div class="foot"><button class="it" data-set="1"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6 1.7 1.7 0 0 0 9.97 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></span>設定</button>${UI !== "D1" ? `<div class="ver">介面 ${UI}（測試）</div>` : ""}</div></div>`;
     document.body.appendChild(drawer);
     drawer.querySelector(".sh").onclick = closeDrawer;
     drawer.querySelectorAll("[data-v]").forEach(b => b.onclick = () => show(b.dataset.v));
     drawer.querySelector("[data-new]").onclick = () => show("cases", { add: true });
+    if (drawer.querySelector("#drAcct")) {
+      drawer.querySelector("#drAcct").onclick = () => drawer.querySelector(".acct").classList.toggle("open");
+      drawer.querySelector("#drOut").onclick = () => T.logout && T.logout();
+      const im = drawer.querySelector("#drAcct img"); if (im) im.onerror = () => { im.replaceWith(Object.assign(document.createElement("i"), { textContent: (T.cfg.gName || T.cfg.gEmail || "?").slice(0, 1).toUpperCase() })); };
+    }
     if (drawer.querySelector("#drDonate")) drawer.querySelector("#drDonate").onclick = () => { if (DONATE_URL) window.open(DONATE_URL, "_blank", "noopener"); else if (T.toast) T.toast("贊助連結準備中，謝謝你！"); };
     [["#dbTog", "#dbWrap"], ["#rcTog", "#rcWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
     drawer.querySelector("[data-set]").onclick = () => { T.openSettings && T.openSettings(() => openDrawer()); setTimeout(() => drawer.classList.remove("open"), 250); };
@@ -3189,6 +3285,8 @@
     let first = UI === "D2" ? "home" : "find"; try { first = localStorage.getItem("tdh.tab") || first; } catch (e) {}
     const ok = UI === "C" ? ["cases", "find", "live", "close", "lists"] : UI === "D1" ? ["find", "live", "close", "cases", "crew", "venue", "troupe"] : ["home", "find", "live", "close", "cases", "crew", "venue", "troupe"];
     { const tm = String((T.cfg && T.cfg.team) || "").trim(); if (tm && !/舞台/.test(tm)) document.documentElement.classList.add("tdh-noload"); }
+    // 舊使用者：把個人設定也存一份到雲端資料表
+    try { if (T.cfg.mode === "google" && T.cfg.named && T.gstore && !localStorage.getItem("tdh.prefsSynced")) T.gstore.prefsSet(T.cfg).then(() => localStorage.setItem("tdh.prefsSynced", "1")).catch(() => {}); } catch (e) {}
     if (SOLO) { const i = ok.indexOf("find"); if (i >= 0) ok.splice(i, 1); document.documentElement.classList.add("tdh-solo"); }
     if (!ok.includes(first)) first = UI === "D2" ? "home" : SOLO ? "live" : "find";
     setTimeout(() => show(first), 0);

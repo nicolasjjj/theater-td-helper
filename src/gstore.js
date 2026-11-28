@@ -49,12 +49,14 @@
   }
   // 舊的資料表少了新欄位 → 自動補在最右邊
   async function fixHeaders(id) {
-    const r = await T.google.api(`${SS(id)}/values:batchGet?` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!1:1`)).join("&"));
+    const r = await T.google.api(`${SS(id)}/values:batchGet?` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ30`)).join("&"));
     const data = [];
     KINDS.forEach((k, i) => {
-      const head = ((r.valueRanges[i] || {}).values || [[]])[0] || [];
+      const vals = (r.valueRanges[i] || {}).values || [];
+      let hi = vals.findIndex(v => String((v || [])[0] || "").trim() === "id"); if (hi < 0) hi = 0;
+      const head = vals[hi] || [];
       const miss = ["id"].concat(S[k].fields.map(f => f[0])).filter(n => !head.includes(n));
-      if (miss.length) data.push({ range: `'${S[k].tab}'!${colL(head.length)}1`, values: [miss] });
+      if (miss.length) data.push({ range: `'${S[k].tab}'!${colL(head.length)}${hi + 1}`, values: [miss] });
     });
     if (data.length) await T.google.api(`${SS(id)}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data } });
   }
@@ -70,10 +72,47 @@
     loading = (async () => {
       const id = T.cfg.gData; if (!id) throw err("not_configured", "還沒設定資料");
       const r = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
-      T.snap.set("g:data", { at: Date.now(), r });
-      cache = build(r, Date.now()); return cache;
+      let rr = r;
+      if (await repair(id, r)) rr = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
+      T.snap.set("g:data", { at: Date.now(), r: rr });
+      cache = build(rr, Date.now()); return cache;
     })().finally(() => { loading = null; });
     return loading;
+  }
+  // ---------- 自動修復：資料被寫歪（標題不在第 1 列、整列跑到右邊）就整理回來，整理前先備份成新分頁 ----------
+  const isId = (x) => /^[0-9a-f]{32}$/.test(String(x || "").trim());
+  async function repair(id, r) {
+    const fixes = [];
+    KINDS.forEach((k, i) => {
+      const vals = (r.valueRanges[i] || {}).values || [];
+      let hi = -1, hx = 0;
+      vals.forEach((row, y) => (row || []).forEach((cell, x) => { if (hi < 0 && String(cell).trim() === "id" && (x === 0 || isId((vals[y] || [])[x - 1]) === false)) { const nx = (row[x + 1] || ""); if (nx === S[k].fields[0][0]) { hi = y; hx = x; } } }));
+      if (hi < 0) return;
+      const head = vals[hi].slice(hx); let w = head.length; while (w && !head[w - 1]) w--; const H = head.slice(0, w);
+      const recs = [], seen = new Set();
+      vals.forEach((row, y) => {
+        for (let x = 0; x < (row || []).length; x++) {
+          if (y === hi && x === hx) { x += w - 1; continue; }
+          if (String(row[x]).trim() === "id" && row[x + 1] === S[k].fields[0][0]) { x += w - 1; continue; }   // 多出來的標題
+          if (isId(row[x]) && !seen.has(String(row[x]).trim())) { seen.add(String(row[x]).trim()); recs.push(row.slice(x, x + w)); x += w - 1; }
+        }
+      });
+      const ok = hi === 0 && hx === 0 && vals.every((row, y) => y === 0 || !(row || []).length || (isId(row[0]) && !(row || []).slice(w).some(c => String(c).trim() !== "")));
+      if (!ok) fixes.push({ k, vals, H, recs });
+    });
+    if (!fixes.length) return false;
+    const stamp = new Date(), tag = `${stamp.getMonth() + 1}${String(stamp.getDate()).padStart(2, "0")}-${String(stamp.getHours()).padStart(2, "0")}${String(stamp.getMinutes()).padStart(2, "0")}`;
+    for (const f of fixes) {
+      const tab = S[f.k].tab, bk = `備份_${tab}_${tag}`;
+      try {
+        await T.google.api(`${SS(id)}:batchUpdate`, { method: "POST", body: { requests: [{ addSheet: { properties: { title: bk } } }] } });
+        await T.google.api(`${SS(id)}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data: [{ range: `'${bk}'!A1`, values: f.vals.map(r0 => (r0 || []).map(c => c === undefined ? "" : c)) }] } });
+      } catch (e) { console.warn("備份失敗，先不整理", e); continue; }
+      await T.google.api(`${SS(id)}/values:batchClear`, { method: "POST", body: { ranges: [`'${tab}'!A1:AZ5000`] } });
+      await T.google.api(`${SS(id)}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data: [{ range: `'${tab}'!A1`, values: [f.H].concat(f.recs.map(r0 => f.H.map((_, j) => r0[j] === undefined ? "" : r0[j]))) }] } });
+    }
+    if (T.toast) T.toast("資料表的排列被打亂了，已經幫你整理好（原本的樣子備份在新分頁）");
+    return true;
   }
   const loadW = () => load(!cache || !!cache.snap);
   // 找某一筆：記憶體裡沒有就重新向雲端讀一次再找（剛新增、或別的裝置改過）
@@ -87,16 +126,18 @@
       const c = { at, byId: {} };
       KINDS.forEach((k, i) => {
         const vals = (r.valueRanges[i] || {}).values || [];
-        const head = vals[0] || [];
+        // 標題列：A 欄是「id」的那一列（通常是第 1 列；被人動過也找得到）
+        let hi = vals.findIndex(v => String((v || [])[0] || "").trim() === "id"); if (hi < 0) hi = 0;
+        const head = vals[hi] || [];
         const rows = [];
-        for (let j = 1; j < vals.length; j++) {
+        for (let j = hi + 1; j < vals.length; j++) {
           const v = vals[j], rid = String(v[0] || "").trim();
           if (!rid) continue;
           const o = {}; head.forEach((h, x) => { if (h && h !== "id") o[h] = v[x] === undefined ? "" : v[x]; });
           const rec = { id: rid, kind: k, row: j + 1, v: o };
           rows.push(rec); c.byId[rid] = rec;
         }
-        c[k] = { head, rows };
+        c[k] = { head, rows, hrow: hi + 1, next: Math.max(vals.length, hi + 1) + 1 };
       });
       return c;
     }
@@ -221,21 +262,44 @@
   async function create(kind, props, content) {
     const c = await load(true), tab = S[kind].tab, head = c[kind].head;
     const id = T.hex32(), row = head.map(h => h === "id" ? id : h === "內容" && content ? JSON.stringify(content) : props[h] !== undefined ? cellOf(kind, h, props[h]) : "");
-    const r = await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent(`'${tab}'!A1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: "POST", body: { values: [row] } });
-    const m = String((r.updates || {}).updatedRange || "").match(/(\d+)(?::[A-Z]+\d+)?$/);
-    const rec = { id, kind, row: m ? +m[1] : c[kind].rows.length + 2, v: Object.fromEntries(head.map((h, i) => [h, row[i]])) };
+    // 直接寫到最後一列的下一列（不用 append：append 有時會把資料寫到右邊的欄位或標題上面）
+    const n = c[kind].next;
+    await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent(`'${tab}'!A${n}`)}?valueInputOption=RAW`, { method: "PUT", body: { range: `'${tab}'!A${n}`, majorDimension: "ROWS", values: [row] } });
+    c[kind].next = n + 1;
+    const rec = { id, kind, row: n, v: Object.fromEntries(head.map((h, i) => [h, row[i]])) };
     c[kind].rows.push(rec); c.byId[id] = rec; T.snap.drop(k => k === "g:data");
     return id;
   }
   async function remove(kind, id) {
     const c = await load(true), rec = c.byId[idOf(id)]; if (!rec) return;
+    // 刪之前再確認那一列真的是這筆，不會刪到別列或標題
+    const chk = await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent(`'${S[kind].tab}'!A${rec.row}`)}`);
+    if (rec.row <= c[kind].hrow || String((((chk.values || [])[0]) || [])[0] || "").trim() !== rec.id) throw err("changed", "資料表剛被改過，請下拉重新整理後再刪一次");
     const meta = await T.google.api(`${SS(T.cfg.gData)}?fields=sheets.properties`);
     const sh = (meta.sheets || []).find(s => s.properties.title === S[kind].tab);
     await T.google.api(`${SS(T.cfg.gData)}:batchUpdate`, { method: "POST", body: { requests: [{ deleteDimension: { range: { sheetId: sh.properties.sheetId, dimension: "ROWS", startIndex: rec.row - 1, endIndex: rec.row } } }] } });
     drop();
   }
 
+  // ---------- 個人設定也存在資料表的「設定」分頁：換手機、刪了主畫面圖示，登入同一個 Google 帳號就回來 ----------
+  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme"];
+  async function prefsGet() {
+    try {
+      const meta = await T.google.api(`${SS(T.cfg.gData)}?fields=sheets.properties.title`);
+      if (!(meta.sheets || []).some(x => x.properties.title === "設定")) return null;
+      const r = await T.google.api(`${SS(T.cfg.gData)}/values/${encodeURIComponent("'設定'!A1:B40")}`); const o = {}; (r.values || []).forEach(([k, v]) => { if (PREF_KEYS.includes(k)) o[k] = v || ""; }); return o; }
+    catch (e) { return null; }
+  }
+  async function prefsSet(o) {
+    const id = T.cfg.gData; if (!id) return;
+    const rows = [["設定（劇場幫幫自動寫入，可以不用管）", ""]].concat(PREF_KEYS.map(k => [k, o[k] ?? ""]));
+    const put = () => T.google.api(`${SS(id)}/values/${encodeURIComponent("'設定'!A1")}?valueInputOption=RAW`, { method: "PUT", body: { range: "'設定'!A1", majorDimension: "ROWS", values: rows } });
+    const meta = await T.google.api(`${SS(id)}?fields=sheets.properties.title`);
+    if (!(meta.sheets || []).some(x => x.properties.title === "設定")) { try { await T.google.api(`${SS(id)}:batchUpdate`, { method: "POST", body: { requests: [{ addSheet: { properties: { title: "設定" } } }] } }); } catch (e) {} }
+    await put();
+  }
   T.gstore = {
+    prefsGet, prefsSet,
     ensure, load, queryView, fetchText, updateContent, updateProps, create, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },
     async update(kind, id, vals) { const rec = await recOf(id); if (!rec) throw err("not_found", "找不到這筆資料"); await writeFields(rec, vals); },

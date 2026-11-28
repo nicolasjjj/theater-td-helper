@@ -3,7 +3,7 @@
 // 權限只有 drive.file：只能看到這個 app 自己建立的檔案，碰不到使用者其他的雲端資料。
 (() => {
   const T = window.__tdh;
-  const SCOPE = "openid email https://www.googleapis.com/auth/drive.file";
+  const SCOPE = "openid email profile https://www.googleapis.com/auth/drive.file";
   const AT = "tdh.gat";   // 存短效權杖（約一小時）
   let conf = null, access = (() => { try { return JSON.parse(localStorage.getItem(AT) || "null"); } catch (e) { return null; } })();
   const redirect = () => location.origin + "/";
@@ -100,7 +100,7 @@
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { error: "Google 登入失敗：" + (j.detail || j.error || r.status) };
     saveAccess(j.access_token, j.expires_in || 3600);
-    T.setCfg(Object.assign({ gEmail: j.email || T.cfg.gEmail || "" }, j.refresh_token ? { gRefresh: j.refresh_token } : {}));
+    T.setCfg(Object.assign({ gEmail: j.email || T.cfg.gEmail || "", gName: j.name || T.cfg.gName || "", gPic: j.picture || T.cfg.gPic || "" }, j.refresh_token ? { gRefresh: j.refresh_token } : {}));
     // 登入畫面上「雲端硬碟」那一項沒打勾：Google 不給存取檔案的權限
     if (j.scope && !/drive\.file|auth\/drive\b/.test(j.scope)) { try { sessionStorage.setItem("tdh.noScope", "1"); } catch (e) {} }
     else { try { sessionStorage.removeItem("tdh.noScope"); } catch (e) {} }

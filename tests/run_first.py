@@ -23,7 +23,7 @@ async def main():
         async def gapi(route):
             r = route.request; u = r.url
             if "/api/google/config" in u: return await route.fulfill(json={"clientId": "cid", "ready": True})
-            if "/api/google/token" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "refresh_token": "rt", "email": "friend@gmail.com"})
+            if "/api/google/token" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "refresh_token": "rt", "email": "friend@gmail.com", "name": "李小華", "picture": ""})
             if "/api/google/refresh" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600})
             if "accounts.google.com" in u:
                 st = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["state"][0]
@@ -63,6 +63,20 @@ async def main():
         await pg.click("#qnCancel"); await pg.click("#qnDiscard"); await pg.wait_for_timeout(500)
         await pg.evaluate("window.__tdh.openSettings()"); await pg.wait_for_timeout(800)
         await pg.click("#tdhDelSample"); await pg.click("#tdhDelSample"); await pg.wait_for_timeout(9000); print("DEL", await pg.inner_text("#tdhDelSample"))
+        # 模擬資料表被寫歪：場館的標題被擠到第 3 列、一筆資料跑到右邊
+        gid = await pg.evaluate("window.__tdh.cfg.gData")
+        book = fg.sheets[gid]; tabs = {v["title"]: v for v in book.values()}
+        g = tabs["場館"]["grid"]; head = g[0][:]
+        tabs["場館"]["grid"] = [[], [""] * len(head) + ["abcdef0123456789abcdef0123456789", "歪掉的劇場"], ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "正常的劇場"] + [""] * (len(head) - 2) + head, head]
+        await pg.evaluate("window.__tdh.snap.clear()"); await pg.reload(); await pg.wait_for_timeout(4000)
+        print("REPAIRED", tabs["場館"]["grid"][:4], [t for t in tabs if t.startswith("備份")])
+        await shot("pre_acct"); await pg.locator(".mg .tdh-menu").first.click(timeout=5000); await pg.wait_for_timeout(600); await pg.click("#drAcct"); await pg.wait_for_timeout(400); await shot("acct")
+        await pg.click(".tdh-drawer .sh", position={"x": 380, "y": 300}); await pg.wait_for_timeout(300)
+        print("TABS", [(v["title"], v["grid"][:3]) for v in fg.sheets[gid].values() if v["title"] == "設定"], await pg.evaluate("localStorage.getItem('tdh.prefsSynced')"))
+        # 換手機：清掉這台的設定，重新登入同一個帳號
+        await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('tdh')).forEach(k=>localStorage.removeItem(k))"); await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
+        await pg.click("#tdhPickG"); await pg.wait_for_timeout(4500)
+        print("RESTORED", await pg.evaluate("JSON.parse(localStorage.getItem('tdh.settings.v1')||'{}').tdName"), await pg.locator(".tdh-ov").count())
         print("errors:", errs[:10])
         await b.close()
 try:

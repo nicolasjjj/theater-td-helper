@@ -48,6 +48,17 @@
   .pstick .sum-r{font-size:11px!important;line-height:1.5!important}
   .pstick .prog{margin-top:8px}.pstick .prog-t{font-size:11px;margin-bottom:4px}.pstick .prog-b{height:6px}
   .tdh-drawer [hidden]{display:none!important}
+  .tdh-drawer .acct{margin:0 2px 6px;border-top:1px solid var(--line);padding-top:8px}
+  .tdh-drawer .acc{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .2s}
+  .tdh-drawer .acc:active,.tdh-drawer .acct.open .acc{background:var(--sel)}
+  .tdh-drawer .acc img,.tdh-drawer .acc i{width:36px;height:36px;border-radius:50%;flex:0 0 auto;object-fit:cover}
+  .tdh-drawer .acc i{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-ink,#fff);font-style:normal;font-weight:800;font-size:16px}
+  .tdh-drawer .acc span{flex:1;min-width:0}.tdh-drawer .acc b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdh-drawer .acc small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tdh-drawer .acc em{width:7px;height:7px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(-45deg);transition:transform .25s;flex:0 0 auto;margin-right:4px}
+  .tdh-drawer .acct.open .acc em{transform:rotate(135deg)}
+  .tdh-drawer .accm{display:none}.tdh-drawer .acct.open .accm{display:block;animation:tdhViewIn .25s backwards}
+  .tdh-drawer .acc-note{font-size:12px;color:var(--muted);line-height:1.6;padding:6px 10px 4px}
+  .tdh-drawer #drOut{border:0;background:transparent;color:#c0392b;font:inherit;font-weight:700;font-size:14.5px;text-align:left;padding:8px 10px;cursor:pointer}
   .tdh-drawer .donate{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;margin:0 6px 8px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer;transition:background .2s,transform .12s}
   .tdh-drawer .donate span{grid-row:span 2;font-size:20px}.tdh-drawer .donate b{font-size:14px}.tdh-drawer .donate small{font-size:11.5px;color:var(--muted)}
   .tdh-drawer .donate:active{transform:scale(.98);background:var(--sel)}
@@ -197,11 +208,18 @@
       </div>
       <div class="sync" id="drSync"></div>
       ${DONATE_URL ? `<button class="donate" id="drDonate"><span>☕</span><b>支持劇場幫幫</b><small>維護需要時間和成本，喜歡的話請我喝杯咖啡</small></button>` : ""}
+      ${T.cfg.mode === "google" && T.cfg.gEmail ? `<div class="acct"><button class="acc" id="drAcct">${T.cfg.gPic ? `<img src="${T.cfg.gPic}" alt="" referrerpolicy="no-referrer">` : `<i>${(T.cfg.gName || T.cfg.tdName || T.cfg.gEmail || "?").trim().slice(0, 1).toUpperCase()}</i>`}<span><b>${(T.cfg.gName || T.cfg.tdName || "Google 帳號").replace(/</g, "&lt;")}</b><small>${T.cfg.gEmail.replace(/</g, "&lt;")}</small></span><em></em></button>
+        <div class="accm" id="drAcctM"><div class="acc-note">資料和設定都存在這個 Google 帳號的雲端硬碟。換手機、刪掉主畫面圖示，用同一個帳號登入就會回來。</div><button type="button" id="drOut">登出</button></div></div>` : ""}
       <div class="foot"><button class="it" data-set="1"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6 1.7 1.7 0 0 0 9.97 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.51 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></span>設定</button>${UI !== "D1" ? `<div class="ver">介面 ${UI}（測試）</div>` : ""}</div></div>`;
     document.body.appendChild(drawer);
     drawer.querySelector(".sh").onclick = closeDrawer;
     drawer.querySelectorAll("[data-v]").forEach(b => b.onclick = () => show(b.dataset.v));
     drawer.querySelector("[data-new]").onclick = () => show("cases", { add: true });
+    if (drawer.querySelector("#drAcct")) {
+      drawer.querySelector("#drAcct").onclick = () => drawer.querySelector(".acct").classList.toggle("open");
+      drawer.querySelector("#drOut").onclick = () => T.logout && T.logout();
+      const im = drawer.querySelector("#drAcct img"); if (im) im.onerror = () => { im.replaceWith(Object.assign(document.createElement("i"), { textContent: (T.cfg.gName || T.cfg.gEmail || "?").slice(0, 1).toUpperCase() })); };
+    }
     if (drawer.querySelector("#drDonate")) drawer.querySelector("#drDonate").onclick = () => { if (DONATE_URL) window.open(DONATE_URL, "_blank", "noopener"); else if (T.toast) T.toast("贊助連結準備中，謝謝你！"); };
     [["#dbTog", "#dbWrap"], ["#rcTog", "#rcWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
     drawer.querySelector("[data-set]").onclick = () => { T.openSettings && T.openSettings(() => openDrawer()); setTimeout(() => drawer.classList.remove("open"), 250); };
@@ -350,6 +368,8 @@
     let first = UI === "D2" ? "home" : "find"; try { first = localStorage.getItem("tdh.tab") || first; } catch (e) {}
     const ok = UI === "C" ? ["cases", "find", "live", "close", "lists"] : UI === "D1" ? ["find", "live", "close", "cases", "crew", "venue", "troupe"] : ["home", "find", "live", "close", "cases", "crew", "venue", "troupe"];
     { const tm = String((T.cfg && T.cfg.team) || "").trim(); if (tm && !/舞台/.test(tm)) document.documentElement.classList.add("tdh-noload"); }
+    // 舊使用者：把個人設定也存一份到雲端資料表
+    try { if (T.cfg.mode === "google" && T.cfg.named && T.gstore && !localStorage.getItem("tdh.prefsSynced")) T.gstore.prefsSet(T.cfg).then(() => localStorage.setItem("tdh.prefsSynced", "1")).catch(() => {}); } catch (e) {}
     if (SOLO) { const i = ok.indexOf("find"); if (i >= 0) ok.splice(i, 1); document.documentElement.classList.add("tdh-solo"); }
     if (!ok.includes(first)) first = UI === "D2" ? "home" : SOLO ? "live" : "find";
     setTimeout(() => show(first), 0);

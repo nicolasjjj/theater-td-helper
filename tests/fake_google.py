@@ -46,8 +46,8 @@ class FakeGoogle:
                 if body["mimeType"].endswith("spreadsheet"): self.sheets[fid] = {0: {"title": "工作表1", "grid": []}}
                 return 200, {"id": fid}
         if u.netloc == "sheets.googleapis.com":
-            m = re.match(r"^/v4/spreadsheets/([^/:]+)(?::(batchUpdate))?(?:/values(?::(batchGet|batchUpdate)|/([^:]+):append))?$", path)
-            ss, bu, vop, app = m.groups()
+            m = re.match(r"^/v4/spreadsheets/([^/:]+)(?::(batchUpdate))?(?:/values(?::(batchGet|batchUpdate|batchClear)|/([^:]+):append|/([^:/]+)))?$", path)
+            ss, bu, vop, app, one = m.groups()
             book = self.sheets[ss]
             by_title = {v["title"]: v for v in book.values()}
             if bu:
@@ -57,7 +57,7 @@ class FakeGoogle:
                         p = v["properties"]
                         if "title" in p: book[p["sheetId"]]["title"] = p["title"]
                     elif k == "addSheet":
-                        p = v["properties"]; book[p["sheetId"]] = {"title": p["title"], "grid": []}
+                        p = v["properties"]; book[p.get("sheetId", max(book) + 1)] = {"title": p["title"], "grid": []}
                     elif k == "deleteDimension":
                         r = v["range"]; g = book[r["sheetId"]]["grid"]; del g[r["startIndex"]:r["endIndex"]]
                 return 200, {}
@@ -70,6 +70,10 @@ class FakeGoogle:
                     out.append({"range": r, "values": [row[:] for row in rows] if rows else []})
                     if r1 == 0: out[-1]["values"] = [g[0][:]] if g else []
                 return 200, {"valueRanges": out}
+            if vop == "batchClear":
+                for r in body["ranges"]:
+                    tab, *_ = parse_range(r); by_title[tab]["grid"] = []
+                return 200, {}
             if vop == "batchUpdate":
                 for d in body["data"]:
                     tab, c0, r0, _, _ = parse_range(d["range"])
@@ -87,6 +91,18 @@ class FakeGoogle:
                 g.append(list(body["values"][0]))
                 n = len(g)
                 return 200, {"updates": {"updatedRange": f"'{tab}'!A{n}:Z{n}"}}
+            if one:
+                from urllib.parse import unquote
+                tab, c0, r0, _, r1 = parse_range(unquote(one))
+                if tab not in by_title: return 400, {"error": {"message": "Unable to parse range: " + tab}}
+                g = by_title[tab]["grid"]
+                if method == "PUT":
+                    for i, row in enumerate(body["values"]):
+                        while len(g) <= r0 + i: g.append([])
+                        g[r0 + i] = list(row)
+                    return 200, {}
+                rows = g[r0:(r1 + 1 if r1 is not None else r0 + 1)]
+                return 200, {"values": [x[:] for x in rows]}
             if method == "GET":
                 return 200, {"sheets": [{"properties": {"sheetId": sid, "title": v["title"]}} for sid, v in book.items()]}
         return 404, {"error": {"message": "unknown " + url}}

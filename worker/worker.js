@@ -43,7 +43,13 @@ async function google(url, request, env) {
   const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return J({ error: j.error || "token_failed", detail: j.error_description || "" }, r.status === 400 ? 401 : 502);
-  let email = "";
-  if (j.id_token) { try { email = JSON.parse(atob(j.id_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || ""; } catch (e) {} }
-  return J({ access_token: j.access_token, expires_in: j.expires_in, refresh_token: j.refresh_token || "", email, scope: j.scope || "" });
+  let email = "", name = "", picture = "";
+  if (j.id_token) {
+    try {
+      const b = atob(j.id_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"));
+      const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
+      email = p.email || ""; name = p.name || ""; picture = p.picture || "";
+    } catch (e) {}
+  }
+  return J({ access_token: j.access_token, expires_in: j.expires_in, refresh_token: j.refresh_token || "", email, name, picture, scope: j.scope || "" });
 }

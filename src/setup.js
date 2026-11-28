@@ -13,6 +13,11 @@
   T.applyTheme = applyTheme;
   T.toast = (m) => toast(m);
   T.solo = () => T.cfg.use === "solo";
+  T.logout = () => {
+    const g = T.cfg.mode === "google";
+    if (!confirm(g ? "確定要登出？\n你的資料和設定都存在 Google 雲端，下次登入同一個帳號就會回來。" : "確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) return;
+    ["tdh.settings.v1", "tdh.gat", "tdh.tab", "tdh.recent"].forEach(k => localStorage.removeItem(k)); if (T.snap) T.snap.clear(); location.reload();
+  };
   T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明
   T.help = (text) => `<button type="button" class="tdh-q" data-help="${String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" aria-label="說明">?</button>`;
@@ -168,7 +173,7 @@
           <button class="ghost" id="tdhSwitch">${mode === "google" ? "改用 Notion" : "改用 Google 雲端"}</button></div>
         ${googleCard(true)}
         ${mode === "notion" ? notionCard(c, seen, true) : ""}
-        <div class="tdh-st tdh-end"><button class="ghost" id="tdhClose">關閉</button><button class="danger" id="tdhOut">登出並清除設定</button></div>`;
+        <div class="tdh-st tdh-end"><button class="ghost" id="tdhClose">關閉</button><button class="danger" id="tdhOut">${T.cfg.mode === "google" ? "登出" : "登出並清除設定"}</button></div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.gData)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
     } else if (mode === "notion" || resume === "notion") {
@@ -219,6 +224,14 @@
         try {
           await T.gstore.ensure((m) => { const x = $("tdhGStep"); if (x) x.textContent = m; });
           $("tdhGStep").innerHTML = `<span class="ok">✓ 資料放在你的雲端硬碟「劇場幫幫 / 劇場幫幫資料」</span>`;
+          // 換手機、重新加到主畫面：從雲端把之前的設定拿回來，直接進去
+          const pf = await T.gstore.prefsGet();
+          if (pf && pf.tdName) {
+            T.setCfg(Object.assign({}, pf, { named: true }));
+            try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
+            $("tdhGStep").innerHTML += `<div class="ok" style="margin-top:6px">✓ 歡迎回來，${esc(pf.tdName)}！已經找回你的設定</div>`;
+            setTimeout(() => location.reload(), 900); return;
+          }
           showWho();
         } catch (e) {
           if (/insufficient authentication scopes|insufficientPermissions|PERMISSION_DENIED/i.test(String(e.message || e)) || e.code === "forbidden") { noScope(); return; }
@@ -290,6 +303,7 @@
       const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
       if (crewLike && !force && !T.cfg.use) patch.use = "solo";   // Crew、助理第一次設定：預設用個人打卡
       T.setCfg(patch);
+      if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {});
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
       if (!force) { location.reload(); return; }
       changed = true; toast("已儲存");
@@ -299,7 +313,7 @@
       ov.querySelectorAll("[data-ui-v]").forEach(x => x.classList.toggle("on", x === b)); toast("返回後切換成 " + b.dataset.uiV);
     });
     ov.querySelectorAll("[data-use-v]").forEach(b => b.onclick = () => {
-      T.setCfg({ use: b.dataset.useV }); try { localStorage.removeItem("tdh.tab"); } catch (e) {} changed = true;
+      T.setCfg({ use: b.dataset.useV }); if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {}); try { localStorage.removeItem("tdh.tab"); } catch (e) {} changed = true;
       ov.querySelectorAll("[data-use-v]").forEach(x => x.classList.toggle("on", x === b)); toast("關閉設定後切換");
     });
     ov.querySelectorAll("[data-theme-v]").forEach(b => b.onclick = () => {
@@ -321,7 +335,7 @@
       if (T.cfg.mode === "google") { T.setCfg({ mode: "notion" }); ov.remove(); open(false, "notion"); }
       else { T.setCfg({ mode: "google" }); if (T.google.signedIn) { ov.remove(); open(false, "google"); } else T.google.login("setup"); }
     };
-    if ($("tdhOut")) $("tdhOut").onclick = () => { if (confirm("確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) { localStorage.removeItem("tdh.settings.v1"); localStorage.removeItem("tdh.gat"); if (T.snap) T.snap.clear(); location.reload(); } };
+    if ($("tdhOut")) $("tdhOut").onclick = () => T.logout();
   }
 
   T.openSettings = (cb) => open(true, undefined, cb);
