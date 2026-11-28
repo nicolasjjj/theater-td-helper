@@ -73,7 +73,7 @@ async def main():
         await pg.click('.tdh-tabbar [data-t="lists"]'); await pg.wait_for_timeout(700); await pg.click('.mg-tabs button[data-k="venue"]'); await pg.wait_for_timeout(900)
         await pg.click("#mgQ"); await pg.keyboard.type("水源"); await pg.wait_for_timeout(500)
         print("focus kept:", await pg.evaluate("document.activeElement && document.activeElement.id"))
-        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(900); await pg.click('.mg-it:has-text("午後的信")'); await pg.wait_for_timeout(900); await shot("g14_case_dark")
+        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(900); await pg.click('.mg-it:has-text("午後的信")'); await pg.wait_for_timeout(900); await shot("g14_case_dark"); print("BOARDCT", (await pg.inner_text("table.mg-ct")).replace("\n"," | ")[:200])
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3000)
         await pg.click('.tdh-tabbar [data-t="lists"]'); await pg.wait_for_timeout(1200); await pg.click("#mgGear"); await pg.wait_for_timeout(1500); await shot("g16_settings_top_dark"); await pg.evaluate("document.querySelector('.tdh-ov').scrollTop=9999"); await shot("g15_settings_dark")
         await pg.emulate_media(color_scheme="light"); await pg.evaluate("document.querySelector('.tdh-ov').scrollTop=0"); await shot("g17_settings_light")

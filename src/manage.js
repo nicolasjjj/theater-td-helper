@@ -719,8 +719,8 @@
         ${ieRow("troupe", "劇團", tr ? esc(tr["劇團名稱"]) : "", relSpec("troupe", "劇團", "劇團名稱", tOpts, (r["劇團"] || [])[0], "劇團", id))}
         ${tr ? ieRow("tt", "抬頭", tr["抬頭"] ? esc(tr["抬頭"]) : "", { editor: () => ieIn("ie_v", tr["抬頭"], "存在劇團資料裡"), read: (b) => ({ "抬頭": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
         ${tr ? ieRow("tn", "統編", tr["統編"] ? esc(tr["統編"]) : "", { editor: () => ieIn("ie_v", tr["統編"], "8 碼數字"), read: (b) => ({ "統編": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
-        ${ieRow("sub", "代班", r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) })}
-        ${ieRow("tour", "巡演", r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) })}
+        ${ieRow("sub", `代班${T.help("這一檔你自己不帶、請別人代你當技術頭時才填，填代班的人名字。時段表和明細會用他的名字。一般不用填。")}`, r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) })}
+        ${ieRow("tour", `巡演${T.help("同一次巡演的每一站（每個案子）填一樣的名稱，例如「2026午後的信」，結案時可以把各站合併成一張時段表。不是巡演就空白。")}`, r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) })}
       </div>
       <div class="mg-h">人力分配</div><div class="mg-card mg-kvs">
         ${ieRow("plan", "筆記", r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程 3 人、裝拆 4 人（寫給自己看的筆記）">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
@@ -733,7 +733,22 @@
     if (keep) $("mgScroll").scrollTop = sy; else { $("mgScroll").scrollTop = 0; reveal("item"); }
     $("mgGoClose").onclick = () => T.showTab && T.showTab("close", { caseId: id });
     bindIE("cases", id); bindDel("cases", id, r["案名"]);
-    const after = async () => { try { await saveCT(id); if (T.toast) T.toast("已儲存"); } catch (e) { alert("Call Time 沒存成功：" + ((e && e.message) || e)); } keepScroll = true; caseBoard(id); };
+    const after = async (n, set) => {
+      try {
+        await saveCT(id);
+        // 同步「摳的人」：排進表格的人加進來，整個移除的人拿掉（找人頁、Crew 合作紀錄都會跟著對）
+        const cr = (data.crew || []).find(x => x["姓名"] === n);
+        if (cr) {
+          const cur = new Set(r["摳的人"] || []);
+          const before = cur.size;
+          if (set && set.size) cur.add(cr.id); else cur.delete(cr.id);
+          if (cur.size !== before || (set && set.size && !(r["摳的人"] || []).includes(cr.id))) { await store().update("cases", id, { "摳的人": [...cur] }); await loadKind("cases", true); }
+        }
+        dirty = true;
+        if (T.toast) T.toast(set && set.size ? `已把 ${n} 排進 ${set.size} 列` : `已移除 ${n}`);
+      } catch (e) { alert("Call Time 沒存成功：" + ((e && e.message) || e)); }
+      keepScroll = true; caseBoard(id);
+    };
     if ($("bdAddCrew")) $("bdAddCrew").onclick = () => pickCrew(null, after);
     $("mgBody").querySelectorAll(".mg-ct.ro [data-who]").forEach(x => x.onclick = () => pickCrew(x.dataset.who, after));
     if (scrollCT) { scrollCT = false; const el = $("ctSec"); if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }
@@ -896,10 +911,15 @@
         });
         B.querySelectorAll(".cf-row").forEach(b => b.onclick = () => { const k = +b.dataset.k; picks.has(k) ? picks.delete(k) : picks.add(k); draw(); });
         B.querySelector("#pkBack").onclick = step1;
-        const apply = (set) => {
+        const apply = async (set) => {
+          // 名單外的新名字：順便建一筆 Crew，之後找人、排班都點得到
+          if (set.size && !crew.includes(n)) {
+            const go = B.querySelector("#pkGo"); if (go) { go.disabled = true; go.textContent = "加入 Crew 名單中…"; }
+            try { await store().create("crew", { "姓名": n }); dirty = true; await loadKind("crew", true); if (T.toast) T.toast(`已把「${n}」加進 Crew 名單`); } catch (e) { console.warn(e); }
+          }
           ct.rows.forEach((x, k) => { const ns = splitNames(x.b).filter(m => m !== n); if (set.has(k)) ns.push(n); x.b = ns.join("、"); });
           shut();
-          if (onApply) { onApply(); return; }
+          if (onApply) { onApply(n, set); return; }
           $("c_tblBox").innerHTML = ctTable();
           if (T.toast) T.toast(set.size ? `已把 ${n} 排進 ${set.size} 列` : `已移除 ${n}`);
         };

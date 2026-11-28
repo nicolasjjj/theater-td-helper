@@ -267,6 +267,13 @@ for a, b in [
 a = 'h += `<details class="card prep" ${prepOpen ? "open" : ""}><summary><b>前置與我的時段費</b>'
 assert h.count(a) == 1, a
 h = h.replace(a, 'h += ptab === "mine" ? `<div class="card prep mine-rate"><label>我的時段費（每段）<input id="tdRate" inputmode="numeric" value="${c.tdRate ?? ""}" placeholder="例如 1200"></label><div hidden><textarea id="prepText">${esc(c.prep)}</textarea><input id="prepSeg" value="${c.prepSeg ?? ""}"><input id="tdName" value="${esc(c.tdName || "")}"><input id="tdFlat" value="${c.tdFlat ?? ""}"></div></div>` : `<details class="card prep" ${prepOpen ? "open" : ""}><summary><b>前置與我的時段費</b>')
+for a, b in [
+    ('<details class="more"><summary>誤餐 / 超時 / 沒上班', '<details class="more"><summary>誤餐 / 沒上班'),
+    ('        <div class="row2"><label>時段數調整<input class="adj" inputmode="decimal" value="${d.adj ?? ""}" placeholder="手動填入"></label></div>\n        <button class="offbtn">當天沒上班</button>', '        <button class="offbtn">當天沒上班</button>'),
+    ('const adj = el.querySelector(".adj"); adj.onchange =', 'const adj = el.querySelector(".adj"); if (adj) adj.onchange ='),
+    ('    $("refresh").addEventListener("click", async () => {\n      $("fresh").textContent = "重新讀取中…";', '    $("refresh").addEventListener("click", async () => {\n      $("fresh").textContent = "重新讀取中…"; crewDirState = null;'),
+]:
+    assert h.count(a) == 1, (h.count(a), a[:50]); h = h.replace(a, b)
 # 日間／夜間模式可以手動切換：<html data-theme="light|dark">；沒設定就跟著系統
 h, n = re.subn(r'@media \(prefers-color-scheme: dark\)\{\s*:root\{([^}]*)\}\s*\}', lambda m: "@media (prefers-color-scheme: dark){:root:not([data-theme=light]){" + m.group(1) + "}} :root[data-theme=dark]{" + m.group(1) + "}", h)
 print("theme blocks", n)

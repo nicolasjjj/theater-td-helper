@@ -16,9 +16,9 @@
     crew: { db: "劇場のCrew", tab: "人員", label: "人員", icon: "👷", fields: [
       ["姓名", "title"], ["電話", "text"], ["時段費", "number"], ["居住地區", "select", HOMES], ["車號", "text"], ["時段費紀錄", "text"], ["備註", "text"]] },
     venue: { db: "劇場の場館", tab: "場館", label: "場館", icon: "🏛️", fields: [
-      ["場館名稱", "title"], ["地區", "select", AREAS], ["地址", "text"], ["官方網站", "url"], ["技術資料與圖面", "url"]] },
+      ["場館名稱", "title"], ["地區", "select", AREAS], ["地址", "text"]] },
     troupe: { db: "劇場の劇團", tab: "劇團", label: "劇團", icon: "🎭", fields: [
-      ["劇團名稱", "title"], ["抬頭", "text"], ["統編", "text"], ["聯絡人", "text"], ["電話", "text"]] },
+      ["劇團名稱", "title"], ["抬頭", "text"], ["統編", "text"], ["寄送地址", "text"], ["聯絡人", "text"], ["電話", "text"]] },
   };
   // 網頁本體用舊名稱（TD姓名…）；資料庫用新名稱
   const ALIAS = { "負責人姓名": "TD姓名", "負責人時段費": "TD時段費", "負責人整筆費用": "TD整筆費用" };

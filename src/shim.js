@@ -309,7 +309,7 @@
     onStep("建立「劇場の場館」…");
     const venue = await mk("劇場の場館", "🏛️", { "場館名稱": { title: {} }, "地區": { select: opts(["雙北地區", "桃竹苗地區", "中部地區", "南部地區", "東部地區", "海外地區"]) }, "地址": { rich_text: {} }, "官方網站": { url: {} }, "技術資料與圖面": { url: {} } });
     onStep("建立「劇場の劇團」…");
-    const troupe = await mk("劇場の劇團", "🎭", { "劇團名稱": { title: {} }, "抬頭": { rich_text: {} }, "統編": { rich_text: {} }, "聯絡人": { rich_text: {} }, "電話": { rich_text: {} } });
+    const troupe = await mk("劇場の劇團", "🎭", { "劇團名稱": { title: {} }, "抬頭": { rich_text: {} }, "統編": { rich_text: {} }, "寄送地址": { rich_text: {} }, "聯絡人": { rich_text: {} }, "電話": { rich_text: {} } });
     onStep("建立「劇場のCrew」…");
     const crew = await mk("劇場のCrew", "👷", { "姓名": { title: {} }, "時段費": { number: { format: "number" } }, "時段費紀錄": { rich_text: {} }, "居住地區": { select: opts(["台北", "新北", "桃園", "台中", "台南", "高雄", "其他"]) }, "車號": { rich_text: {} }, "電話": { rich_text: {} }, "備註": { rich_text: {} } });
     onStep("建立「劇場の案子」…");

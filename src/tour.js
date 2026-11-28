@@ -65,8 +65,8 @@
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
       ["#pSum .sum", "累積時段", "你這一檔累積的段數。點一下看自己的時段明細；下面的進度條是這一檔過了幾天。"],
-      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day", "每天一張卡片", "打上班、下班的時間（例如 0900、2200）就記好了，段數自動算。"],
-      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、超時、沒上班", "點「>」展開來記。"],
+      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .times", "每天記上下班", "打上班、下班的時間（例如 0900、2200），或點下面常用的時間，這一天的段數就自動算好。"],
+      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、沒上班", "有誤餐或當天沒上班，點「>」展開來記。"],
     ],
     close: () => solo() ? [
       ["#caseSel", "選案子", "選要結算的那一檔。"],
@@ -75,7 +75,8 @@
     ] : [
       ["#caseSel", "選案子", "選要結案的那一檔。"],
       ["#punchView .ptabs", "四個步驟", "時段費 → 時段表 → 給 Crew → 截圖，照順序點就好。"],
-      ["#punchView .card.prep", "前置與時段費", "先填前置工作和每個人的時段費，時段表會自動算錢。"],
+      ["#punchView .card.rates", "Crew 時段費", "填每個人一段多少錢，時段表和給 Crew 的明細會自動算好金額。"],
+      ["#punchView .card.prep", "前置與我的時段費", "有前置工作（技協、開會）和你自己的時段費，填在這裡。"],
     ],
   };
   function runTour(name, onDone) {
@@ -111,8 +112,13 @@
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
       el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再建" : "知道了") : "下一步";
       const t = vis(sel);
-      if (t) { const r = t.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight - 90) t.scrollIntoView({ block: "center", behavior: "smooth" }); }
-      setTimeout(place, t ? 320 : 0);
+      if (t) {
+        // 打卡頁上方「我目前累積」會黏在頂端：把目標捲到它下面，不要被擋住
+        const st = [...document.querySelectorAll(".pstick")].map(e => e.getBoundingClientRect()).filter(b => b.height && b.top < 200 && !t.closest(".pstick"));
+        const topLim = Math.max(70, ...st.map(b => b.bottom + 16)), r = t.getBoundingClientRect();
+        if (r.top < topLim || r.bottom > window.innerHeight - 270) window.scrollBy({ top: r.top - topLim, behavior: "smooth" });
+      }
+      setTimeout(place, t ? 450 : 0);
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);

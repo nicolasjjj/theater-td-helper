@@ -2,7 +2,7 @@
 TITLE = {"venue": "場館名稱", "crew": "姓名", "troupe": "劇團名稱", "cases": "案名"}
 
 async def ie(pg, label, val):
-    row = pg.locator(f'.kv.ie:has(span:text-is("{label}"))').first
+    row = pg.locator(f'.kv.ie:has(span:has-text("{label}"))').first
     await row.click(); await pg.wait_for_timeout(450)
     box = pg.locator(".ie-ed.open").first
     el = box.locator("#ie_v")

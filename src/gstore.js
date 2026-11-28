@@ -73,7 +73,9 @@
       const id = T.cfg.gData; if (!id) throw err("not_configured", "還沒設定資料");
       const r = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
       let rr = r;
-      if (await repair(id, r)) rr = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
+      const missing = KINDS.some((k, i) => { const v = (r.valueRanges[i] || {}).values || []; const hd = v.find(x => String((x || [])[0] || "").trim() === "id") || []; return hd.length && S[k].fields.some(f => !hd.includes(f[0])); });
+      if (missing) { try { await fixHeaders(id); } catch (e) {} }
+      if (await repair(id, r) || missing) rr = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
       T.snap.set("g:data", { at: Date.now(), r: rr });
       cache = build(rr, Date.now()); return cache;
     })().finally(() => { loading = null; });
