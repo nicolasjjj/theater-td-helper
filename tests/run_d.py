@@ -8,7 +8,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8803), functools.partial(Q, directory=str(ROOT / "dist")))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seeded','1')}catch(e){};(()=>{const R=Date,T=new R(2026,10,24,15,0).getTime();window.Date=class extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}};})();"
+CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seeded','1');['find','live','close'].forEach(v=>localStorage.setItem('tdh.tour.'+v,'1'))}catch(e){};(()=>{const R=Date,T=new R(2026,10,24,15,0).getTime();window.Date=class extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}};})();"
 U = "http://127.0.0.1:8803/"
 
 async def main():
@@ -44,9 +44,15 @@ async def main():
         await pg.fill("#c_name", "午後的信"); await pg.fill("#c_s", "2026-11-23"); await pg.fill("#c_e", "2026-11-27")
         await pg.click('#c_need [data-tag="全程缺1"]'); await pg.click("#mgSave"); await pg.wait_for_timeout(1500); await shot("d1_cases")
         await pg.click('.mg-it:has-text("午後的信")'); await pg.wait_for_timeout(1500); await shot("d1_board")
-        await pg.click("#mgHAct"); await pg.wait_for_timeout(1200); await shot("d1_edit")
-        await pg.evaluate("document.querySelector('#mgDel').scrollIntoView()"); await shot("d1_edit_bottom")
-        await pg.click("#mgCancel"); await pg.wait_for_timeout(1200); await pg.click("#mgHBack"); await pg.wait_for_timeout(800)
+        await pg.click('[data-ie="plan"]'); await pg.wait_for_timeout(500); await pg.fill('[data-ied="plan"] #ie_v', "全程 3 人"); await shot("d1_ie"); await pg.click('[data-ied="plan"] [data-ok]'); await pg.wait_for_timeout(1500)
+        print("PLAN", await pg.inner_text('[data-ie="plan"]'))
+        await pg.click('[data-ie="need"]'); await pg.wait_for_timeout(500); await pg.click('[data-ied="need"] [data-tag="裝拆缺2"]'); await pg.click('[data-ied="need"] [data-ok]'); await pg.wait_for_timeout(1500)
+        print("NEED", await pg.inner_text('[data-ie="need"]'))
+        if await pg.locator("#bdAddCrew").count():
+            await pg.click("#bdAddCrew"); await pg.wait_for_timeout(500); await shot("d1_pick1"); await pg.click('.mg-pk #pkNew'); await pg.fill("#pkNN", "外援阿強"); await pg.click("#pkNO"); await pg.wait_for_timeout(300); await shot("d1_pick2")
+            await pg.click('.mg-pk .cf-opt [data-v="noLoad"]'); await pg.click("#pkGo"); await pg.wait_for_timeout(1800); await shot("d1_board_ct")
+            print("CT", await pg.inner_text("table.mg-ct"))
+        await pg.click("#mgHBack"); await pg.wait_for_timeout(800)
         await pg.click(".mg .tdh-menu"); await pg.wait_for_timeout(500); await pg.click("#dbTog"); await pg.wait_for_timeout(300); await shot("d1_drawer2")
         await pg.click(".tdh-drawer [data-set]"); await pg.wait_for_timeout(1200); await pg.click("#tdhDone"); await pg.wait_for_timeout(800); await shot("d1_after_settings")
         await pg.click("#rcTog"); await pg.wait_for_timeout(300); await shot("d1_recent")

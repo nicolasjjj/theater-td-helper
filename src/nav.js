@@ -51,6 +51,7 @@
   .tdh-drawer .donate span{grid-row:span 2;font-size:20px}.tdh-drawer .donate b{font-size:14px}.tdh-drawer .donate small{font-size:11.5px;color:var(--muted)}
   .tdh-drawer .donate:active{transform:scale(.98);background:var(--sel)}
   .tdh-solo .day .crew,.tdh-solo .day .crewx{display:none!important}
+  .mine-lead{font-size:14px;color:var(--muted);margin:4px 2px 8px}.mine-lead b{color:var(--ink)}
   .mine-card{font-size:14px;margin:4px 0 12px}.mine-card .shot-card{box-shadow:0 6px 22px -12px rgba(0,0,0,.35)}
   .sum.tap{flex-wrap:wrap;cursor:pointer;transition:transform .15s}.sum.tap:active{transform:scale(.985)}
   .sum-go{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:11px;padding:1px 8px;border-radius:9px;border:1px solid currentColor;opacity:.9}
@@ -119,8 +120,8 @@
   .tdh-home .bt button.pri{flex:1.6;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
   .tdh-home .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);padding:26px 12px;font-size:14px;line-height:1.7}
   .tdh-home .add{display:block;width:100%;margin-top:16px;border:1px dashed var(--accent);background:transparent;color:var(--accent);border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-  .card.tdh-flash{animation:tdhFlash 1.6s ease}
-  @keyframes tdhFlash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+  .card.tdh-flash{animation:tdhFlash 1.8s cubic-bezier(.2,.8,.2,1);position:relative;z-index:1}
+  @keyframes tdhFlash{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}18%{transform:scale(1.035);box-shadow:0 0 0 4px var(--accent),0 14px 30px -12px rgba(0,0,0,.35)}36%{transform:scale(.99)}52%{transform:scale(1.015);box-shadow:0 0 0 4px var(--accent)}75%{transform:scale(1)}100%{box-shadow:0 0 0 0 transparent}}
   `;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   document.documentElement.style.setProperty("--tab-h", UI === "C" ? "58px" : UI === "D1" ? "52px" : "0px");
@@ -146,9 +147,12 @@
     }), 60);
     else if (opt.ptab) setTimeout(() => later(pickTab), 60);
     if (opt.caseId && m === "find") setTimeout(() => later(() => {   // 找人：捲到那個案子並閃一下
-      const c = [...document.querySelectorAll("#list .card")].find(x => (x.dataset.url || "").replace(/-/g, "").includes(opt.caseId));
-      if (!c) return false;
-      c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.remove("tdh-flash"); void c.offsetWidth; c.classList.add("tdh-flash"); return true;
+      const cid = String(opt.caseId).replace(/-/g, "");
+      const all = [...document.querySelectorAll("#list .card")];
+      let cs = all.filter(x => (x.dataset.url || "").replace(/-/g, "").includes(cid));
+      if (!cs.length) { const ch = document.querySelector('#findView .tab[data-f="all"]'); if (ch && !ch.classList.contains("on")) ch.click(); return false; }
+      cs[0].scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => cs.forEach(c => { c.classList.remove("tdh-flash"); void c.offsetWidth; c.classList.add("tdh-flash"); }), 350); return true;
     }), 60);
   }
   function show(view, opt = {}) {
@@ -156,6 +160,7 @@
     cur = view;
     try { localStorage.setItem("tdh.tab", view); } catch (e) {}
     document.querySelectorAll(".tdh-tabbar button").forEach(b => b.classList.toggle("on", b.dataset.t === view));
+    setTimeout(() => document.dispatchEvent(new CustomEvent("tdh:view", { detail: view })), 0);
     closeDrawer();
     if (MODES.includes(view)) return goMode(view, opt);
     if (view === "home") { if (T.closeManage && T.closeManage("home")) return; openHome(); return; }

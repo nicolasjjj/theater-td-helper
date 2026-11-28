@@ -13,6 +13,7 @@
   T.applyTheme = applyTheme;
   T.toast = (m) => toast(m);
   T.solo = () => T.cfg.use === "solo";
+  T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明
   T.help = (text) => `<button type="button" class="tdh-q" data-help="${String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" aria-label="說明">?</button>`;
   document.addEventListener("click", (e) => {
@@ -119,8 +120,8 @@
       <p class="tdh-warn">⚠️ Google 登入畫面中，<b>「查看、編輯、建立及刪除…Google 雲端硬碟檔案」那一項一定要打勾</b>，不然沒辦法存資料。</p>
       <button class="big ghost" id="tdhPickN" style="margin-top:14px">我已經在用 Notion</button>
       <p style="margin-top:8px">用你 Notion 裡的「劇場の案子」等資料庫，需要貼一次 Notion API 權杖。<b>沒用過 Notion 的話建議選 Google。</b></p></div>`;
-  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
-  const notionCard = (c, seen, force) => `<div class="tdh-st" id="tdhN"><h2>${force ? "" : "<b>1</b>"}Notion API 權杖</h2>
+  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號登入，劇場幫幫會在你的雲端硬碟建一個「劇場幫幫」資料夾和一份資料試算表。它只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。登入時「雲端硬碟」那一項要打勾。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
+  const notionCard = (c, seen, force) => `<div class="tdh-st" id="tdhN"><h2>${force ? "" : "<b>1</b>"}Notion API 權杖${T.help("權杖像是一把鑰匙，讓劇場幫幫可以讀寫你在 Notion 授權給它的頁面。它只存在你這支手機的瀏覽器裡，不會傳到其他地方。不想給別人看到，就不要截圖或貼給別人。")}</h2>
         <p>還沒有權杖？看下面的「怎麼取得權杖」。</p>
         <input id="tdhTok" type="password" autocomplete="off" placeholder="ntn_ 開頭的一串字" value="${esc(c.token || "")}">
         <button id="tdhGo">連線並尋找資料庫</button>
@@ -138,12 +139,14 @@
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        <label class="tdh-lab">你的職稱（也可以手動填寫）</label>
-        <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
-        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM">
-        <label class="tdh-lab">你的組別（也可以手動填寫）</label>
+        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("TD、ME、PA、SM 是各組的技術負責人，可以用完整版管整組人。Crew 和助理建議用「個人打卡」模式，只記自己的時段。")}</label>
+        <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
+        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、Crew、助理">
+        <label class="tdh-lab">你的組別（也可以手動填寫）${T.help("會用在訊息和表格標題，例如「舞台組人員 Call Time」。Crew 和助理選了組別，下面會自動帶出你們組的技術頭是 TD、ME、PA 還是 SM。")}</label>
         <div class="tdh-chips" data-for="tdhTeam">${["舞台組", "燈光組", "音響組", "舞監組", "製作組"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="例如：舞台組">
+        <div id="tdhLeadBox" style="display:none"><label class="tdh-lab" for="tdhLead"><span id="tdhLeadL">你的技術頭</span>${T.help("帶你們組的技術負責人。會顯示在你的時段明細上，方便對帳。舞台組是 TD、燈光組是 ME、音響組是 PA、舞監組是 SM。")}</label>
+        <input id="tdhLead" value="${esc(c.lead || "")}" placeholder="例如：王大明"></div>
         <button id="tdhSave" class="big">${force ? "儲存" : "開始使用"}</button></div>`;
 
   let onCloseCb = null;
@@ -269,11 +272,24 @@
       box.querySelectorAll("button").forEach(b => b.onclick = () => { inp.value = b.textContent; mark(); });
       inp.addEventListener("input", mark); mark();
     });
+    const leadSync = () => {
+      if (!$("tdhLeadBox")) return;
+      const crewLike = /^(crew|助理)$/i.test($("tdhRole").value.trim());
+      $("tdhLeadBox").style.display = crewLike ? "" : "none";
+      const t = T.leadTitle($("tdhTeam").value.trim());
+      $("tdhLeadL").textContent = `你的技術頭${t ? `（${t}）` : ""}是誰`;
+    };
+    ["tdhRole", "tdhTeam"].forEach(id => { if ($(id)) $(id).addEventListener("input", leadSync); });
+    ov.querySelectorAll(".tdh-chips button").forEach(b => b.addEventListener("click", () => setTimeout(leadSync, 0)));
+    leadSync();
     if ($("tdhTipOk")) $("tdhTipOk").onclick = () => $("tdhTipOk").parentNode.remove();
     let changed = false;
     const closeOv = () => { ov.remove(); if (changed) { location.reload(); return; } if (onCloseCb) onCloseCb(); };
     if ($("tdhSave")) $("tdhSave").onclick = () => {
-      T.setCfg({ tdName: $("tdhTd").value.trim(), role: $("tdhRole").value.trim(), team: $("tdhTeam").value.trim(), named: true });
+      const role = $("tdhRole").value.trim(), crewLike = /^(crew|助理)$/i.test(role);
+      const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
+      if (crewLike && !force && !T.cfg.use) patch.use = "solo";   // Crew、助理第一次設定：預設用個人打卡
+      T.setCfg(patch);
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
       if (!force) { location.reload(); return; }
       changed = true; toast("已儲存");

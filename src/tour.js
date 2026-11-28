@@ -39,66 +39,122 @@
   }
   T.removeSamples = removeSamples; T.seedSamples = seedSamples;
 
-  // ---------- 小教學 ----------
-  const ICON = {
-    hi: '<path d="M7 11.5V6.8a1.6 1.6 0 0 1 3.2 0V11m0-1.5V5.2a1.6 1.6 0 0 1 3.2 0V10m0-.5V6a1.6 1.6 0 0 1 3.2 0v6.5c0 4.2-2.6 7.5-6.6 7.5-2.4 0-3.9-1-5.3-3.2L3.6 14a1.6 1.6 0 0 1 2.6-1.9L7 13"/>',
-    menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
-    find: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.1"/><path d="M18 14v6M15 17h6"/>',
-    live: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>',
-    close: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 9v11"/>',
+  // ---------- 小教學：聚光燈指出畫面上的位置 ----------
+  const vis = (sel) => { if (!sel) return null; const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }); return els[0] || null; };
+  const TOURS = {
+    main: () => solo() ? [
+      [null, "歡迎使用劇場幫幫", "你選了「個人打卡」模式：每天記自己的上下班，結案時直接拿到自己的時段明細。我們帶你看一下畫面。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「我的案子」：每一檔的資料。\n最下面是「設定」。"],
+      ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
+      ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
+      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+    ] : [
+      [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
+      ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
+      ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
+      ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
+      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+    ],
+    find: () => [
+      ["#findView .tabs", "篩選", "只看全程、裝拆或裝車缺人的案子。"],
+      ["#list .card", "點卡片就是勾選", "可以一次勾好幾張。勾好後，下面會出現「複製」按鈕，複製的訊息直接貼給你想問的人。"],
+      ["#list .card .bookBar", "對方答應了：＋ Crew", "選人、再勾他可以哪幾天，就會排進這個案子的 Call Time 表格。"],
+      ["#list .card .tblBtn", "目前人力", "跳到這個案子的看板，看 Call Time 排了誰。"],
+    ],
+    live: () => [
+      ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
+      ["#pSum .sum", "累積時段", "你這一檔累積的段數。點一下看自己的時段明細；下面的進度條是這一檔過了幾天。"],
+      ["#punchView .day", "每天一張卡片", "點上班、下班的時間就記好了，段數自動算。"],
+      ["#punchView .day .more", "誤餐、超時、沒上班", "點「>」展開來記。"],
+    ],
+    close: () => solo() ? [
+      ["#caseSel", "選案子", "選要結算的那一檔。"],
+      ["#punchView .card.prep", "前置與時段費", "填上你的時段費，有前置工作也寫在這裡。"],
+      ["#punchView .mine-card", "我的時段明細", "每天的段數和金額。按下面的按鈕可以全螢幕截圖，或複製文字傳給製作方。"],
+    ] : [
+      ["#caseSel", "選案子", "選要結案的那一檔。"],
+      ["#punchView .ptabs", "四個步驟", "時段費 → 時段表 → 給 Crew → 截圖，照順序點就好。"],
+      ["#punchView .card.prep", "前置與時段費", "先填前置工作和每個人的時段費，時段表會自動算錢。"],
+    ],
   };
-  const steps = () => solo() ? [
-    ["hi", "歡迎使用劇場幫幫", "你選了「個人打卡」模式：每天記自己的上下班，結案時直接拿到自己的時段明細。"],
-    ["menu", "先建一個案子", "點左上角 ☰ →「＋ 新增案子」，填案名和進場日期就可以開始。之前建過的都在「我的案子」。"],
-    ["live", "每天打卡", "進場那幾天，點上班、下班的時間，段數會自動算好。誤餐、超時點「>」展開來記。"],
-    ["close", "我的明細", "結束後到「我的明細」，填上時段費，就能截圖或複製文字傳給製作方。"],
-  ] : [
-    ["hi", "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
-    ["menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。"],
-    ["find", "找人", "選好案子，點要問的 Crew 就能複製邀請訊息，直接貼到 LINE。對方答應了，按「＋ Crew」記下來。"],
-    ["live", "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
-    ["close", "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-  ];
-  function showTour(onDone) {
+  function runTour(name, onDone) {
     if (document.querySelector(".tdh-tour")) return;
-    const S = steps(); let i = 0;
+    const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || name === "main");
+    if (!S.length) { if (onDone) onDone(); return; }
+    let i = 0;
     const el = document.createElement("div"); el.className = "tdh-tour";
-    el.innerHTML = `<div class="tt-card"><button class="tt-skip" type="button">跳過</button><div class="tt-ic"></div><h2></h2><p></p>
+    el.innerHTML = `<div class="tt-spot"></div><div class="tt-card"><button class="tt-skip" type="button">跳過</button><h2></h2><p></p>
       <div class="tt-dots">${S.map(() => "<i></i>").join("")}</div>
       <div class="tt-btns"><button type="button" class="tt-prev">上一步</button><button type="button" class="tt-next">下一步</button></div></div>`;
     document.body.appendChild(el);
+    const spot = el.querySelector(".tt-spot"), card = el.querySelector(".tt-card");
+    const place = () => {
+      const t = vis(S[i][0]);
+      if (!t) { spot.classList.remove("on"); el.classList.remove("hasT"); card.classList.remove("top"); return; }
+      const r = t.getBoundingClientRect(), pad = 6;
+      Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+      spot.classList.add("on"); el.classList.add("hasT");
+      card.classList.toggle("top", r.top + r.height / 2 > window.innerHeight * 0.5);
+      spot.classList.remove("pulse"); void spot.offsetWidth; spot.classList.add("pulse");
+    };
     const draw = (dir) => {
-      const [ic, h, p] = S[i], card = el.querySelector(".tt-card");
-      el.querySelector(".tt-ic").innerHTML = `<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[ic]}</svg>`;
+      const [sel, h, p] = S[i];
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
-      el.querySelector(".tt-next").textContent = i === S.length - 1 ? "開始使用" : "下一步";
+      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "開始使用" : "知道了") : "下一步";
+      const t = vis(sel);
+      if (t) { const r = t.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight - 90) t.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      setTimeout(place, t ? 320 : 0);
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
-    const done = () => { ls("tdh.tour", "1"); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    const onRs = () => place(); window.addEventListener("resize", onRs);
+    const done = () => { ls("tdh.tour." + name, "1"); if (name === "main") ls("tdh.tour", "1"); window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else done(); };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     el.querySelector(".tt-skip").onclick = done;
     draw(); requestAnimationFrame(() => el.classList.add("in"));
   }
-  T.showTour = showTour;
-
+  const showTour = (onDone) => runTour("main", onDone);
+  T.showTour = showTour; T.runTour = runTour;
+  const curView = () => { const b = document.querySelector(".tdh-tabbar button.on"); return b ? b.dataset.t : ""; };
+  // 每一頁第一次打開：帶著看一次（資料讀好再開始）
+  const pageTour = (v) => {
+    if (!TOURS[v] || ls("tdh.tour." + v) || !ls("tdh.tour") || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
+    setTimeout(wait, 900);
+  };
+  document.addEventListener("tdh:view", (e) => pageTour(e.detail));
+  // 標題旁的「?」：重看這一頁的教學
+  document.addEventListener("DOMContentLoaded", () => setTimeout(() => {
+    document.querySelectorAll("#findView header h1, #punchView header h1").forEach(h1 => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "tdh-qh"; b.textContent = "?"; b.setAttribute("aria-label", "這一頁怎麼用");
+      b.onclick = (e) => { e.stopPropagation(); const v = curView(); runTour(TOURS[v] ? v : "main"); };
+      h1.insertAdjacentElement("afterend", b);
+    });
+  }, 300));
   const css = document.createElement("style");
   css.textContent = `
   .tdh-tour{position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(18px + env(safe-area-inset-bottom));transition:background .25s}
-  .tdh-tour.in{background:rgba(0,0,0,.45)}
-  .tt-card{position:relative;width:100%;max-width:440px;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:24px;padding:28px 22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.25,1.05),opacity .25s}
+  .tdh-tour.in{background:rgba(0,0,0,.5)}.tdh-tour.in.hasT{background:transparent}
+  .tt-spot{position:fixed;border-radius:14px;pointer-events:none;opacity:0;box-shadow:0 0 0 9999px rgba(0,0,0,.55);transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1),height .4s cubic-bezier(.2,.8,.2,1),opacity .25s}
+  .tt-spot.on{opacity:1}
+  .tt-spot::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:3px solid #f2c46d}
+  .tt-spot.pulse::after{animation:ttPulse 1.6s ease-out 2}
+  @keyframes ttPulse{0%{transform:scale(1);opacity:1}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
+  .tt-card{position:relative;width:100%;max-width:440px;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:24px;padding:24px 22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.25,1.05),opacity .25s}
+  .tt-card.top{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;width:auto;margin:0 auto}
   .tdh-tour.in .tt-card{transform:none;opacity:1}
   .tt-card.r{animation:ttR .32s cubic-bezier(.2,.8,.2,1)}.tt-card.l{animation:ttL .32s cubic-bezier(.2,.8,.2,1)}
   @keyframes ttR{from{transform:translateX(18px);opacity:.4}}@keyframes ttL{from{transform:translateX(-18px);opacity:.4}}
   .tt-skip{position:absolute;right:14px;top:12px;border:0;background:transparent;color:var(--muted,#8a8378);font:inherit;font-size:14px;padding:6px 8px;cursor:pointer}
-  .tt-ic{width:64px;height:64px;border-radius:20px;background:color-mix(in srgb,var(--accent,#2f5d50) 14%,transparent);color:var(--accent,#2f5d50);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
-  .tt-card h2{font-size:21px;font-weight:800;margin:0 0 8px}
-  .tt-card p{font-size:15px;line-height:1.75;color:var(--muted,#6e685f);margin:0;white-space:pre-line;min-height:5.2em}
-  .tt-dots{display:flex;gap:6px;margin:18px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
-  .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:13px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
-  .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}`;
+  .tt-card h2{font-size:20px;font-weight:800;margin:0 0 8px;padding-right:44px}
+  .tt-card p{font-size:15px;line-height:1.75;color:var(--muted,#6e685f);margin:0;white-space:pre-line}
+  .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
+  .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
+  .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  header .tdh-qh,.tdh-qh{display:inline-flex!important;align-items:center;justify-content:center;width:22px!important;height:22px!important;min-width:0!important;border-radius:50%!important;border:1.5px solid var(--muted,#999)!important;background:transparent!important;color:var(--muted,#999)!important;font:700 12px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 auto 0 10px!important;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important}`;
   document.head.appendChild(css);
 
   // 設定完成、第一次進到主畫面：放測試資料＋小教學
@@ -107,6 +163,6 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    if (!ls("tdh.tour")) showTour(after); else after();
+    if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); }); else after();
   }, 900));
 })();

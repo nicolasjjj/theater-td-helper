@@ -242,6 +242,8 @@ for a, b in [
      """      if (ptab === "mine") {
         let mh = "";
         try { const sh = giveSheet(c, rec, tmap), me = sh.people.find(p => p.role === "TD"); mh = me && me.total ? crewShotCard(c, sh, me) : ""; } catch (e) {}
+        const LD = window.__tdh.cfg.lead, LT = window.__tdh.leadTitle ? window.__tdh.leadTitle() : "";
+        if (LD) h += `<div class="mine-lead">技術頭${LT ? `（${LT}）` : ""}：<b>${esc(LD)}</b></div>`;
         h += `<div class="mine-card">${mh || `<div class="card note">還沒有打卡紀錄，先到「打卡」記上下班時間。</div>`}</div>
           ${mh ? `<div class="pvact"><button class="primary" id="mineShot">全螢幕看（方便截圖）</button><button class="ghost" id="mineCopy" style="margin-top:8px">複製文字明細</button></div>` : ""}`;
       } else {
@@ -252,7 +254,7 @@ for a, b in [
     ("""    } else if (ptab === "crew") {""", """    } else if (ptab === "crew" || ptab === "mine") {"""),
     ("""\n    if (ptab === "crew") {\n""", """\n    if (ptab === "crew" || ptab === "mine") {
       if ($("mineShot")) $("mineShot").onclick = () => { const sh = giveSheet(c, rec, tmap); showShot(crewShotCard(c, sh, sh.people.find(p => p.role === "TD"))); };
-      if ($("mineCopy")) $("mineCopy").onclick = () => { const m = crewMessages(c, rec, tmap, true)[0]; if (m) copyText(m.text, "已複製我的時段明細"); };
+      if ($("mineCopy")) $("mineCopy").onclick = () => { const m = crewMessages(c, rec, tmap, true)[0]; const LD = window.__tdh.cfg.lead, LT = window.__tdh.leadTitle ? window.__tdh.leadTitle() : ""; if (m) copyText(m.text + (LD ? `\n技術頭${LT ? `（${LT}）` : ""}：${LD}` : ""), "已複製我的時段明細"); };
       if (document.querySelector(".rates")) \n"""),
     ("""  function crewMessages(c, rec, tmap) {
     const s = buildSheet(c, rec, tmap);

@@ -8,7 +8,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8801), functools.partial(Q, directory=str(ROOT / "dist")))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seeded','1')}catch(e){};(()=>{const R=Date,T=new R(2026,10,24,15,0).getTime();window.Date=class extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}};})();"
+CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seeded','1');['find','live','close'].forEach(v=>localStorage.setItem('tdh.tour.'+v,'1'))}catch(e){};(()=>{const R=Date,T=new R(2026,10,24,15,0).getTime();window.Date=class extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}};})();"
 async def main():
     fk = Fake(empty=True)
     async with async_playwright() as p:
@@ -38,10 +38,10 @@ async def main():
         await pg.fill("#c_name", "新的戲"); await pg.fill("#c_s", "2026-12-20"); await pg.fill("#c_e", "2026-12-21")
         await pg.click('#c_need [data-tag="全程缺1"]'); await pg.click("#mgSave"); await pg.wait_for_timeout(2500)
         await pg.screenshot(path=str(OUT / "n5_manage.png"))
-        await pg.click('.mg-it:has-text("範例")'); await pg.wait_for_timeout(2500); await pg.click('#mgHAct'); await pg.wait_for_timeout(2500)
-        await pg.evaluate("document.querySelector('#c_tblBox').scrollIntoView()"); await pg.screenshot(path=str(OUT / "n7_case_notion.png"))
+        await pg.click('.mg-it:has-text("範例")'); await pg.wait_for_timeout(2500)
+        await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await pg.screenshot(path=str(OUT / "n7_case_notion.png"))
         print("ct rows:", await pg.evaluate("document.querySelectorAll('.mg-ct tr').length"))
-        await pg.click('[data-add="1"]'); await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / "n8_picker.png")); await pg.click('#pkList [data-n="陳小米"]'); await pg.click("#pkOk"); await pg.wait_for_timeout(400); await pg.click("#mgSave"); await pg.wait_for_timeout(2500)
+        await pg.click('#bdAddCrew'); await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / "n8_picker.png")); await pg.click('.mg-pk [data-n="陳小米"]'); await pg.wait_for_timeout(300); await pg.click('.mg-pk .cf-opt [data-v="some"]'); await pg.click('.mg-pk .cf-row[data-k="1"]'); await pg.click("#pkGo"); await pg.wait_for_timeout(2500)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(5000); await pg.screenshot(path=str(OUT / "n6_app.png"))
         print("ROWCHK", [b for b in fk.blocks.values() if b.get("type") == "table_row" and "陳小米" in json.dumps(b, ensure_ascii=False)][:1] if hasattr(fk, "blocks") else "no blocks attr")
         cases_db = [d for d in fk.dbs.values() if d["title"][0]["plain_text"] == "劇場の案子"][0]["id"]

@@ -398,7 +398,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.28-1757";</script>
+<script>window.TDH_VERSION="2026.11.28-2135";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -1486,6 +1486,7 @@
   T.applyTheme = applyTheme;
   T.toast = (m) => toast(m);
   T.solo = () => T.cfg.use === "solo";
+  T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明
   T.help = (text) => `<button type="button" class="tdh-q" data-help="${String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" aria-label="說明">?</button>`;
   document.addEventListener("click", (e) => {
@@ -1594,8 +1595,8 @@
       <p class="tdh-warn">⚠️ Google 登入畫面中，<b>「查看、編輯、建立及刪除…Google 雲端硬碟檔案」那一項一定要打勾</b>，不然沒辦法存資料。</p>
       <button class="big ghost" id="tdhPickN" style="margin-top:14px">我已經在用 Notion</button>
       <p style="margin-top:8px">用你 Notion 裡的「劇場の案子」等資料庫，需要貼一次 Notion API 權杖。<b>沒用過 Notion 的話建議選 Google。</b></p></div>`;
-  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
-  const notionCard = (c, seen, force) => `<div class="tdh-st" id="tdhN"><h2>${force ? "" : "<b>1</b>"}Notion API 權杖</h2>
+  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號登入，劇場幫幫會在你的雲端硬碟建一個「劇場幫幫」資料夾和一份資料試算表。它只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。登入時「雲端硬碟」那一項要打勾。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
+  const notionCard = (c, seen, force) => `<div class="tdh-st" id="tdhN"><h2>${force ? "" : "<b>1</b>"}Notion API 權杖${T.help("權杖像是一把鑰匙，讓劇場幫幫可以讀寫你在 Notion 授權給它的頁面。它只存在你這支手機的瀏覽器裡，不會傳到其他地方。不想給別人看到，就不要截圖或貼給別人。")}</h2>
         <p>還沒有權杖？看下面的「怎麼取得權杖」。</p>
         <input id="tdhTok" type="password" autocomplete="off" placeholder="ntn_ 開頭的一串字" value="${esc(c.token || "")}">
         <button id="tdhGo">連線並尋找資料庫</button>
@@ -1613,12 +1614,14 @@
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        <label class="tdh-lab">你的職稱（也可以手動填寫）</label>
-        <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
-        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM">
-        <label class="tdh-lab">你的組別（也可以手動填寫）</label>
+        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("TD、ME、PA、SM 是各組的技術負責人，可以用完整版管整組人。Crew 和助理建議用「個人打卡」模式，只記自己的時段。")}</label>
+        <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
+        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、Crew、助理">
+        <label class="tdh-lab">你的組別（也可以手動填寫）${T.help("會用在訊息和表格標題，例如「舞台組人員 Call Time」。Crew 和助理選了組別，下面會自動帶出你們組的技術頭是 TD、ME、PA 還是 SM。")}</label>
         <div class="tdh-chips" data-for="tdhTeam">${["舞台組", "燈光組", "音響組", "舞監組", "製作組"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="例如：舞台組">
+        <div id="tdhLeadBox" style="display:none"><label class="tdh-lab" for="tdhLead"><span id="tdhLeadL">你的技術頭</span>${T.help("帶你們組的技術負責人。會顯示在你的時段明細上，方便對帳。舞台組是 TD、燈光組是 ME、音響組是 PA、舞監組是 SM。")}</label>
+        <input id="tdhLead" value="${esc(c.lead || "")}" placeholder="例如：王大明"></div>
         <button id="tdhSave" class="big">${force ? "儲存" : "開始使用"}</button></div>`;
 
   let onCloseCb = null;
@@ -1744,11 +1747,24 @@
       box.querySelectorAll("button").forEach(b => b.onclick = () => { inp.value = b.textContent; mark(); });
       inp.addEventListener("input", mark); mark();
     });
+    const leadSync = () => {
+      if (!$("tdhLeadBox")) return;
+      const crewLike = /^(crew|助理)$/i.test($("tdhRole").value.trim());
+      $("tdhLeadBox").style.display = crewLike ? "" : "none";
+      const t = T.leadTitle($("tdhTeam").value.trim());
+      $("tdhLeadL").textContent = `你的技術頭${t ? `（${t}）` : ""}是誰`;
+    };
+    ["tdhRole", "tdhTeam"].forEach(id => { if ($(id)) $(id).addEventListener("input", leadSync); });
+    ov.querySelectorAll(".tdh-chips button").forEach(b => b.addEventListener("click", () => setTimeout(leadSync, 0)));
+    leadSync();
     if ($("tdhTipOk")) $("tdhTipOk").onclick = () => $("tdhTipOk").parentNode.remove();
     let changed = false;
     const closeOv = () => { ov.remove(); if (changed) { location.reload(); return; } if (onCloseCb) onCloseCb(); };
     if ($("tdhSave")) $("tdhSave").onclick = () => {
-      T.setCfg({ tdName: $("tdhTd").value.trim(), role: $("tdhRole").value.trim(), team: $("tdhTeam").value.trim(), named: true });
+      const role = $("tdhRole").value.trim(), crewLike = /^(crew|助理)$/i.test(role);
+      const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
+      if (crewLike && !force && !T.cfg.use) patch.use = "solo";   // Crew、助理第一次設定：預設用個人打卡
+      T.setCfg(patch);
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
       if (!force) { location.reload(); return; }
       changed = true; toast("已儲存");
@@ -1892,7 +1908,46 @@
   .mg-dlg-f.ask{flex-wrap:wrap;align-items:center}
   .mg-askt{flex:1 0 100%;font-size:14px;color:var(--warn,#c0612b);font-weight:700;margin-bottom:8px;animation:mgFade .25s both}
   .mg-views{margin-bottom:4px}
-  .mg-board{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:4px -16px 0;padding:4px 16px 14px;scroll-padding:0 16px}
+  .mg-tip{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}
+  .kv.ie{cursor:pointer;position:relative;padding-right:28px!important;transition:background .2s;border-radius:8px}
+  .kv.ie:active,.kv.ie.on{background:var(--sel)}
+  .kv.ie .pen{position:absolute;right:8px;top:50%;width:14px;height:14px;transform:translateY(-50%);opacity:.45;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
+  .kv.ie .ph{color:var(--muted);font-weight:400;font-style:normal;opacity:.7}
+  .ie-ed{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
+  .ie-ed>div{min-height:0;overflow:hidden}
+  .ie-ed.open{grid-template-rows:1fr}
+  .ie-ed.open>div{padding:4px 2px 12px}
+  .ie-in input,.ie-in select,.ie-in textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--accent);background:var(--bg);color:var(--ink)}
+  .ie-2{display:flex;gap:8px}.ie-2 label{flex:1;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .ie-need .mg-tagrow{margin:4px 0}
+  .ie-err{color:#c0392b;font-size:13px;margin-top:6px}.ie-err:empty{display:none}
+  .ie-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  .ie-btns button{border-radius:10px;padding:8px 18px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:inherit}
+  .ie-btns .pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:transparent}
+  .mg-delw{display:flex;justify-content:center;margin:34px 0 20px}
+  .mg-del{border:0;background:transparent;color:#c0392b;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px}
+  .mg-del.arm{background:#c0392b;color:#fff;text-decoration:none;border-radius:10px;padding:10px 18px;font-weight:700}
+  .mg-rel{margin-top:14px}.mg-rel>summary{font-size:16px}
+  .mg-yr{margin:6px 0 4px}
+  .mg-yr>summary{list-style:none;display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;padding:12px 2px;cursor:pointer;color:var(--ink)}
+  .mg-yr>summary::-webkit-details-marker{display:none}
+  .mg-yr>summary::before{content:"";width:8px;height:8px;border-right:2.4px solid var(--muted);border-top:2.4px solid var(--muted);transform:rotate(45deg);margin:0 4px 0 2px;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .mg-yr[open]>summary::before{transform:rotate(135deg)}
+  .mg-yr>summary i{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}
+  .mg-yr[open] .mg-yrb{animation:mgFade .3s cubic-bezier(.2,.8,.2,1) both}
+  .mg-needw{position:relative;margin-bottom:8px}.mg-needw .mg-it{margin-bottom:0;padding-bottom:46px}
+  .mg-gofind{position:absolute;left:14px;bottom:10px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px 6px 14px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s}
+  .mg-gofind:active{transform:scale(.94)}
+  .mg-gofind i{width:6px;height:6px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
+  .mg-hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mg-addcrew{border:0;border-radius:999px;padding:7px 14px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .12s}.mg-addcrew:active{transform:scale(.94)}
+  .mg-nm[data-who]{cursor:pointer}
+  .mg-pk .mg-dlg-h{display:flex;align-items:center;justify-content:space-between}
+  .mg-x{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;cursor:pointer}
+  .mg-pkf{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.mg-pkf button{flex:1;border-radius:12px;padding:12px;font:inherit;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:inherit}
+  .mg-pkf .pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:transparent}.mg-pkf .danger{flex:1 0 100%;color:#c0392b;border-color:color-mix(in srgb,#c0392b 40%,transparent)}
+  .mg-pk .linkbtn{background:transparent;border:0;color:var(--muted);text-decoration:underline;font:inherit;cursor:pointer;padding:6px 0}
+  .mg-board{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:4px -16px 0;padding:4px 16px 14px;scroll-padding:0 16px}
   .mg-col{flex:0 0 min(78vw,300px);scroll-snap-align:start;background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:16px;padding:10px}
   .mg-colh{font-weight:800;font-size:15px;padding:4px 4px 10px;display:flex;align-items:center;gap:8px}.mg-colh i{font-style:normal;font-weight:600;font-size:12px;color:var(--muted)}
   .mg-mc{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer;transition:transform .15s}
@@ -2099,12 +2154,12 @@
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {
         const need = recent.filter(r => !(r["Crew 狀態"] || []).includes("全部完成"));
-        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(item).join("") : empty("太好了，接下來的案子人都找齊了 🎉");
+        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r)}<button type="button" class="mg-gofind" data-find="${r.id}">去找人<i></i></button></div>`).join("") : empty("太好了，接下來的案子人都找齊了 🎉");
       } else if (cv === "done") {
-        h += past.length ? years.map(y => { const ys = past.filter(r => st(r).startsWith(y)); return `<div class="mg-sec">${y} 年（${ys.length}）</div>${ys.map(item).join("")}`; }).join("") : empty("還沒有結束的案子");
+        h += past.length ? years.map((y, yi) => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q || !yi ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("") : empty("還沒有結束的案子");
       } else if (live.length) h += `<div class="mg-sec">進行中、還沒開始</div>` + live.map(item).join("");
       else if (!past.length) h += empty("還沒有案子，按右下角的 ＋ 新增。");
-      if (cv === "list" && past.length) h += `<div class="mg-sec">已經結束</div>` + years.map(y => { const ys = past.filter(r => st(r).startsWith(y)); return `<details ${q ? "open" : ""}><summary class="mg-sec" style="cursor:pointer;font-size:15px;color:var(--ink)">${y} 年（${ys.length}）</summary>${ys.map(item).join("")}</details>`; }).join("");
+      if (cv === "list" && past.length) h += `<div class="mg-sec">已經結束</div>` + years.map(y => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("");
     } else {
       if (k === "crew") {   // 常出現的人排前面：被排進或問過的案子數
         const freq = {};
@@ -2124,6 +2179,7 @@
     }
     box.innerHTML = h;
     box.querySelectorAll(".mg-it,.mg-mc").forEach(b => b.onclick = () => edit(k, b.dataset.id));
+    box.querySelectorAll("[data-find]").forEach(b => b.onclick = (e) => { e.stopPropagation(); T.showTab && T.showTab("find", { caseId: b.dataset.find }); });
   }
 
   // ---------- 編輯 ----------
@@ -2268,41 +2324,109 @@
   }
   // ---------- 案子看板（只看，按「編輯」才改） ----------
   let reBoard = null;
+  // ---------- 看板：直接點一下欄位就能改 ----------
+  let IE = {}, keepScroll = false;
+  const ieRow = (key, label, show, spec) => { IE[key] = spec; return `<div class="kv ie" data-ie="${key}"><span>${label}</span><b>${show || `<i class="ph">點一下填寫</i>`}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${key}"><div></div></div>`; };
+  const ieIn = (id, v, ph, type) => `<input id="${id}" ${type ? `type="${type}"` : ""} value="${esc(v ?? "")}" placeholder="${esc(ph || "")}" autocomplete="off">`;
+  const ieSel = (id, opts, v, empty) => `<select id="${id}"><option value="">${esc(empty || "（不選）")}</option>${opts.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
+  function bindIE(kind, id) {
+    const body = $("mgBody");
+    const closeAll = () => body.querySelectorAll(".ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!x.classList.contains("open")) x.firstElementChild.innerHTML = ""; }, 300); });
+    body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
+      if (e.target.closest("a")) return;
+      const key = row.dataset.ie, spec = IE[key], box = body.querySelector(`[data-ied="${key}"]`);
+      if (box.classList.contains("open")) { closeAll(); return; }
+      closeAll();
+      box.firstElementChild.innerHTML = `<div class="ie-in">${spec.editor()}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>儲存</button></div>`;
+      row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
+      const f = box.querySelector("input:not([type=checkbox]),textarea,select"); if (f && f.tagName !== "SELECT") setTimeout(() => { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (x) {} }, 280);
+      if (spec.bind) spec.bind(box);
+      box.querySelector("[data-x]").onclick = closeAll;
+      box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) box.querySelector("[data-ok]").click(); }));
+      box.querySelector("[data-ok]").onclick = async () => {
+        const ok = box.querySelector("[data-ok]"), er = box.querySelector(".ie-err"); er.textContent = "";
+        let vals; try { vals = spec.read(box); } catch (x) { er.textContent = x.message || x; return; }
+        ok.disabled = true; ok.textContent = "儲存中…";
+        try {
+          if (spec.save) await spec.save(vals); else await store().update(kind, id, vals);
+          dirty = true; await loadKind(kind, true);
+          if (T.toast) T.toast("已儲存");
+          keepScroll = true; reBoard && reBoard();
+        } catch (x) { ok.disabled = false; ok.textContent = "儲存"; er.textContent = "儲存失敗：" + ((x && x.message) || x); }
+      };
+    });
+  }
+  function delBtn(kind, id, nm) {
+    return `<div class="mg-delw"><button type="button" class="mg-del" id="mgDel2">${kind === "cases" ? "刪除整個案子" : "刪除這筆" + K[kind]}</button></div>`;
+  }
+  function bindDel(kind, id, nm) {
+    const b = $("mgDel2"); if (!b) return;
+    b.onclick = async () => {
+      if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "再按一次確定刪除"; b.classList.add("arm"); setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.arm; b.classList.remove("arm"); b.textContent = kind === "cases" ? "刪除整個案子" : "刪除這筆" + K[kind]; } }, 3500); return; }
+      if (kind === "cases" && !confirm(`確定刪除「${nm}」？包含它的 Call Time 排班表和打卡紀錄。${T.cfg.mode === "google" ? "刪除後沒辦法復原。" : "會移到 Notion 的垃圾桶，30 天內可以還原。"}`)) return;
+      b.disabled = true; b.textContent = "刪除中…";
+      try { await store().remove(kind, id); dirty = true; await loadKind(kind, true); if (T.toast) T.toast("已刪除"); list(); }
+      catch (e) { b.disabled = false; b.textContent = "刪除失敗，再試一次"; }
+    };
+  }
+  async function saveCT(id) {   // 看板上改 Call Time：馬上存回去
+    const table = ct.rows.filter(x => x.a || x.b).map(x => [x.a, x.b]);
+    if (ct.mode === "google" || T.cfg.mode === "google") { await store().update("cases", id, { "內容": { notes: ct.notes, table } }); return; }
+    const e2 = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const ups = ct.rows.filter(x => x.key && ct.orig[x.key] !== x.a + "\u0001" + x.b).map(x => ({ old_str: `<tr data-b="${x.key}">`, new_str: `<tr data-b="${x.key}"><td><b>${e2(x.a)}</b></td><td>${e2(x.b).replace(/\n/g, "<br>")}</td></tr>` }));
+    if (ups.length) { const m = await window.claude.use("mcp"); await m.callTool("Notion", "notion-update-page", { page_id: id, command: "update_content", content_updates: ups }); }
+    ct.rows.forEach(x => { if (x.key) ct.orig[x.key] = x.a + "\u0001" + x.b; });
+  }
+  function needEditor(stt) {
+    return T.NEED_KINDS.map(([kd, max, color]) => `<div class="mg-tagrow"><span>${kd}</span><div>${Array.from({ length: Math.min(max, 6) }, (_, n) => `${kd}缺${n + 1}`).map(t => `<button type="button" class="mg-tag c-${color} ${stt.includes(t) ? "on" : ""}" data-tag="${t}">${t}</button>`).join("")}</div></div>`).join("")
+      + `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
+  }
   async function caseBoard(id) {
     reBoard = () => caseBoard(id);
     const old = ov.querySelector(".mg-add"); if (old) old.remove();
     const r = (data.cases || []).find(x => x.id === id);
     if (!r) return list();
-    busy("讀取中…");
+    const keep = keepScroll, sy = $("mgScroll") ? $("mgScroll").scrollTop : 0; keepScroll = false;
+    if (!keep) busy("讀取中…");
     await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
-    await loadCT(r, false);
+    if (!keep || !ct) await loadCT(r, false);
     const tr = (data.troupe || []).find(x => x.id === (r["劇團"] || [])[0]) || null;
     const vn = (r["進場地點"] || []).map(x => nameOf("venue", x)).filter(Boolean).join("、");
     const d = r["進場日期"] || {}, ld = r["裝車時間"] || {}, stt = r["Crew 狀態"] || [];
-    const kv = (k, v) => v ? `<div class="kv"><span>${k}</span><b>${v}</b></div>` : "";
     const known = new Set(crewNames());
     const ttl = tr ? `${tr["劇團名稱"]}《${r["案名"]}》` : r["案名"] || "（未命名）";
-    head(ttl, () => { if (backTo) { const b = backTo; backTo = null; T.showTab(b); } else list(); }, { label: "編輯", fn: () => edit("cases", id, "edit") });
+    head(ttl, () => { if (backTo) { const b = backTo; backTo = null; T.showTab(b); } else list(); });
     rememberRecent(id, ttl);
-    let h = `<div class="mg-h" style="margin-top:4px">基本資料</div><div class="mg-card mg-kvs">
-        ${kv("進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "")}
-        ${kv("裝車", ld.start ? esc(md(ld.start) + (r["裝車地點"] ? "・" + r["裝車地點"] : "")) : "")}
-        ${kv("演出場館", esc(vn))}
-        ${kv("劇團", tr ? esc(tr["劇團名稱"]) : "")}
-        ${kv("抬頭", tr && tr["抬頭"] ? esc(tr["抬頭"]) : "")}
-        ${kv("統編", tr && tr["統編"] ? esc(tr["統編"]) : "")}
-        ${kv("代班", r["負責人姓名"] ? esc(r["負責人姓名"]) : "")}
-        ${kv("巡演", r["巡演"] ? esc(r["巡演"]) : "")}
+    IE = {};
+    const vOpts = (data.venue || []).map(x => [x.id, x["場館名稱"] || "（未命名）"]).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
+    const tOpts = (data.troupe || []).map(x => [x.id, x["劇團名稱"] || "（未命名）"]).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
+    const v = (box, sel) => box.querySelector(sel).value.trim();
+    const needShow = stt.includes("全部完成") ? `<span class="mg-tag on c-default">人都找齊了</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="mg-tag on c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
+    let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
+        ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
+        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; } })}
+        ${ieRow("load", "裝車", ld.start ? esc(md(ld.start) + (r["裝車地點"] ? "・" + r["裝車地點"] : "")) : (r["裝車地點"] ? esc(r["裝車地點"]) : ""), { editor: () => `<div class="ie-2"><label>裝車日期${ieIn("ie_l", ld.start, "", "date")}</label><label>裝車地點${ieIn("ie_lp", r["裝車地點"], "沒有就空白")}</label></div>`, read: (b) => ({ "裝車時間": v(b, "#ie_l") ? { start: v(b, "#ie_l") } : null, "裝車地點": v(b, "#ie_lp") }) })}
+        ${ieRow("venue", "演出場館", esc(vn), { editor: () => ieSel("ie_v", vOpts, (r["進場地點"] || [])[0], "點這裡選擇演出場館"), read: (b) => ({ "進場地點": v(b, "#ie_v") ? [v(b, "#ie_v")] : [] }) })}
+        ${ieRow("troupe", "劇團", tr ? esc(tr["劇團名稱"]) : "", { editor: () => ieSel("ie_v", tOpts, (r["劇團"] || [])[0], "點這裡選擇劇團"), read: (b) => ({ "劇團": v(b, "#ie_v") ? [v(b, "#ie_v")] : [] }) })}
+        ${tr ? ieRow("tt", "抬頭", tr["抬頭"] ? esc(tr["抬頭"]) : "", { editor: () => ieIn("ie_v", tr["抬頭"], "存在劇團資料裡"), read: (b) => ({ "抬頭": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
+        ${tr ? ieRow("tn", "統編", tr["統編"] ? esc(tr["統編"]) : "", { editor: () => ieIn("ie_v", tr["統編"], "8 碼數字"), read: (b) => ({ "統編": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
+        ${ieRow("sub", "代班", r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) })}
+        ${ieRow("tour", "巡演", r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) })}
       </div>
       <div class="mg-h">人力分配</div><div class="mg-card mg-kvs">
-        ${kv("筆記", r["人力分配"] ? esc(r["人力分配"]) : "<i>沒有填</i>")}
-        <div class="kv"><span>還缺</span><b>${stt.includes("全部完成") ? `<span class="mg-tag on c-default">人都找齊了</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="mg-tag on c-${kd}">${esc(x)}</span>`; }).join(" ") || "<i>沒有填</i>"}${stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : ""}</b></div>
+        ${ieRow("plan", "筆記", r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程 3 人、裝拆 4 人（寫給自己看的筆記）">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
+        ${ieRow("need", "還缺", needShow, { editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => b.querySelectorAll(".mg-tag").forEach(t => t.onclick = () => t.classList.toggle("on")), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
       </div>
-      <div class="mg-h" id="ctSec">${esc(window.TEAM())}人員 Call Time</div>
-      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `<table class="mg-ct ro"><tbody>${ct.rows.map(x => `<tr><td>${esc(x.a)}</td><td><div class="mg-names">${splitNames(x.b).map(n => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}">${esc(n)}</span>`).join("") || `<span class="mg-none">—</span>`}</div></td></tr>`).join("")}</tbody></table>` : `<div class="mg-empty" style="margin:0">還沒有 Call Time 表格</div>`}`;
-    h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>`;
-    $("mgBody").innerHTML = h; $("mgScroll").scrollTop = 0; reveal("item");
+      <div class="mg-h mg-hrow" id="ctSec"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err || !ct.rows.length ? "" : `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>`}</div>
+      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `<table class="mg-ct ro"><tbody>${ct.rows.map(x => `<tr><td>${esc(x.a)}</td><td><div class="mg-names">${splitNames(x.b).map(n => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}" data-who="${esc(n)}">${esc(n)}</span>`).join("") || `<span class="mg-none">—</span>`}</div></td></tr>`).join("")}</tbody></table><div class="mg-note">點名字可以改他排哪幾天</div>` : `<div class="mg-empty" style="margin:0">還沒有 Call Time 表格</div>`}`;
+    h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>` + delBtn("cases", id, r["案名"]);
+    $("mgBody").innerHTML = h;
+    if (keep) $("mgScroll").scrollTop = sy; else { $("mgScroll").scrollTop = 0; reveal("item"); }
     $("mgGoClose").onclick = () => T.showTab && T.showTab("close", { caseId: id });
+    bindIE("cases", id); bindDel("cases", id, r["案名"]);
+    const after = async () => { try { await saveCT(id); if (T.toast) T.toast("已儲存"); } catch (e) { alert("Call Time 沒存成功：" + ((e && e.message) || e)); } keepScroll = true; caseBoard(id); };
+    if ($("bdAddCrew")) $("bdAddCrew").onclick = () => pickCrew(null, after);
+    $("mgBody").querySelectorAll(".mg-ct.ro [data-who]").forEach(x => x.onclick = () => pickCrew(x.dataset.who, after));
     if (scrollCT) { scrollCT = false; const el = $("ctSec"); if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }
   }
   let scrollCT = false, backTo = null;
@@ -2314,27 +2438,37 @@
     reBoard = () => itemBoard(k, id);
     const old = ov.querySelector(".mg-add"); if (old) old.remove();
     const r = (data[k] || []).find(x => x.id === id); if (!r) return list();
+    const keep = keepScroll, sy = $("mgScroll") ? $("mgScroll").scrollTop : 0; keepScroll = false;
     const tf = T.SCHEMA[k].fields[0][0];
-    head(r[tf] || "（未命名）", () => list(), { label: "編輯", fn: () => edit(k, id, "edit") });
-    const kv = (a, v) => v ? `<div class="kv"><span>${a}</span><b>${v}</b></div>` : "";
+    head(r[tf] || "（未命名）", () => list());
     const HIDE = { venue: [], crew: ["時段費"] };
+    IE = {};
     let rows = "";
-    for (const [name, type] of T.SCHEMA[k].fields) {
-      if (name === tf || type === "content" || !has(k, name) || (HIDE[k] || []).includes(name)) continue;
-      const v = r[name]; if (v === null || v === undefined || v === "") continue;
-      if (name === "電話") rows += kv(name, `<a href="tel:${esc(String(v).replace(/[^\d+]/g, ""))}">${esc(v)}</a>`);
-      else if (type === "url") rows += kv(name, `<a href="${esc(v)}" target="_blank" rel="noopener">打開連結 ↗</a>`);
-      else if (name === "時段費") rows += kv(name, "$" + esc(v));
-      else rows += kv(name, esc(v).replace(/\n/g, "<br>"));
+    for (const [name, type, opts] of T.SCHEMA[k].fields) {
+      if (type === "content" || !has(k, name) || (HIDE[k] || []).includes(name)) continue;
+      const val = r[name], empty = val === null || val === undefined || val === "";
+      let show = "";
+      if (!empty) {
+        if (name === "電話") show = `<a href="tel:${esc(String(val).replace(/[^\d+]/g, ""))}">${esc(val)}</a>`;
+        else if (type === "url") show = `<a href="${esc(val)}" target="_blank" rel="noopener">打開連結 ↗</a>`;
+        else show = esc(val).replace(/\n/g, "<br>");
+      }
+      const long = /備註|說明|地址|資料/.test(name);
+      const editor = () => type === "select" && Array.isArray(opts) && opts.length ? ieSel("ie_v", opts.map(o => [o, o]).concat(val && !opts.includes(val) ? [[val, val]] : []), val, "（不選）")
+        : long ? `<textarea id="ie_v" rows="3">${esc(val ?? "")}</textarea>`
+        : ieIn("ie_v", val, "", type === "number" ? "number" : type === "url" ? "url" : name === "電話" ? "tel" : "");
+      rows += ieRow("f" + rows.length, name, show, { editor, read: (b) => { const x = b.querySelector("#ie_v").value.trim(); if (name === tf && !x) throw new Error(`請填${tf}`); return { [name]: type === "number" ? num(x) : x }; } });
     }
-    // 相關案子
     if (!data.cases) await loadKind("cases");
     const rel = (data.cases || []).filter(c => (k === "crew" ? [...(c["摳的人"] || []), ...(c["問過的人"] || [])] : k === "venue" ? (c["進場地點"] || []) : (c["劇團"] || [])).includes(id))
       .sort((a, b) => String((b["進場日期"] || {}).start || "").localeCompare(String((a["進場日期"] || {}).start || "")));
-    let h = `<div class="mg-h" style="margin-top:4px">資料</div><div class="mg-card mg-kvs">${rows || `<div class="kv"><b><i>還沒有填其他資料，按右上角「編輯」補上</i></b></div>`}</div>`;
-    if (rel.length) h += `<div class="mg-h">${k === "crew" ? "合作過的案子" : "相關案子"}（${rel.length}）</div>` + rel.slice(0, 12).map(c => `<button class="mg-it" data-cid="${c.id}"><b>${esc(c["案名"] || "")}</b><small>${c["進場日期"] ? md(c["進場日期"].start) : ""}</small></button>`).join("");
-    $("mgBody").innerHTML = h; $("mgScroll").scrollTop = 0; reveal("item");
+    let h = `<div class="mg-h" style="margin-top:4px">資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">${rows}</div>`;
+    if (rel.length) h += `<details class="mg-yr mg-rel"><summary>${k === "crew" ? "合作過的案子" : "相關案子"}<i>${rel.length} 檔</i></summary><div class="mg-yrb">${rel.slice(0, 30).map(c => `<button class="mg-it" data-cid="${c.id}"><b>${esc(c["案名"] || "")}</b><small>${c["進場日期"] ? md(c["進場日期"].start) : ""}</small></button>`).join("")}</div></details>`;
+    h += delBtn(k, id, r[tf]);
+    $("mgBody").innerHTML = h;
+    if (keep) $("mgScroll").scrollTop = sy; else { $("mgScroll").scrollTop = 0; reveal("item"); }
     $("mgBody").querySelectorAll("[data-cid]").forEach(b => b.onclick = () => T.showTab && T.showTab("cases", { caseId: b.dataset.cid }));
+    bindIE(k, id); bindDel(k, id, r[tf]);
   }
   // 案子表單
   const NEEDS = () => T.NEED_KINDS.map(x => x[0]);
@@ -2365,9 +2499,9 @@
         <div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${st.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag c-gray ${st.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div></div>
       <div class="mg-cardfoot"><button type="button" class="mg-clr2" data-clear="need">清除資料</button></div>
       </div>
-      <div class="mg-h">${esc(window.TEAM())}人員 Call Time</div>
+      <div class="mg-h mg-hrow"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err ? "" : `<button type="button" class="mg-addcrew" id="c_addCrew">＋ Crew</button>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到這個案子的 Call Time 表格：${esc(ct.err)}</div>` : `<div id="c_tblBox">${ctTable()}</div>
-      <div class="mg-note">${isNew ? "會照日期自動產生，改日期會跟著變。" : ""}點「＋」從名單選人；虛線框是名單裡沒有的名字，可以檢查是不是打錯字。在「找人」排人也會寫進這張表。</div>
+      <div class="mg-note">${isNew ? "會照日期自動產生，改日期會跟著變。" : ""}按「＋ Crew」先選人、再勾哪幾天；點表格裡的名字可以改日期。虛線框是名單裡沒有的名字，可以檢查是不是打錯字。在「找人」排人也會寫進這張表。</div>
       ${ct.mode === "google" ? `<div><button type="button" class="mg-chip" id="c_addRow">＋ 加一列</button><button type="button" class="mg-chip" id="c_fillDays">補上缺的日期</button></div>` : ""}`}`;
     return h;
   }
@@ -2386,47 +2520,95 @@
     if (!ct.rows.length) return `<div class="mg-empty" style="margin:0">${ct.mode === "new" ? "填好進場日期就會出現排班表" : "這個案子還沒有 Call Time 表格"}</div>`;
     const known = new Set(crewNames());
     return `<table class="mg-ct"><tbody>${ct.rows.map((x, i) => `<tr data-i="${i}"><td><input class="ca" value="${esc(x.a)}" placeholder="日期或項目"></td><td><div class="mg-names">${splitNames(x.b).map((n, j) =>
-      `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}" title="${known.size && !known.has(n) ? "Crew 名單裡沒有這個名字" : ""}">${esc(n)}<button type="button" data-rm="${i}:${j}" aria-label="移除">×</button></span>`).join("")}<button type="button" class="mg-nadd" data-add="${i}" aria-label="加人">＋</button></div></td></tr>`).join("")}</tbody></table>`;
+      `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}" data-who="${esc(n)}" title="${known.size && !known.has(n) ? "Crew 名單裡沒有這個名字" : ""}">${esc(n)}<button type="button" data-rm="${i}:${j}" aria-label="移除">×</button></span>`).join("")}<button type="button" class="mg-nadd" data-add="${i}" aria-label="加人">＋</button></div></td></tr>`).join("")}</tbody></table>`;
   }
   function ctRead() {   // 把畫面上的日期欄讀回 ct.rows（名字由選人視窗直接改 ct.rows）
     const tb = $("c_tblBox"); if (!tb) return;
     tb.querySelectorAll("tr[data-i]").forEach(tr => { const x = ct.rows[+tr.dataset.i]; if (x) x.a = tr.querySelector(".ca").value.trim(); });
   }
-  // 選人視窗：從 Crew 名單點選（避免打錯字），也可以加名單外的名字
-  function pickPeople(i) {
+  // 加 Crew：跟「找人」的 +Crew 一樣，先選人，再勾哪幾天
+  const isLoadRow = (a) => /裝車|卸車/.test(a || "");
+  function pickCrew(name, onApply) {
     ctRead();
-    const row = ct.rows[i]; let chosen = splitNames(row.b);
-    const freq = {}; (data.cases || []).forEach(c => (c["摳的人"] || []).forEach(id => { freq[id] = (freq[id] || 0) + 1; }));
+    const freq = {}; (data.cases || []).forEach(c => new Set([...(c["摳的人"] || []), ...(c["問過的人"] || [])]).forEach(id => { freq[id] = (freq[id] || 0) + 1; }));
     const crew = (data.crew || []).slice().sort((a, b) => (freq[b.id] || 0) - (freq[a.id] || 0)).map(c => c["姓名"]).filter(Boolean);
-    const md = document.createElement("div"); md.className = "mg-modal";
-    md.innerHTML = `<div class="mg-dlg"><div class="mg-dlg-h">${esc(row.a || "這一列")}・選人</div><div class="mg-dlg-b">
-      <div class="mg-sbox"><input class="mg-search" id="pkQ" placeholder="搜尋 Crew" autocomplete="off"></div>
-      <div class="mg-pick" id="pkList"></div>
-      <div class="mg-f"><label>名單裡沒有的人</label><div class="mg-newrow" style="display:flex;margin-top:0"><input id="pkNew" placeholder="輸入名字"><button type="button" id="pkAdd">加入</button></div>
-      <div class="mg-note">名單外的名字會用虛線框標出來。常合作的人，建議到「名單」新增，之後就能直接點選。</div></div></div>
-      <div class="mg-dlg-f"><button type="button" class="ghost" id="pkCancel">取消</button><button type="button" class="pri" id="pkOk">完成</button></div></div>`;
+    const inTbl = [...new Set(ct.rows.flatMap(x => splitNames(x.b)))];
+    const md = document.createElement("div"); md.className = "mg-modal mg-pk";
+    md.innerHTML = `<div class="mg-dlg"><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉">✕</button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
     ov.appendChild(md); requestAnimationFrame(() => md.classList.add("in"));
-    const draw = () => {
-      const qq = md.querySelector("#pkQ").value.trim();
-      const all = crew.concat(chosen.filter(n => !crew.includes(n)));
-      md.querySelector("#pkList").innerHTML = all.filter(n => !qq || n.includes(qq)).map(n => `<button type="button" class="mg-tag c-default${chosen.includes(n) ? " on" : ""}${crew.includes(n) ? "" : " unk"}" data-n="${esc(n)}">${esc(n)}</button>`).join("") || `<div class="mg-note">${crew.length ? "找不到" : "名單裡還沒有 Crew"}</div>`;
-      md.querySelectorAll("#pkList [data-n]").forEach(b => b.onclick = () => { const n = b.dataset.n; chosen = chosen.includes(n) ? chosen.filter(x => x !== n) : chosen.concat(n); draw(); });
-    };
-    let comp = false; const qi = md.querySelector("#pkQ");
-    qi.addEventListener("compositionstart", () => comp = true); qi.addEventListener("compositionend", () => { comp = false; draw(); }); qi.addEventListener("input", () => { if (!comp) draw(); });
-    md.querySelector("#pkAdd").onclick = () => { const v = md.querySelector("#pkNew").value.trim(); if (v && !chosen.includes(v)) chosen.push(v); md.querySelector("#pkNew").value = ""; draw(); };
+    const B = md.querySelector("#pkB");
     const shut = () => { md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
-    md.querySelector("#pkCancel").onclick = shut; md.onclick = (e) => { if (e.target === md) shut(); };
-    md.querySelector("#pkOk").onclick = () => { row.b = chosen.join("、"); $("c_tblBox").innerHTML = ctTable(); shut(); };
-    draw();
+    md.querySelector("#pkX").onclick = shut; md.onclick = (e) => { if (e.target === md) shut(); };
+    let qq = "";
+    const step1 = () => {
+      md.querySelector("#pkT").textContent = "＋ Crew";
+      B.innerHTML = `<div class="mg-sbox"><input class="mg-search" id="pkQ" placeholder="搜尋姓名" autocomplete="off" value="${esc(qq)}"></div><div id="pkL"></div>`;
+      const qi = B.querySelector("#pkQ");
+      const draw = () => {
+        const all = crew.filter(n => !qq || n.includes(qq)), has = inTbl.filter(n => !qq || n.includes(qq));
+        const rest = all.filter(n => !inTbl.includes(n));
+        const btn = (n) => `<button type="button" class="pchip${crew.includes(n) ? "" : " unk"}" data-n="${esc(n)}">${esc(n)}</button>`;
+        B.querySelector("#pkL").innerHTML =
+          (has.length ? `<div class="clabel">已排進表格（${has.length}）・點名字改日期</div><div class="plist">${has.map(n => btn(n).replace('class="pchip', 'class="pchip on')).join("")}</div>` : "") +
+          `<div class="clabel">${qq ? "搜尋結果" : "常合作的人"}・點名字選日期</div><div class="plist">${rest.slice(0, qq ? 120 : 20).map(btn).join("") || `<div class="mg-note">${crew.length ? "找不到這個名字" : "Crew 名單還是空的"}</div>`}</div>
+          <button type="button" class="bk-newbtn" id="pkNew" style="margin-top:12px">＋ ${qq && !crew.includes(qq) ? `加入「${esc(qq)}」（名單外）` : "加入名單外的名字"}</button>`;
+        B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step2(b.dataset.n));
+        B.querySelector("#pkNew").onclick = () => {
+          if (qq && !crew.includes(qq)) return step2(qq);
+          B.innerHTML = `<div class="clabel">名單外的名字</div><div class="bk-newrow"><input id="pkNN" placeholder="輸入名字" enterkeyhint="done"><button type="button" id="pkNO">下一步</button></div>
+            <div class="mg-note" style="margin-top:8px">名單外的名字會用虛線框標出來。常合作的人，建議到「資料庫 → Crew」新增。</div><button type="button" class="linkbtn" id="pkNB" style="margin-top:10px">← 回到名單</button>`;
+          const ni = B.querySelector("#pkNN"); ni.focus();
+          const go = () => { const v = ni.value.trim(); if (v) step2(v); else ni.focus(); };
+          B.querySelector("#pkNO").onclick = go; ni.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) go(); };
+          B.querySelector("#pkNB").onclick = step1;
+        };
+      };
+      let comp = false;
+      qi.addEventListener("compositionstart", () => comp = true);
+      qi.addEventListener("compositionend", () => { comp = false; qq = qi.value.trim(); draw(); });
+      qi.addEventListener("input", () => { if (!comp) { qq = qi.value.trim(); draw(); } });
+      draw();
+    };
+    const step2 = (n) => {
+      md.querySelector("#pkT").textContent = n;
+      const had = new Set(ct.rows.map((x, k) => splitNames(x.b).includes(n) ? k : -1).filter(k => k >= 0));
+      const isIn = had.size > 0;
+      let opt = isIn ? "some" : "all";
+      let picks = isIn ? new Set(had) : new Set(ct.rows.map((x, k) => k));
+      const draw = () => {
+        B.innerHTML = `<div class="segc cf-opt">${[["all", "皆可"], ["noLoad", "無法裝車"], ["some", "只有某幾天可"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
+          <div class="clabel">排進這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
+          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b><small>${esc(others.join("、"))}</small></button>`; }).join("")}</div>
+          <div class="mg-pkf">${isIn ? `<button type="button" class="danger" id="pkRm">從表格移除</button>` : ""}<button type="button" class="ghost" id="pkBack">返回</button><button type="button" class="pri" id="pkGo">確定</button></div>`;
+        B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
+          opt = b.dataset.v;
+          picks = opt === "all" ? new Set(ct.rows.map((x, k) => k)) : opt === "noLoad" ? new Set(ct.rows.map((x, k) => isLoadRow(x.a) ? -1 : k).filter(k => k >= 0)) : new Set(had);
+          draw();
+        });
+        B.querySelectorAll(".cf-row").forEach(b => b.onclick = () => { const k = +b.dataset.k; picks.has(k) ? picks.delete(k) : picks.add(k); draw(); });
+        B.querySelector("#pkBack").onclick = step1;
+        const apply = (set) => {
+          ct.rows.forEach((x, k) => { const ns = splitNames(x.b).filter(m => m !== n); if (set.has(k)) ns.push(n); x.b = ns.join("、"); });
+          shut();
+          if (onApply) { onApply(); return; }
+          $("c_tblBox").innerHTML = ctTable();
+          if (T.toast) T.toast(set.size ? `已把 ${n} 排進 ${set.size} 列` : `已移除 ${n}`);
+        };
+        B.querySelector("#pkGo").onclick = () => apply(picks);
+        const rm = B.querySelector("#pkRm"); if (rm) rm.onclick = () => { if (!rm.dataset.arm) { rm.dataset.arm = 1; rm.textContent = "再按一次確定移除"; return; } apply(new Set()); };
+      };
+      draw();
+    };
+    if (name) step2(name); else step1();
   }
   function bindCase(r, isNew) {
     if ($("c_troupe") && $("c_tt")) $("c_troupe").addEventListener("change", () => { const t0 = (data.troupe || []).find(x => x.id === $("c_troupe").value) || {}; $("c_tt").value = t0["抬頭"] || ""; $("c_tn").value = t0["統編"] || ""; });
     const tb = $("c_tblBox");
     if (tb) tb.onclick = (e) => {
-      const rm = e.target.closest("[data-rm]"), add = e.target.closest("[data-add]");
+      const rm = e.target.closest("[data-rm]"), add = e.target.closest("[data-add]"), who = e.target.closest("[data-who]");
       if (rm) { ctRead(); const [i, j] = rm.dataset.rm.split(":").map(Number); const ns = splitNames(ct.rows[i].b); ns.splice(j, 1); ct.rows[i].b = ns.join("、"); tb.innerHTML = ctTable(); }
-      else if (add) pickPeople(+add.dataset.add);
+      else if (who) pickCrew(who.dataset.who);
+      else if (add) pickCrew();
     };
     ov.querySelectorAll("#c_need .mg-tag").forEach(b => b.onclick = () => b.classList.toggle("on"));
     [["c_subOn", "c_subBox", "c_td"], ["c_tourOn", "c_tourBox", "c_tour"]].forEach(([ck, box, input]) => { if ($(ck)) $(ck).onchange = () => { $(box).style.display = $(ck).checked ? "" : "none"; if ($(ck).checked) $(input).focus(); }; });
@@ -2438,6 +2620,7 @@
     };
     $("c_s").onchange = () => { if (!$("c_e").value || $("c_e").value < $("c_s").value) $("c_e").value = $("c_s").value; regen(); };
     $("c_e").onchange = regen; $("c_l").onchange = regen;
+    if ($("c_addCrew")) $("c_addCrew").onclick = () => { if (!ct.rows.length) { if (T.toast) T.toast("先填進場日期，表格出現後再加人"); return; } pickCrew(); };
     if ($("c_addRow")) $("c_addRow").onclick = () => { ctRead(); ct.rows.push({ key: "", a: "", b: "" }); $("c_tblBox").innerHTML = ctTable(); };
     if ($("c_fillDays")) $("c_fillDays").onclick = () => {
       ctRead(); const have = new Set(ct.rows.map(x => x.a.replace(/\s*\(.*$/, "").trim()));
@@ -2572,6 +2755,7 @@
   .tdh-drawer .donate span{grid-row:span 2;font-size:20px}.tdh-drawer .donate b{font-size:14px}.tdh-drawer .donate small{font-size:11.5px;color:var(--muted)}
   .tdh-drawer .donate:active{transform:scale(.98);background:var(--sel)}
   .tdh-solo .day .crew,.tdh-solo .day .crewx{display:none!important}
+  .mine-lead{font-size:14px;color:var(--muted);margin:4px 2px 8px}.mine-lead b{color:var(--ink)}
   .mine-card{font-size:14px;margin:4px 0 12px}.mine-card .shot-card{box-shadow:0 6px 22px -12px rgba(0,0,0,.35)}
   .sum.tap{flex-wrap:wrap;cursor:pointer;transition:transform .15s}.sum.tap:active{transform:scale(.985)}
   .sum-go{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:11px;padding:1px 8px;border-radius:9px;border:1px solid currentColor;opacity:.9}
@@ -2640,8 +2824,8 @@
   .tdh-home .bt button.pri{flex:1.6;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
   .tdh-home .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);padding:26px 12px;font-size:14px;line-height:1.7}
   .tdh-home .add{display:block;width:100%;margin-top:16px;border:1px dashed var(--accent);background:transparent;color:var(--accent);border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-  .card.tdh-flash{animation:tdhFlash 1.6s ease}
-  @keyframes tdhFlash{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+  .card.tdh-flash{animation:tdhFlash 1.8s cubic-bezier(.2,.8,.2,1);position:relative;z-index:1}
+  @keyframes tdhFlash{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}18%{transform:scale(1.035);box-shadow:0 0 0 4px var(--accent),0 14px 30px -12px rgba(0,0,0,.35)}36%{transform:scale(.99)}52%{transform:scale(1.015);box-shadow:0 0 0 4px var(--accent)}75%{transform:scale(1)}100%{box-shadow:0 0 0 0 transparent}}
   `;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   document.documentElement.style.setProperty("--tab-h", UI === "C" ? "58px" : UI === "D1" ? "52px" : "0px");
@@ -2667,9 +2851,12 @@
     }), 60);
     else if (opt.ptab) setTimeout(() => later(pickTab), 60);
     if (opt.caseId && m === "find") setTimeout(() => later(() => {   // 找人：捲到那個案子並閃一下
-      const c = [...document.querySelectorAll("#list .card")].find(x => (x.dataset.url || "").replace(/-/g, "").includes(opt.caseId));
-      if (!c) return false;
-      c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.remove("tdh-flash"); void c.offsetWidth; c.classList.add("tdh-flash"); return true;
+      const cid = String(opt.caseId).replace(/-/g, "");
+      const all = [...document.querySelectorAll("#list .card")];
+      let cs = all.filter(x => (x.dataset.url || "").replace(/-/g, "").includes(cid));
+      if (!cs.length) { const ch = document.querySelector('#findView .tab[data-f="all"]'); if (ch && !ch.classList.contains("on")) ch.click(); return false; }
+      cs[0].scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => cs.forEach(c => { c.classList.remove("tdh-flash"); void c.offsetWidth; c.classList.add("tdh-flash"); }), 350); return true;
     }), 60);
   }
   function show(view, opt = {}) {
@@ -2677,6 +2864,7 @@
     cur = view;
     try { localStorage.setItem("tdh.tab", view); } catch (e) {}
     document.querySelectorAll(".tdh-tabbar button").forEach(b => b.classList.toggle("on", b.dataset.t === view));
+    setTimeout(() => document.dispatchEvent(new CustomEvent("tdh:view", { detail: view })), 0);
     closeDrawer();
     if (MODES.includes(view)) return goMode(view, opt);
     if (view === "home") { if (T.closeManage && T.closeManage("home")) return; openHome(); return; }
@@ -2907,66 +3095,122 @@
   }
   T.removeSamples = removeSamples; T.seedSamples = seedSamples;
 
-  // ---------- 小教學 ----------
-  const ICON = {
-    hi: '<path d="M7 11.5V6.8a1.6 1.6 0 0 1 3.2 0V11m0-1.5V5.2a1.6 1.6 0 0 1 3.2 0V10m0-.5V6a1.6 1.6 0 0 1 3.2 0v6.5c0 4.2-2.6 7.5-6.6 7.5-2.4 0-3.9-1-5.3-3.2L3.6 14a1.6 1.6 0 0 1 2.6-1.9L7 13"/>',
-    menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
-    find: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.1"/><path d="M18 14v6M15 17h6"/>',
-    live: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>',
-    close: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 9v11"/>',
+  // ---------- 小教學：聚光燈指出畫面上的位置 ----------
+  const vis = (sel) => { if (!sel) return null; const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }); return els[0] || null; };
+  const TOURS = {
+    main: () => solo() ? [
+      [null, "歡迎使用劇場幫幫", "你選了「個人打卡」模式：每天記自己的上下班，結案時直接拿到自己的時段明細。我們帶你看一下畫面。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「我的案子」：每一檔的資料。\n最下面是「設定」。"],
+      ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
+      ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
+      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+    ] : [
+      [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
+      ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
+      ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
+      ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
+      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+    ],
+    find: () => [
+      ["#findView .tabs", "篩選", "只看全程、裝拆或裝車缺人的案子。"],
+      ["#list .card", "點卡片就是勾選", "可以一次勾好幾張。勾好後，下面會出現「複製」按鈕，複製的訊息直接貼給你想問的人。"],
+      ["#list .card .bookBar", "對方答應了：＋ Crew", "選人、再勾他可以哪幾天，就會排進這個案子的 Call Time 表格。"],
+      ["#list .card .tblBtn", "目前人力", "跳到這個案子的看板，看 Call Time 排了誰。"],
+    ],
+    live: () => [
+      ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
+      ["#pSum .sum", "累積時段", "你這一檔累積的段數。點一下看自己的時段明細；下面的進度條是這一檔過了幾天。"],
+      ["#punchView .day", "每天一張卡片", "點上班、下班的時間就記好了，段數自動算。"],
+      ["#punchView .day .more", "誤餐、超時、沒上班", "點「>」展開來記。"],
+    ],
+    close: () => solo() ? [
+      ["#caseSel", "選案子", "選要結算的那一檔。"],
+      ["#punchView .card.prep", "前置與時段費", "填上你的時段費，有前置工作也寫在這裡。"],
+      ["#punchView .mine-card", "我的時段明細", "每天的段數和金額。按下面的按鈕可以全螢幕截圖，或複製文字傳給製作方。"],
+    ] : [
+      ["#caseSel", "選案子", "選要結案的那一檔。"],
+      ["#punchView .ptabs", "四個步驟", "時段費 → 時段表 → 給 Crew → 截圖，照順序點就好。"],
+      ["#punchView .card.prep", "前置與時段費", "先填前置工作和每個人的時段費，時段表會自動算錢。"],
+    ],
   };
-  const steps = () => solo() ? [
-    ["hi", "歡迎使用劇場幫幫", "你選了「個人打卡」模式：每天記自己的上下班，結案時直接拿到自己的時段明細。"],
-    ["menu", "先建一個案子", "點左上角 ☰ →「＋ 新增案子」，填案名和進場日期就可以開始。之前建過的都在「我的案子」。"],
-    ["live", "每天打卡", "進場那幾天，點上班、下班的時間，段數會自動算好。誤餐、超時點「>」展開來記。"],
-    ["close", "我的明細", "結束後到「我的明細」，填上時段費，就能截圖或複製文字傳給製作方。"],
-  ] : [
-    ["hi", "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
-    ["menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。"],
-    ["find", "找人", "選好案子，點要問的 Crew 就能複製邀請訊息，直接貼到 LINE。對方答應了，按「＋ Crew」記下來。"],
-    ["live", "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
-    ["close", "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-  ];
-  function showTour(onDone) {
+  function runTour(name, onDone) {
     if (document.querySelector(".tdh-tour")) return;
-    const S = steps(); let i = 0;
+    const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || name === "main");
+    if (!S.length) { if (onDone) onDone(); return; }
+    let i = 0;
     const el = document.createElement("div"); el.className = "tdh-tour";
-    el.innerHTML = `<div class="tt-card"><button class="tt-skip" type="button">跳過</button><div class="tt-ic"></div><h2></h2><p></p>
+    el.innerHTML = `<div class="tt-spot"></div><div class="tt-card"><button class="tt-skip" type="button">跳過</button><h2></h2><p></p>
       <div class="tt-dots">${S.map(() => "<i></i>").join("")}</div>
       <div class="tt-btns"><button type="button" class="tt-prev">上一步</button><button type="button" class="tt-next">下一步</button></div></div>`;
     document.body.appendChild(el);
+    const spot = el.querySelector(".tt-spot"), card = el.querySelector(".tt-card");
+    const place = () => {
+      const t = vis(S[i][0]);
+      if (!t) { spot.classList.remove("on"); el.classList.remove("hasT"); card.classList.remove("top"); return; }
+      const r = t.getBoundingClientRect(), pad = 6;
+      Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+      spot.classList.add("on"); el.classList.add("hasT");
+      card.classList.toggle("top", r.top + r.height / 2 > window.innerHeight * 0.5);
+      spot.classList.remove("pulse"); void spot.offsetWidth; spot.classList.add("pulse");
+    };
     const draw = (dir) => {
-      const [ic, h, p] = S[i], card = el.querySelector(".tt-card");
-      el.querySelector(".tt-ic").innerHTML = `<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[ic]}</svg>`;
+      const [sel, h, p] = S[i];
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
-      el.querySelector(".tt-next").textContent = i === S.length - 1 ? "開始使用" : "下一步";
+      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "開始使用" : "知道了") : "下一步";
+      const t = vis(sel);
+      if (t) { const r = t.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight - 90) t.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      setTimeout(place, t ? 320 : 0);
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
-    const done = () => { ls("tdh.tour", "1"); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    const onRs = () => place(); window.addEventListener("resize", onRs);
+    const done = () => { ls("tdh.tour." + name, "1"); if (name === "main") ls("tdh.tour", "1"); window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else done(); };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     el.querySelector(".tt-skip").onclick = done;
     draw(); requestAnimationFrame(() => el.classList.add("in"));
   }
-  T.showTour = showTour;
-
+  const showTour = (onDone) => runTour("main", onDone);
+  T.showTour = showTour; T.runTour = runTour;
+  const curView = () => { const b = document.querySelector(".tdh-tabbar button.on"); return b ? b.dataset.t : ""; };
+  // 每一頁第一次打開：帶著看一次（資料讀好再開始）
+  const pageTour = (v) => {
+    if (!TOURS[v] || ls("tdh.tour." + v) || !ls("tdh.tour") || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
+    setTimeout(wait, 900);
+  };
+  document.addEventListener("tdh:view", (e) => pageTour(e.detail));
+  // 標題旁的「?」：重看這一頁的教學
+  document.addEventListener("DOMContentLoaded", () => setTimeout(() => {
+    document.querySelectorAll("#findView header h1, #punchView header h1").forEach(h1 => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "tdh-qh"; b.textContent = "?"; b.setAttribute("aria-label", "這一頁怎麼用");
+      b.onclick = (e) => { e.stopPropagation(); const v = curView(); runTour(TOURS[v] ? v : "main"); };
+      h1.insertAdjacentElement("afterend", b);
+    });
+  }, 300));
   const css = document.createElement("style");
   css.textContent = `
   .tdh-tour{position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(18px + env(safe-area-inset-bottom));transition:background .25s}
-  .tdh-tour.in{background:rgba(0,0,0,.45)}
-  .tt-card{position:relative;width:100%;max-width:440px;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:24px;padding:28px 22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.25,1.05),opacity .25s}
+  .tdh-tour.in{background:rgba(0,0,0,.5)}.tdh-tour.in.hasT{background:transparent}
+  .tt-spot{position:fixed;border-radius:14px;pointer-events:none;opacity:0;box-shadow:0 0 0 9999px rgba(0,0,0,.55);transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1),height .4s cubic-bezier(.2,.8,.2,1),opacity .25s}
+  .tt-spot.on{opacity:1}
+  .tt-spot::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:3px solid #f2c46d}
+  .tt-spot.pulse::after{animation:ttPulse 1.6s ease-out 2}
+  @keyframes ttPulse{0%{transform:scale(1);opacity:1}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
+  .tt-card{position:relative;width:100%;max-width:440px;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:24px;padding:24px 22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.25,1.05),opacity .25s}
+  .tt-card.top{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;width:auto;margin:0 auto}
   .tdh-tour.in .tt-card{transform:none;opacity:1}
   .tt-card.r{animation:ttR .32s cubic-bezier(.2,.8,.2,1)}.tt-card.l{animation:ttL .32s cubic-bezier(.2,.8,.2,1)}
   @keyframes ttR{from{transform:translateX(18px);opacity:.4}}@keyframes ttL{from{transform:translateX(-18px);opacity:.4}}
   .tt-skip{position:absolute;right:14px;top:12px;border:0;background:transparent;color:var(--muted,#8a8378);font:inherit;font-size:14px;padding:6px 8px;cursor:pointer}
-  .tt-ic{width:64px;height:64px;border-radius:20px;background:color-mix(in srgb,var(--accent,#2f5d50) 14%,transparent);color:var(--accent,#2f5d50);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
-  .tt-card h2{font-size:21px;font-weight:800;margin:0 0 8px}
-  .tt-card p{font-size:15px;line-height:1.75;color:var(--muted,#6e685f);margin:0;white-space:pre-line;min-height:5.2em}
-  .tt-dots{display:flex;gap:6px;margin:18px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
-  .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:13px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
-  .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}`;
+  .tt-card h2{font-size:20px;font-weight:800;margin:0 0 8px;padding-right:44px}
+  .tt-card p{font-size:15px;line-height:1.75;color:var(--muted,#6e685f);margin:0;white-space:pre-line}
+  .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
+  .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
+  .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  header .tdh-qh,.tdh-qh{display:inline-flex!important;align-items:center;justify-content:center;width:22px!important;height:22px!important;min-width:0!important;border-radius:50%!important;border:1.5px solid var(--muted,#999)!important;background:transparent!important;color:var(--muted,#999)!important;font:700 12px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 auto 0 10px!important;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important}`;
   document.head.appendChild(css);
 
   // 設定完成、第一次進到主畫面：放測試資料＋小教學
@@ -2975,7 +3219,7 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    if (!ls("tdh.tour")) showTour(after); else after();
+    if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); }); else after();
   }, 900));
 })();
 
@@ -4167,6 +4411,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (ptab === "mine") {
         let mh = "";
         try { const sh = giveSheet(c, rec, tmap), me = sh.people.find(p => p.role === "TD"); mh = me && me.total ? crewShotCard(c, sh, me) : ""; } catch (e) {}
+        const LD = window.__tdh.cfg.lead, LT = window.__tdh.leadTitle ? window.__tdh.leadTitle() : "";
+        if (LD) h += `<div class="mine-lead">技術頭${LT ? `（${LT}）` : ""}：<b>${esc(LD)}</b></div>`;
         h += `<div class="mine-card">${mh || `<div class="card note">還沒有打卡紀錄，先到「打卡」記上下班時間。</div>`}</div>
           ${mh ? `<div class="pvact"><button class="primary" id="mineShot">全螢幕看（方便截圖）</button><button class="ghost" id="mineCopy" style="margin-top:8px">複製文字明細</button></div>` : ""}`;
       } else {
@@ -4242,7 +4488,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     }
     if (ptab === "crew" || ptab === "mine") {
       if ($("mineShot")) $("mineShot").onclick = () => { const sh = giveSheet(c, rec, tmap); showShot(crewShotCard(c, sh, sh.people.find(p => p.role === "TD"))); };
-      if ($("mineCopy")) $("mineCopy").onclick = () => { const m = crewMessages(c, rec, tmap, true)[0]; if (m) copyText(m.text, "已複製我的時段明細"); };
+      if ($("mineCopy")) $("mineCopy").onclick = () => { const m = crewMessages(c, rec, tmap, true)[0]; const LD = window.__tdh.cfg.lead, LT = window.__tdh.leadTitle ? window.__tdh.leadTitle() : ""; if (m) copyText(m.text + (LD ? `
+技術頭${LT ? `（${LT}）` : ""}：${LD}` : ""), "已複製我的時段明細"); };
       if (document.querySelector(".rates")) 
       document.querySelector(".rates").ontoggle = (e) => { ratesOpen = e.target.open; };
       document.querySelector(".prep").ontoggle = (e) => { prepOpen = e.target.open; };

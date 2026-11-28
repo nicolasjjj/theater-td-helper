@@ -8,7 +8,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8802), functools.partial(Q, directory=str(ROOT / "dist")))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seeded','1')}catch(e){};(()=>{const R=Date,T=new R(2026,10,24,15,0).getTime();window.Date=class extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}};})();"
+CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seeded','1');['find','live','close'].forEach(v=>localStorage.setItem('tdh.tour.'+v,'1'))}catch(e){};(()=>{const R=Date,T=new R(2026,10,24,15,0).getTime();window.Date=class extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}};})();"
 U = "http://127.0.0.1:8802/"
 
 async def main():
@@ -63,8 +63,8 @@ async def main():
         print("P3"); await pg.check("#c_tourOn"); print("P4", await pg.evaluate("[document.querySelector('#c_tourOn').checked, document.querySelector('#c_tourBox').style.display, typeof document.querySelector('#c_tourOn').onchange]")); await pg.fill("#c_tour", "2026午後的信")
         await shot("g06_caseform")
         await pg.click("#mgSave"); await pg.wait_for_timeout(1200); await shot("g07_cases")
-        await pg.click('.mg-it:has-text("午後的信")'); await pg.wait_for_timeout(1200); await pg.click('#mgHAct'); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelector('#c_tblBox').scrollIntoView()"); await shot("g08_table")
-        await pg.click("#mgCancel"); await pg.wait_for_timeout(1200); await pg.click("#mgHBack"); await pg.wait_for_timeout(600)
+        await pg.click('.mg-it:has-text("午後的信")'); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("g08_table")
+        await pg.click("#mgHBack"); await pg.wait_for_timeout(600)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(4000); await shot("g09_app")
         # 看表格
         btns = pg.locator(".tblBtn")
