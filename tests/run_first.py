@@ -54,6 +54,7 @@ async def main():
             if await pg.locator(".tt-next").count(): await pg.click(".tt-next"); await pg.wait_for_timeout(800); await shot(f"t_close{k+2}")
         if await pg.locator(".tt-skip").count(): await pg.click(".tt-skip"); await pg.wait_for_timeout(500)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(1500)
+        print("VENUES", await pg.evaluate("window.__tdh.store().list('venue',true).then(r=>r.length)"))
         print("LISTS", await pg.evaluate("Promise.all(['cases','crew','venue','troupe'].map(k=>window.__tdh.store().list(k,true).then(r=>k+':'+r.length+':'+r.map(x=>x['案名']||x['姓名']||'').join(','))))"), await pg.evaluate("localStorage.getItem('tdh.seeded')"))
         print("FIND", (await pg.inner_text("#findView"))[:300].replace("\n"," / "))
         await pg.locator(".tdh-menu:visible").first.click(); await pg.wait_for_timeout(500); await pg.click('.tdh-drawer [data-v="cases"]'); await pg.wait_for_timeout(2500); await shot("f4_cases")

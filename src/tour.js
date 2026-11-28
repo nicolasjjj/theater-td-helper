@@ -10,21 +10,24 @@
     const st = T.store();
     const ex = (r) => /^（範例）/.test(String(r["案名"] || ""));
     const [cs, cr, vn, tr] = await Promise.all(["cases", "crew", "venue", "troupe"].map(k => st.list(k, true).catch(() => [{}])));
-    if (cs.filter(r => !ex(r)).length || cr.length || vn.length || tr.length) return false;   // 已經有自己的資料就不放
+    if (cs.filter(r => !ex(r)).length || cr.length || tr.length) return false;   // 已經有自己的資料就不放
     for (const r of cs.filter(ex)) { try { await st.remove("cases", r.id); } catch (e) {} }   // 換成更完整的測試資料
-    const t1 = await st.create("troupe", { "劇團名稱": TAG + "光點劇團", "抬頭": "光點劇團有限公司（測試）", "統編": "12345678", "聯絡人": "王製作", "電話": "0900-000-001" });
-    await st.create("troupe", { "劇團名稱": TAG + "小島劇場", "聯絡人": "李舞監" });
-    const v1 = await st.create("venue", { "場館名稱": TAG + "水源劇場", "地區": "雙北地區", "地址": "台北市中正區（測試地址）" });
-    await st.create("venue", { "場館名稱": TAG + "城市舞台", "地區": "雙北地區" });
-    const names = ["王小明", "陳阿美", "林大偉"];
-    const homes = ["台北", "新北", "桃園"];
+    const t1 = await st.create("troupe", { "劇團名稱": TAG + "光點劇團", "抬頭": "光點劇團有限公司（測試）", "統編": "12345678", "寄送地址": "台北市中正區（測試地址）", "聯絡人": "王製作", "電話": "0900-000-001" });
+    const t2 = await st.create("troupe", { "劇團名稱": TAG + "小島劇場", "聯絡人": "李舞監", "電話": "0900-000-002" });
+    const names = ["王小明", "陳阿美", "林大偉"], homes = ["台北", "新北", "桃園"];
     for (let i = 0; i < names.length; i++) await st.create("crew", { "姓名": TAG + names[i], "居住地區": homes[i], "電話": "0900-000-10" + i, "備註": "測試用，可以刪掉" });
-    const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));   // 下週一
-    const s = T.isoDay(d), e = new Date(d); e.setDate(e.getDate() + 2); const ee = T.isoDay(e);
-    const l = new Date(d); l.setDate(l.getDate() - 1);
-    const rows = T.callRows(s, ee, T.isoDay(l)).map(([a], i) => [a, i % 2 ? TAG + names[0] + "、" + TAG + names[1] : TAG + names[0]]);
-    await st.create("cases", { "案名": TAG + "午後的信", "職位": "負責人", "劇團": [t1], "進場日期": { start: s, end: ee }, "裝車時間": { start: T.isoDay(l) }, "裝車地點": "測試倉庫", "進場地點": [v1],
-      "人力分配": "測試用：全程 2 人、裝拆 1 人", "Crew 狀態": ["全程缺1", "裝拆缺1"] }, { notes: ["抬頭：", "統編："], table: rows });
+    const vid = (vn[0] || {}).id ? [vn[0].id] : [];
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return T.isoDay(d); };
+    const mon = (() => { const d = new Date(); return -((d.getDay() + 6) % 7); })();   // 這週一距離今天幾天
+    const N = names.map(n => TAG + n), all3 = N.join("、"), two = N.slice(0, 2).join("、");
+    const mk = async (title, s0, e0, l0, troupe, stat, fill) => {
+      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, fill ? (i === 0 || i === arr.length - 1 || i <= 2 ? all3 : two) : ""]);
+      await st.create("cases", { "案名": TAG + title, "職位": "負責人", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
+        "人力分配": "全程1帶2，裝2天+拆台1帶6", "Crew 狀態": stat }, { notes: ["抬頭：", "統編："], table: rows });
+    };
+    await mk("上個月的戲（已結束）", day(-35), day(-29), day(-36), t1, ["全部完成"], true);
+    await mk("這週的戲（進場中）", day(mon), day(mon + 5), day(mon - 1), t1, ["全部完成"], true);
+    await mk("下個月的戲（還在找人）", day(30), day(36), day(29), t2, ["全程缺1", "裝拆缺2"], false);
     return true;
   }
   async function removeSamples(onStep) {

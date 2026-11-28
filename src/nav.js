@@ -48,6 +48,7 @@
   .pstick .sum-r{font-size:11px!important;line-height:1.5!important}
   .pstick .prog{margin-top:8px}.pstick .prog-t{font-size:11px;margin-bottom:4px}.pstick .prog-b{height:6px}
   .tdh-drawer [hidden]{display:none!important}
+  .tdh-drawer .dv{height:1px;background:var(--line);margin:2px 6px 10px}
   .tdh-drawer .acct{margin:0 2px 6px;border-top:1px solid var(--line);padding-top:8px}
   .tdh-drawer .acc{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .2s}
   .tdh-drawer .acc:active,.tdh-drawer .acct.open .acc{background:var(--sel)}
@@ -199,12 +200,13 @@
     const main = UI === "D2" ? [["home", "首頁"], ["find", "找人"], ["live", "每日打卡"], ["close", "結案"]] : [];
     drawer.innerHTML = `<div class="sh"></div><div class="pn"><h2>劇場幫幫</h2><div class="scr">
       <button class="new" data-new="1">＋ 新增案子</button>
+      <div class="dv"></div>
       ${main.map(([v, t]) => `<button class="it" data-v="${v}">${t}</button>`).join("")}
       <button class="it" data-v="cases">我的案子</button>
-      <button class="it db" id="rcTog"><span style="flex:1">最近項目</span><span class="car">${CHEV}</span></button>
-      <div class="dbl" id="rcWrap"><div id="rcList"></div></div>
       <button class="it db" id="dbTog" ${SOLO ? "hidden" : ""}><span style="flex:1">資料庫</span><span class="car">${CHEV}</span></button>
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
+      <button class="it db" id="rcTog"><span style="flex:1">最近項目</span><span class="car">${CHEV}</span></button>
+      <div class="dbl" id="rcWrap"><div id="rcList"></div></div>
       </div>
       <div class="sync" id="drSync"></div>
       ${DONATE_URL ? `<button class="donate" id="drDonate"><span>☕</span><b>支持劇場幫幫</b><small>維護需要時間和成本，喜歡的話請我喝杯咖啡</small></button>` : ""}

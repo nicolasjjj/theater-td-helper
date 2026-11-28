@@ -119,12 +119,11 @@
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   // ---------- 卡片：選擇資料放哪裡 ----------
-  const chooseCard = () => `<div class="tdh-st" id="tdhChoose"><h2>你的資料要放在哪裡？</h2>
-      <button class="big" id="tdhPickG">用 Google 帳號開始<span class="tdh-rec">推薦</span></button>
-      <p style="margin-top:8px">資料存在你自己的 Google 雲端硬碟，不用另外學 Notion。登入一次就好。</p>
+  const chooseCard = () => `<div class="tdh-st" id="tdhChoose"><h2>用 Google 帳號開始</h2>
+      <button class="big" id="tdhPickG">登入 Google 帳號</button>
+      <p style="margin-top:8px">資料存在你自己的 Google 雲端硬碟，跟著你的帳號走：換手機、刪掉主畫面圖示，登入同一個帳號就回來。</p>
       <p class="tdh-warn">⚠️ Google 登入畫面中，<b>「查看、編輯、建立及刪除…Google 雲端硬碟檔案」那一項一定要打勾</b>，不然沒辦法存資料。</p>
-      <button class="big ghost" id="tdhPickN" style="margin-top:14px">我已經在用 Notion</button>
-      <p style="margin-top:8px">用你 Notion 裡的「劇場の案子」等資料庫，需要貼一次 Notion API 權杖。<b>沒用過 Notion 的話建議選 Google。</b></p></div>`;
+      </div>`;
   const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號登入，劇場幫幫會在你的雲端硬碟建一個「劇場幫幫」資料夾和一份資料試算表。它只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。登入時「雲端硬碟」那一項要打勾。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
   const notionCard = (c, seen, force) => `<div class="tdh-st" id="tdhN"><h2>${force ? "" : "<b>1</b>"}Notion API 權杖${T.help("權杖像是一把鑰匙，讓劇場幫幫可以讀寫你在 Notion 授權給它的頁面。它只存在你這支手機的瀏覽器裡，不會傳到其他地方。不想給別人看到，就不要截圖或貼給別人。")}</h2>
         <p>還沒有權杖？看下面的「怎麼取得權杖」。</p>
@@ -155,6 +154,8 @@
         <button id="tdhSave" class="big">${force ? "儲存" : "開始使用"}</button></div>`;
 
   let onCloseCb = null;
+  // 舊的 Notion 使用者：網址加 ?notion=1 還能進 Notion 設定
+  try { if (/[?&]notion=1/.test(location.search) && !T.cfg.mode) T.setCfg({ mode: "notion" }); } catch (e) {}
   function open(force, resume, onClose) {
     onCloseCb = onClose || null;
     if (document.querySelector(".tdh-ov")) return;
@@ -170,7 +171,7 @@
           <button class="ghost" id="tdhDelSample" style="margin-top:10px">刪除所有【測試】資料</button></div>
         <div class="tdh-st"><h2>外觀</h2><div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>資料放在${T.help("你的案子、Crew、場館、劇團都存在這裡。用 Google 雲端的話，資料是你雲端硬碟裡的一份試算表，你自己也能直接打開來看或修改。")}</h2><p>${mode === "google" ? "Google 雲端硬碟「劇場幫幫 / 劇場幫幫資料」" + (T.gstore.url() ? `　<a href="${T.gstore.url()}" target="_blank" rel="noopener">打開 ↗</a>` : "") : "Notion"}</p>
-          <button class="ghost" id="tdhSwitch">${mode === "google" ? "改用 Notion" : "改用 Google 雲端"}</button></div>
+          ${mode === "google" ? "" : `<button class="ghost" id="tdhSwitch">改用 Google 雲端</button>`}</div>
         ${googleCard(true)}
         ${mode === "notion" ? notionCard(c, seen, true) : ""}
         <div class="tdh-st tdh-end"><button class="ghost" id="tdhClose">關閉</button><button class="danger" id="tdhOut">${T.cfg.mode === "google" ? "登出" : "登出並清除設定"}</button></div>`;
@@ -213,10 +214,8 @@
             <p>剛剛的 Google 登入畫面裡，有一項「查看、編輯、建立及刪除你透過這個應用程式使用的 Google 雲端硬碟檔案」，旁邊的方框要<b>打勾</b>，劇場幫幫才能在你的雲端硬碟建立資料。</p>
             <p>劇場幫幫只會看到它自己建立的檔案，看不到你雲端硬碟裡的其他東西。</p>
             <button id="tdhGRelog">重新登入 Google（這次記得打勾）</button>
-            <button class="ghost" id="tdhGBackN" style="margin-top:10px">改用 Notion</button>
             <button class="linkbtn" id="tdhGBack0" style="margin-top:8px">登出，回到第一步</button></div>`;
           $("tdhGRelog").onclick = () => { try { sessionStorage.removeItem("tdh.noScope"); } catch (e) {} G.logout(); G.login("setup"); };
-          $("tdhGBackN").onclick = () => { G.logout(); T.setCfg({ mode: "notion" }); ov.remove(); open(false, "notion"); };
           $("tdhGBack0").onclick = () => { G.logout(); T.setCfg({ mode: "" }); ov.remove(); open(false); };
         };
         let ns = false; try { ns = sessionStorage.getItem("tdh.noScope") === "1"; } catch (e) {}

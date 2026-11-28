@@ -39,6 +39,8 @@
     await G.api(`${SS(id)}/values:batchUpdate`, { method: "POST", body: { valueInputOption: "RAW", data: KINDS.map(k => ({ range: `'${S[k].tab}'!A1`, values: [["id"].concat(S[k].fields.map(f => f[0]))] })) } });
     T.setCfg({ gData: id });
     cache = null;
+    onStep("放進常用場館…");
+    try { await addBuiltinVenues(true); } catch (e) { console.warn("內建場館沒放成功", e); }
     onStep("建立範例案子…");
     const today = new Date(), d0 = new Date(today); d0.setDate(today.getDate() + 14);
     const d1 = new Date(d0); d1.setDate(d0.getDate() + 4); const dl = new Date(d0); dl.setDate(d0.getDate() - 1);
@@ -77,7 +79,10 @@
       if (missing) { try { await fixHeaders(id); } catch (e) {} }
       if (await repair(id, r) || missing) rr = await T.google.api(`${SS(id)}/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&` + KINDS.map(k => "ranges=" + encodeURIComponent(`'${S[k].tab}'!A1:AZ5000`)).join("&"));
       T.snap.set("g:data", { at: Date.now(), r: rr });
-      cache = build(rr, Date.now()); return cache;
+      cache = build(rr, Date.now());
+      // 舊使用者：第一次用到新版時，把內建常用場館補進去（只補沒有的）
+      try { if (T.cfg.named && !localStorage.getItem("tdh.venues:" + id)) setTimeout(() => addBuiltinVenues().then(n => { if (n && T.toast) T.toast(`已加入 ${n} 個常用場館`); }).catch(() => {}), 2000); } catch (e) {}
+      return cache;
     })().finally(() => { loading = null; });
     return loading;
   }
@@ -300,8 +305,23 @@
     if (!(meta.sheets || []).some(x => x.properties.title === "設定")) { try { await T.google.api(`${SS(id)}:batchUpdate`, { method: "POST", body: { requests: [{ addSheet: { properties: { title: "設定" } } }] } }); } catch (e) {} }
     await put();
   }
+  // ---------- 內建常用場館：沒有的才補上（一次寫入），每份資料表只做一次 ----------
+  async function addBuiltinVenues(force) {
+    const id = T.cfg.gData, key = "tdh.venues:" + id;
+    if (!id || (!force && localStorage.getItem(key))) return 0;
+    const c = await load(true), have = new Set(c.venue.rows.map(r => String(r.v["場館名稱"] || "").trim()));
+    const add = (T.BUILTIN_VENUES || []).filter(([n]) => !have.has(n));
+    if (add.length) {
+      const head = c.venue.head, n0 = c.venue.next;
+      const rows = add.map(([n, a]) => head.map(h => h === "id" ? T.hex32() : h === "場館名稱" ? n : h === "地區" ? a : ""));
+      await T.google.api(`${SS(id)}/values/${encodeURIComponent(`'${S.venue.tab}'!A${n0}`)}?valueInputOption=RAW`, { method: "PUT", body: { range: `'${S.venue.tab}'!A${n0}`, majorDimension: "ROWS", values: rows } });
+      drop();
+    }
+    try { localStorage.setItem(key, "1"); } catch (e) {}
+    return add.length;
+  }
   T.gstore = {
-    prefsGet, prefsSet,
+    prefsGet, prefsSet, addBuiltinVenues,
     ensure, load, queryView, fetchText, updateContent, updateProps, create, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },
     async update(kind, id, vals) { const rec = await recOf(id); if (!rec) throw err("not_found", "找不到這筆資料"); await writeFields(rec, vals); },
