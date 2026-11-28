@@ -41,7 +41,7 @@ async def main():
         await pg.click("#tdhSave"); await pg.wait_for_timeout(2500); await shot("f1_tour1"); print("DBG", await pg.evaluate("(()=>{const t=document.querySelector('.tdh-tour'),c=document.querySelector('.tt-card');if(!t)return 'none';const a=getComputedStyle(t),b=getComputedStyle(c);return [t.className,a.display,a.zIndex,a.opacity,b.opacity,b.transform,JSON.stringify(c.getBoundingClientRect()),document.querySelectorAll('.tdh-tour').length].join('|')})()"))
         await pg.click(".tt-next"); await pg.wait_for_timeout(700); await shot("f1b_menu")
         for k in range(2): await pg.click(".tt-next"); await pg.wait_for_timeout(700)
-        await shot("f2_tour4"); await pg.click(".tt-next"); await pg.wait_for_timeout(500); await pg.click(".tt-next"); await pg.wait_for_timeout(5000); await shot("f3_after")
+        await shot("f2_tour4"); await pg.click(".tt-next"); await pg.wait_for_timeout(700); await shot("f2b_todo"); await pg.click(".tt-next"); await pg.wait_for_timeout(5000); await shot("f3_after")
         if await pg.locator(".tt-next").count():
             await pg.click(".tt-next"); await pg.wait_for_timeout(800); await shot("f3b_find2")
             if await pg.locator(".tt-skip").count(): await pg.click(".tt-skip"); await pg.wait_for_timeout(500)

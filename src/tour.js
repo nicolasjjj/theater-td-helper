@@ -47,14 +47,14 @@
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「我的案子」：每一檔的資料。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
-      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+      [null, "先把資料建進來", "有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+      [null, "先把資料建進來", "照這個順序建好，劇場幫幫就能開始幫你。每一頁第一次打開也會再帶你看一下；之後按標題旁的「?」可以重看。", "todo"],
     ],
     find: () => [
       ["#findView .tabs", "篩選", "只看全程、裝拆或裝車缺人的案子。"],
@@ -99,11 +99,17 @@
       spot.classList.remove("pulse"); void spot.offsetWidth; spot.classList.add("pulse");
     };
     const draw = (dir) => {
-      const [sel, h, p] = S[i];
+      const [sel, h, p, kind] = S[i];
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
+      let td = el.querySelector(".tt-todo"); if (td) td.remove();
+      if (kind === "todo") {
+        const items = solo() ? [["cases", "建立你的第一個案子", "填案名和進場日期就好"]] : [["cases", "建立你的案子", "接了的案子先建進來"], ["crew", "加入常 Call 的 Crew", "找人時才能直接點選"], ["venue", "加入常去的場館", "案子才能選演出場館"]];
+        el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-todo">${items.map(([k, a, b], n) => `<button type="button" data-go="${k}"><i>${n + 1}</i><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`);
+        el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; done(); setTimeout(() => T.showTab && T.showTab(k, { add: true }), 260); });
+      }
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
-      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "開始使用" : "知道了") : "下一步";
+      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "先逛逛，晚點再建" : "知道了") : "下一步";
       const t = vis(sel);
       if (t) { const r = t.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight - 90) t.scrollIntoView({ block: "center", behavior: "smooth" }); }
       setTimeout(place, t ? 320 : 0);
@@ -154,6 +160,12 @@
   .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  .tt-todo{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .tt-todo button{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:14px;padding:11px 14px;font:inherit;cursor:pointer;transition:transform .12s,border-color .2s}
+  .tt-todo button:active{transform:scale(.98);border-color:var(--accent,#2f5d50)}
+  .tt-todo i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--accent,#2f5d50);color:var(--accent-ink,#fff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 auto}
+  .tt-todo b{display:block;font-size:15px}.tt-todo small{display:block;font-size:12.5px;color:var(--muted,#888);margin-top:1px}
+  .tt-todo button::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted,#999);border-top:2px solid var(--muted,#999);transform:rotate(45deg);flex:0 0 auto}
   header .tdh-qh,.tdh-qh{display:inline-flex!important;align-items:center;justify-content:center;width:22px!important;height:22px!important;min-width:0!important;border-radius:50%!important;border:1.5px solid var(--muted,#999)!important;background:transparent!important;color:var(--muted,#999)!important;font:700 12px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 auto 0 10px!important;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important}`;
   document.head.appendChild(css);
 

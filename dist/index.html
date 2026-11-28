@@ -398,7 +398,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.28-2135";</script>
+<script>window.TDH_VERSION="2026.11.28-2205";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -1634,7 +1634,7 @@
     let body;
     if (force) {
       body = `${whoCard(c, true)}
-        <div class="tdh-st"><h2>使用模式${T.help("「完整版」有找人、打卡、結案和資料庫，適合要管整組人的 TD。「個人打卡」只留下打卡和你自己的時段明細：每天記上下班時間，結案時直接看到自己的段數和金額，可以截圖或複製文字傳給製作方。適合舞監、燈光技術指導（ME）等只需要記自己時段的人。隨時可以切回來，資料不會不見。")}</h2><div class="tdh-seg">${[["", "完整版"], ["solo", "個人打卡"]].map(([v, t]) => `<button type="button" class="${(T.cfg.use || "") === v ? "on" : ""}" data-use-v="${v}">${t}</button>`).join("")}</div></div>
+        <div class="tdh-st"><h2>使用模式${T.help("「完整版」給要管整組人的技術頭：TD、ME、PA、SM，有找人、打卡、結案和資料庫。「個人打卡」所有人都能用，包含 Crew 和助理：只留下打卡和你自己的時段明細，每天記上下班，結案時直接看到自己的段數和金額，可以截圖或複製文字傳出去。兩種模式隨時可以切換，資料不會不見。")}</h2><div class="tdh-seg">${[["", "完整版"], ["solo", "個人打卡"]].map(([v, t]) => `<button type="button" class="${(T.cfg.use || "") === v ? "on" : ""}" data-use-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>教學與測試資料${T.help("第一次使用時，劇場幫幫會放幾筆名字開頭是「【測試】」的劇團、Crew、場館和案子，讓你先試玩。確定會用了，就可以在這裡一次刪掉，不會動到你自己的資料。")}</h2>
           <button class="ghost" id="tdhTour">再看一次使用教學</button>
           <button class="ghost" id="tdhDelSample" style="margin-top:10px">刪除所有【測試】資料</button></div>
@@ -1918,7 +1918,13 @@
   .ie-ed.open{grid-template-rows:1fr}
   .ie-ed.open>div{padding:4px 2px 12px}
   .ie-in input,.ie-in select,.ie-in textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--accent);background:var(--bg);color:var(--ink)}
-  .ie-2{display:flex;gap:8px}.ie-2 label{flex:1;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .ie-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ie-2 label{min-width:0;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .ie-in input,.ie-in select{height:46px;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;display:block}
+  .ie-in input[type=date]{text-align:left;padding:0 10px;font-size:15px;line-height:46px}
+  .ie-in input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+  .ie-in select{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+  .ie-newrow{margin-top:8px;display:none}.ie-newrow.on{display:block;animation:mgFade .25s both}
+  .ie-newrow small{display:block;font-size:12px;color:var(--muted);margin-top:6px}
   .ie-need .mg-tagrow{margin:4px 0}
   .ie-err{color:#c0392b;font-size:13px;margin-top:6px}.ie-err:empty{display:none}
   .ie-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
@@ -1931,8 +1937,8 @@
   .mg-yr{margin:6px 0 4px}
   .mg-yr>summary{list-style:none;display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;padding:12px 2px;cursor:pointer;color:var(--ink)}
   .mg-yr>summary::-webkit-details-marker{display:none}
-  .mg-yr>summary::before{content:"";width:8px;height:8px;border-right:2.4px solid var(--muted);border-top:2.4px solid var(--muted);transform:rotate(45deg);margin:0 4px 0 2px;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
-  .mg-yr[open]>summary::before{transform:rotate(135deg)}
+  .mg-in details.mg-yr>summary::before,.mg-yr>summary::before{content:"";width:8px;height:8px;border-right:2.4px solid var(--muted);border-top:2.4px solid var(--muted);transform:rotate(45deg);margin:0 4px 0 2px;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .mg-in details.mg-yr[open]>summary::before,.mg-yr[open]>summary::before{transform:rotate(135deg)}
   .mg-yr>summary i{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}
   .mg-yr[open] .mg-yrb{animation:mgFade .3s cubic-bezier(.2,.8,.2,1) both}
   .mg-needw{position:relative;margin-bottom:8px}.mg-needw .mg-it{margin-bottom:0;padding-bottom:46px}
@@ -2122,7 +2128,7 @@
       if (sub) rows = rows.filter(r => sub === "__none" ? !r[key] : r[key] === sub);
     } else if (k === "cases") {   // 案子的顯示方式：清單／月份／還缺人／已完成
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
-      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${[["list", "清單"], ["month", "月份"], ["need", "還缺人"], ["done", "已完成"]].map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${[["list", "清單"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]].map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
       $("mgSubTabs").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem("tdh.caseView", b.dataset.v); } catch (e) {} results(); const bd = $("mgList"); if (bd) { bd.classList.remove("mg-vin"); void bd.offsetWidth; bd.classList.add("mg-vin"); } });
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
@@ -2377,6 +2383,18 @@
     if (ups.length) { const m = await window.claude.use("mcp"); await m.callTool("Notion", "notion-update-page", { page_id: id, command: "update_content", content_updates: ups }); }
     ct.rows.forEach(x => { if (x.key) ct.orig[x.key] = x.a + "\u0001" + x.b; });
   }
+  // 場館、劇團：可以選現有的，也可以一鍵新增全新的（只要名字，其他之後再補）
+  function relSpec(kind, field, tf, opts, cur, label, caseId) {
+    return {
+      editor: () => ieSel("ie_v", opts.concat([["__new", `＋ 新增全新${label}…`]]), cur, `點這裡選擇${label}`) + `<div class="ie-newrow">${ieIn("ie_nv", "", `新${label}的名稱`)}<small>只要先填名字，其他資料之後到「資料庫」補。</small></div>`,
+      bind: (b) => { const s0 = b.querySelector("#ie_v"), nr = b.querySelector(".ie-newrow"); s0.onchange = () => { const on = s0.value === "__new"; nr.classList.toggle("on", on); if (on) b.querySelector("#ie_nv").focus(); }; },
+      read: (b) => { const x = b.querySelector("#ie_v").value; if (x === "__new") { const nm = b.querySelector("#ie_nv").value.trim(); if (!nm) throw new Error(`請填新${label}的名稱`); return { __new: nm }; } return { [field]: x ? [x] : [] }; },
+      save: async (vals) => {
+        if (vals.__new) { const nm = vals.__new, nid = await store().create(kind, { [tf]: nm }); await loadKind(kind, true); vals = { [field]: [nid] }; }
+        await store().update("cases", caseId, vals);
+      },
+    };
+  }
   function needEditor(stt) {
     return T.NEED_KINDS.map(([kd, max, color]) => `<div class="mg-tagrow"><span>${kd}</span><div>${Array.from({ length: Math.min(max, 6) }, (_, n) => `${kd}缺${n + 1}`).map(t => `<button type="button" class="mg-tag c-${color} ${stt.includes(t) ? "on" : ""}" data-tag="${t}">${t}</button>`).join("")}</div></div>`).join("")
       + `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
@@ -2406,8 +2424,8 @@
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
         ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; } })}
         ${ieRow("load", "裝車", ld.start ? esc(md(ld.start) + (r["裝車地點"] ? "・" + r["裝車地點"] : "")) : (r["裝車地點"] ? esc(r["裝車地點"]) : ""), { editor: () => `<div class="ie-2"><label>裝車日期${ieIn("ie_l", ld.start, "", "date")}</label><label>裝車地點${ieIn("ie_lp", r["裝車地點"], "沒有就空白")}</label></div>`, read: (b) => ({ "裝車時間": v(b, "#ie_l") ? { start: v(b, "#ie_l") } : null, "裝車地點": v(b, "#ie_lp") }) })}
-        ${ieRow("venue", "演出場館", esc(vn), { editor: () => ieSel("ie_v", vOpts, (r["進場地點"] || [])[0], "點這裡選擇演出場館"), read: (b) => ({ "進場地點": v(b, "#ie_v") ? [v(b, "#ie_v")] : [] }) })}
-        ${ieRow("troupe", "劇團", tr ? esc(tr["劇團名稱"]) : "", { editor: () => ieSel("ie_v", tOpts, (r["劇團"] || [])[0], "點這裡選擇劇團"), read: (b) => ({ "劇團": v(b, "#ie_v") ? [v(b, "#ie_v")] : [] }) })}
+        ${ieRow("venue", "演出場館", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "演出場館", id))}
+        ${ieRow("troupe", "劇團", tr ? esc(tr["劇團名稱"]) : "", relSpec("troupe", "劇團", "劇團名稱", tOpts, (r["劇團"] || [])[0], "劇團", id))}
         ${tr ? ieRow("tt", "抬頭", tr["抬頭"] ? esc(tr["抬頭"]) : "", { editor: () => ieIn("ie_v", tr["抬頭"], "存在劇團資料裡"), read: (b) => ({ "抬頭": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
         ${tr ? ieRow("tn", "統編", tr["統編"] ? esc(tr["統編"]) : "", { editor: () => ieIn("ie_v", tr["統編"], "8 碼數字"), read: (b) => ({ "統編": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
         ${ieRow("sub", "代班", r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) })}
@@ -2534,7 +2552,7 @@
     const crew = (data.crew || []).slice().sort((a, b) => (freq[b.id] || 0) - (freq[a.id] || 0)).map(c => c["姓名"]).filter(Boolean);
     const inTbl = [...new Set(ct.rows.flatMap(x => splitNames(x.b)))];
     const md = document.createElement("div"); md.className = "mg-modal mg-pk";
-    md.innerHTML = `<div class="mg-dlg"><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉">✕</button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
+    md.innerHTML = `<div class="mg-dlg"><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉"></button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
     ov.appendChild(md); requestAnimationFrame(() => md.classList.add("in"));
     const B = md.querySelector("#pkB");
     const shut = () => { md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
@@ -2732,8 +2750,9 @@
   .tdh-tabbar.text button.on::after{transform:scaleX(1)}
   .tdh-tabbar button:active{transform:scale(.94)}
   @keyframes tdhViewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .tdh-vin{animation:tdhViewIn .32s cubic-bezier(.2,.8,.2,1) both}
-  .mg.embed{animation:tdhViewIn .3s cubic-bezier(.2,.8,.2,1) both}
+  .tdh-vin{animation:tdhViewIn .32s cubic-bezier(.2,.8,.2,1) backwards}
+  .mg.embed{animation:tdhViewIn .3s cubic-bezier(.2,.8,.2,1) backwards}
+  .tdh-sheet-open .mg.embed{bottom:0}
   .toast{top:calc(env(safe-area-inset-top) + 64px)!important;bottom:auto!important;z-index:9600!important;transform:translateX(-50%) translateY(-14px) scale(.96)!important;transition:opacity .22s ease,transform .3s cubic-bezier(.2,.8,.2,1)!important;box-shadow:0 8px 24px -8px rgba(0,0,0,.35)}
   .toast.show{transform:translateX(-50%) translateY(0) scale(1)!important}
   button,.card,.chip{-webkit-tap-highlight-color:transparent}
@@ -2771,6 +2790,10 @@
   .bk-newbtn{width:100%;padding:11px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
   .bk-newrow{display:flex;gap:8px}.bk-newrow input{flex:1}
   .bk-newrow button{border:0;border-radius:10px;padding:0 16px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-weight:700;cursor:pointer}
+  .shx,.mg-x{position:relative;width:38px!important;height:38px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:var(--ink)!important;font-size:0!important;cursor:pointer;flex:none}
+  .shx::before,.shx::after,.mg-x::before,.mg-x::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:2.4px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+  .shx::after,.mg-x::after{transform:translate(-50%,-50%) rotate(-45deg)}
+  .shx:active,.mg-x:active{background:var(--sel)!important}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
   body.tdh-sheet-open .tdh-tabbar{display:none}
   .wrap{padding-bottom:calc(170px + var(--tab-h))!important}
@@ -3103,14 +3126,14 @@
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「我的案子」：每一檔的資料。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
-      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+      [null, "先把資料建進來", "有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-      [null, "準備好了！", "每一頁第一次打開，都會再帶你看一下怎麼用。之後想再看，按標題旁的「?」。"],
+      [null, "先把資料建進來", "照這個順序建好，劇場幫幫就能開始幫你。每一頁第一次打開也會再帶你看一下；之後按標題旁的「?」可以重看。", "todo"],
     ],
     find: () => [
       ["#findView .tabs", "篩選", "只看全程、裝拆或裝車缺人的案子。"],
@@ -3155,11 +3178,17 @@
       spot.classList.remove("pulse"); void spot.offsetWidth; spot.classList.add("pulse");
     };
     const draw = (dir) => {
-      const [sel, h, p] = S[i];
+      const [sel, h, p, kind] = S[i];
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
+      let td = el.querySelector(".tt-todo"); if (td) td.remove();
+      if (kind === "todo") {
+        const items = solo() ? [["cases", "建立你的第一個案子", "填案名和進場日期就好"]] : [["cases", "建立你的案子", "接了的案子先建進來"], ["crew", "加入常 Call 的 Crew", "找人時才能直接點選"], ["venue", "加入常去的場館", "案子才能選演出場館"]];
+        el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-todo">${items.map(([k, a, b], n) => `<button type="button" data-go="${k}"><i>${n + 1}</i><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`);
+        el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; done(); setTimeout(() => T.showTab && T.showTab(k, { add: true }), 260); });
+      }
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
-      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "開始使用" : "知道了") : "下一步";
+      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "先逛逛，晚點再建" : "知道了") : "下一步";
       const t = vis(sel);
       if (t) { const r = t.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight - 90) t.scrollIntoView({ block: "center", behavior: "smooth" }); }
       setTimeout(place, t ? 320 : 0);
@@ -3210,6 +3239,12 @@
   .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  .tt-todo{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .tt-todo button{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:14px;padding:11px 14px;font:inherit;cursor:pointer;transition:transform .12s,border-color .2s}
+  .tt-todo button:active{transform:scale(.98);border-color:var(--accent,#2f5d50)}
+  .tt-todo i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--accent,#2f5d50);color:var(--accent-ink,#fff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 auto}
+  .tt-todo b{display:block;font-size:15px}.tt-todo small{display:block;font-size:12.5px;color:var(--muted,#888);margin-top:1px}
+  .tt-todo button::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted,#999);border-top:2px solid var(--muted,#999);transform:rotate(45deg);flex:0 0 auto}
   header .tdh-qh,.tdh-qh{display:inline-flex!important;align-items:center;justify-content:center;width:22px!important;height:22px!important;min-width:0!important;border-radius:50%!important;border:1.5px solid var(--muted,#999)!important;background:transparent!important;color:var(--muted,#999)!important;font:700 12px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 auto 0 10px!important;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important}`;
   document.head.appendChild(css);
 

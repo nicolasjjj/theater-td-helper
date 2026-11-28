@@ -159,7 +159,7 @@
     let body;
     if (force) {
       body = `${whoCard(c, true)}
-        <div class="tdh-st"><h2>使用模式${T.help("「完整版」有找人、打卡、結案和資料庫，適合要管整組人的 TD。「個人打卡」只留下打卡和你自己的時段明細：每天記上下班時間，結案時直接看到自己的段數和金額，可以截圖或複製文字傳給製作方。適合舞監、燈光技術指導（ME）等只需要記自己時段的人。隨時可以切回來，資料不會不見。")}</h2><div class="tdh-seg">${[["", "完整版"], ["solo", "個人打卡"]].map(([v, t]) => `<button type="button" class="${(T.cfg.use || "") === v ? "on" : ""}" data-use-v="${v}">${t}</button>`).join("")}</div></div>
+        <div class="tdh-st"><h2>使用模式${T.help("「完整版」給要管整組人的技術頭：TD、ME、PA、SM，有找人、打卡、結案和資料庫。「個人打卡」所有人都能用，包含 Crew 和助理：只留下打卡和你自己的時段明細，每天記上下班，結案時直接看到自己的段數和金額，可以截圖或複製文字傳出去。兩種模式隨時可以切換，資料不會不見。")}</h2><div class="tdh-seg">${[["", "完整版"], ["solo", "個人打卡"]].map(([v, t]) => `<button type="button" class="${(T.cfg.use || "") === v ? "on" : ""}" data-use-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>教學與測試資料${T.help("第一次使用時，劇場幫幫會放幾筆名字開頭是「【測試】」的劇團、Crew、場館和案子，讓你先試玩。確定會用了，就可以在這裡一次刪掉，不會動到你自己的資料。")}</h2>
           <button class="ghost" id="tdhTour">再看一次使用教學</button>
           <button class="ghost" id="tdhDelSample" style="margin-top:10px">刪除所有【測試】資料</button></div>

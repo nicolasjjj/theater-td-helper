@@ -28,8 +28,9 @@
   .tdh-tabbar.text button.on::after{transform:scaleX(1)}
   .tdh-tabbar button:active{transform:scale(.94)}
   @keyframes tdhViewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .tdh-vin{animation:tdhViewIn .32s cubic-bezier(.2,.8,.2,1) both}
-  .mg.embed{animation:tdhViewIn .3s cubic-bezier(.2,.8,.2,1) both}
+  .tdh-vin{animation:tdhViewIn .32s cubic-bezier(.2,.8,.2,1) backwards}
+  .mg.embed{animation:tdhViewIn .3s cubic-bezier(.2,.8,.2,1) backwards}
+  .tdh-sheet-open .mg.embed{bottom:0}
   .toast{top:calc(env(safe-area-inset-top) + 64px)!important;bottom:auto!important;z-index:9600!important;transform:translateX(-50%) translateY(-14px) scale(.96)!important;transition:opacity .22s ease,transform .3s cubic-bezier(.2,.8,.2,1)!important;box-shadow:0 8px 24px -8px rgba(0,0,0,.35)}
   .toast.show{transform:translateX(-50%) translateY(0) scale(1)!important}
   button,.card,.chip{-webkit-tap-highlight-color:transparent}
@@ -67,6 +68,10 @@
   .bk-newbtn{width:100%;padding:11px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
   .bk-newrow{display:flex;gap:8px}.bk-newrow input{flex:1}
   .bk-newrow button{border:0;border-radius:10px;padding:0 16px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-weight:700;cursor:pointer}
+  .shx,.mg-x{position:relative;width:38px!important;height:38px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:var(--ink)!important;font-size:0!important;cursor:pointer;flex:none}
+  .shx::before,.shx::after,.mg-x::before,.mg-x::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:2.4px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+  .shx::after,.mg-x::after{transform:translate(-50%,-50%) rotate(-45deg)}
+  .shx:active,.mg-x:active{background:var(--sel)!important}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
   body.tdh-sheet-open .tdh-tabbar{display:none}
   .wrap{padding-bottom:calc(170px + var(--tab-h))!important}
