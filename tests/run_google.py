@@ -1,6 +1,7 @@
 """Google 模式：登入 → 自動建立資料試算表 → 管理畫面新增場館、人員、案子 → 主畫面看得到"""
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from qn import quick, ie
 from fake_google import FakeGoogle
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = ROOT / "tests" / "out"
@@ -44,25 +45,16 @@ async def main():
         async def add(tab, vals):
             await pg.click('.tdh-tabbar [data-t="lists"]' if tab != 'cases' else '.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(700)
             if tab != 'cases': await pg.click(f'.mg-tabs button[data-k="{tab}"]'); await pg.wait_for_timeout(600)
-            await pg.click(".mg-add"); await pg.wait_for_timeout(400)
-            for k, v in vals.items():
-                sel = f'[id="f_{k}"]'
-                if await pg.locator(sel).evaluate("e => e.tagName") == "SELECT": await pg.select_option(sel, v)
-                else: await pg.fill(sel, v)
-            await pg.click("#mgSave"); await pg.wait_for_timeout(900)
+            await quick(pg, tab, dict(vals))
+            if await pg.locator('#mgHBack:visible').count(): await pg.click('#mgHBack'); await pg.wait_for_timeout(500)
         await add("venue", {"場館名稱": "水源劇場", "地區": "雙北地區", "地址": "台北市中正區思源街"})
         await add("crew", {"姓名": "陳小米", "電話": "0912345678", "居住地區": "台北"})
         await add("crew", {"姓名": "林阿哲"})
         await add("troupe", {"劇團名稱": "光點劇場", "抬頭": "光點劇場有限公司", "統編": "12345678"}); await shot("g05_troupe")
-        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(600); await pg.click(".mg-add"); await pg.wait_for_timeout(600)
-        print("DBG", await pg.evaluate("[...document.querySelectorAll('#c_name')].map(e=>[e.offsetParent!==null,e.disabled,e.readOnly,getComputedStyle(e).visibility, e.getBoundingClientRect().height])"))
-        await pg.fill("#c_name", "午後的信"); print("P1")
-        await pg.select_option("#c_troupe", label="光點劇場"); await pg.select_option("#c_venue", label="水源劇場")
-        await pg.fill("#c_s", "2026-12-10"); await pg.fill("#c_e", "2026-12-12"); await pg.fill("#c_l", "2026-12-09"); print("P2")
-        await pg.click('#c_need [data-tag="全程缺2"]'); await pg.click('#c_need [data-tag="裝拆缺1"]')
-        print("P3"); await pg.check("#c_tourOn"); print("P4", await pg.evaluate("[document.querySelector('#c_tourOn').checked, document.querySelector('#c_tourBox').style.display, typeof document.querySelector('#c_tourOn').onchange]")); await pg.fill("#c_tour", "2026午後的信")
-        await shot("g06_caseform")
-        await pg.click("#mgSave"); await pg.wait_for_timeout(1200); await shot("g07_cases")
+        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(600)
+        await quick(pg, "cases", {"案名": "午後的信", "s": "2026-12-10", "e": "2026-12-12", "l": "2026-12-09", "troupe": "光點劇場", "venue": "水源劇場", "need": ["全程缺2", "裝拆缺1"], "巡演": "2026午後的信"})
+        await shot("g07_cases")
+        await pg.click("#mgHBack"); await pg.wait_for_timeout(700)
         await pg.click('.mg-it:has-text("午後的信")'); await pg.wait_for_timeout(1200); await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("g08_table")
         await pg.click("#mgHBack"); await pg.wait_for_timeout(600)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(4000); await shot("g09_app")

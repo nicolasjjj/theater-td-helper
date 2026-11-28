@@ -1,6 +1,7 @@
 """Google 模式：登入 → 自動建立資料試算表 → 管理畫面新增場館、人員、案子 → 主畫面看得到"""
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from qn import quick, ie
 from fake_google import FakeGoogle
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = ROOT / "tests" / "out"
@@ -41,11 +42,15 @@ async def main():
         await pg.click("#tdhSave"); await pg.wait_for_timeout(3500); await shot("d1_find")
         await pg.click("#findView .tdh-menu"); await pg.wait_for_timeout(600); await shot("d1_drawer")
         await pg.click('.tdh-drawer [data-new]'); await pg.wait_for_timeout(1500)
-        await pg.fill("#c_name", "午後的信"); await pg.fill("#c_s", "2026-11-23"); await pg.fill("#c_e", "2026-11-27")
-        await pg.click('#c_need [data-tag="全程缺1"]'); await pg.click("#mgSave"); await pg.wait_for_timeout(1500); await shot("d1_cases")
-        await pg.click('.mg-it:has-text("午後的信")'); await pg.wait_for_timeout(1500); await shot("d1_board")
+        await shot("d1_quick"); await pg.click("#qnX")
+        await pg.click('.mg-add'); await pg.wait_for_timeout(500)
+        await pg.fill("#qn_name", "午後的信"); await pg.fill("#qn_s", "2026-11-23"); await pg.fill("#qn_e", "2026-11-27")
+        q = pg.locator('[data-cb="qn_venue"] .cb-q'); await q.click(); await q.fill("新的劇場"); await pg.wait_for_timeout(300); await shot("d1_combo")
+        await pg.locator('[data-cb="qn_venue"] .cb-new').dispatch_event("mousedown"); await pg.click("#qnOk"); await pg.wait_for_timeout(2000)
+        await pg.locator('.kv.ie:has(span:text-is("還缺"))').first.click(); await pg.wait_for_timeout(450); await pg.click('.ie-ed.open [data-tag="全程缺1"]'); await pg.click(".ie-ed.open [data-ok]"); await pg.wait_for_timeout(1200)
+        await shot("d1_board"); print("VN0", await pg.evaluate("document.querySelector('[data-ie=venue]').textContent"))
         await pg.click('[data-ie="date"]'); await pg.wait_for_timeout(500); await shot("d1_iedate"); await pg.click('[data-ied="date"] [data-x]'); await pg.wait_for_timeout(400)
-        await pg.click('[data-ie="venue"]'); await pg.wait_for_timeout(500); await pg.select_option('[data-ied="venue"] #ie_v', "__new"); await pg.fill("#ie_nv", "新舞台"); await shot("d1_ienew"); await pg.click('[data-ied="venue"] [data-ok]'); await pg.wait_for_timeout(1800)
+        await pg.click('[data-ie="venue"]'); await pg.wait_for_timeout(500); q = pg.locator('[data-ied="venue"] .cb-q'); await q.click(); await q.fill("新舞台"); await pg.wait_for_timeout(300); await shot("d1_ienew"); await pg.locator('[data-ied="venue"] .cb-new').dispatch_event("mousedown"); await pg.click('[data-ied="venue"] [data-ok]'); await pg.wait_for_timeout(1800)
         print("VENUE", await pg.evaluate("document.querySelector('[data-ie=venue]').textContent"))
         await pg.click('[data-ie="plan"]'); await pg.wait_for_timeout(500); await pg.fill('[data-ied="plan"] #ie_v', "全程 3 人"); await shot("d1_ie"); await pg.click('[data-ied="plan"] [data-ok]'); await pg.wait_for_timeout(1500)
         print("PLAN", await pg.inner_text('[data-ie="plan"]'))
@@ -60,8 +65,7 @@ async def main():
         await pg.click(".tdh-drawer [data-set]"); await pg.wait_for_timeout(1200); await pg.click("#tdhDone"); await pg.wait_for_timeout(800); await shot("d1_after_settings")
         await pg.click("#rcTog"); await pg.wait_for_timeout(300); await shot("d1_recent")
         await pg.click('.tdh-drawer [data-v="crew"]'); await pg.wait_for_timeout(1200); await shot("d1_crew")
-        await pg.click(".mg-add"); await pg.wait_for_timeout(600); await pg.fill('[id="f_姓名"]', "陳小米"); await pg.fill('[id="f_電話"]', "0912345678"); await pg.click("#mgSave"); await pg.wait_for_timeout(1200)
-        await pg.click('.mg-it:has-text("陳小米")'); await pg.wait_for_timeout(1200); await shot("d1_crewboard")
+        await quick(pg, "crew", {"姓名": "陳小米", "電話": "0912345678"}); await shot("d1_crewboard"); await pg.click("#mgHBack"); await pg.wait_for_timeout(600)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3000); await shot("d1_find2")
         await pg.click('.card:has-text("午後的信") .tblBtn'); await pg.wait_for_timeout(3000); await shot("d1_detail")
         await pg.click('.tdh-tabbar [data-t="close"]'); await pg.wait_for_timeout(4000); await shot("d1_close")

@@ -1,6 +1,7 @@
 import json
 import asyncio, json, threading, http.server, functools, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from qn import quick, ie
 from fake_notion import Fake
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = ROOT / "tests" / "out"
@@ -33,10 +34,11 @@ async def main():
         pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(1500)
         await pg.click('.tdh-tabbar [data-t="lists"]'); await pg.wait_for_timeout(700); await pg.click('.mg-tabs button[data-k="crew"]'); await pg.wait_for_timeout(800); await pg.click(".mg-add"); await pg.wait_for_timeout(400)
-        await pg.fill('[id="f_姓名"]', "陳小米"); await pg.click("#mgSave"); await pg.wait_for_timeout(1500)
-        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(800); await pg.click(".mg-add"); await pg.wait_for_timeout(600)
-        await pg.fill("#c_name", "新的戲"); await pg.fill("#c_s", "2026-12-20"); await pg.fill("#c_e", "2026-12-21")
-        await pg.click('#c_need [data-tag="全程缺1"]'); await pg.click("#mgSave"); await pg.wait_for_timeout(2500)
+        await pg.click("#qnX") if await pg.locator("#qnX").count() else None
+        await quick(pg, "crew", {"姓名": "陳小米"})
+        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(800)
+        await quick(pg, "cases", {"案名": "新的戲", "s": "2026-12-20", "e": "2026-12-21", "need": ["全程缺1"]})
+        await pg.click("#mgHBack"); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=str(OUT / "n5_manage.png"))
         await pg.click('.mg-it:has-text("範例")'); await pg.wait_for_timeout(2500)
         await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await pg.screenshot(path=str(OUT / "n7_case_notion.png"))

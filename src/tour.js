@@ -54,7 +54,7 @@
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-      [null, "先把資料建進來", "照這個順序建好，劇場幫幫就能開始幫你。每一頁第一次打開也會再帶你看一下；之後按標題旁的「?」可以重看。", "todo"],
+      [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
     ],
     find: () => [
       ["#findView .tabs", "篩選", "只看全程、裝拆或裝車缺人的案子。"],
@@ -65,12 +65,12 @@
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
       ["#pSum .sum", "累積時段", "你這一檔累積的段數。點一下看自己的時段明細；下面的進度條是這一檔過了幾天。"],
-      ["#punchView .day", "每天一張卡片", "點上班、下班的時間就記好了，段數自動算。"],
-      ["#punchView .day .more", "誤餐、超時、沒上班", "點「>」展開來記。"],
+      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day", "每天一張卡片", "打上班、下班的時間（例如 0900、2200）就記好了，段數自動算。"],
+      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、超時、沒上班", "點「>」展開來記。"],
     ],
     close: () => solo() ? [
       ["#caseSel", "選案子", "選要結算的那一檔。"],
-      ["#punchView .card.prep", "前置與時段費", "填上你的時段費，有前置工作也寫在這裡。"],
+      ["#punchView .card.prep", "我的時段費", "填上你每一段的時段費，下面的金額會自動算好。"],
       ["#punchView .mine-card", "我的時段明細", "每天的段數和金額。按下面的按鈕可以全螢幕截圖，或複製文字傳給製作方。"],
     ] : [
       ["#caseSel", "選案子", "選要結案的那一檔。"],
@@ -103,13 +103,13 @@
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
       if (kind === "todo") {
-        const items = solo() ? [["cases", "建立你的第一個案子", "填案名和進場日期就好"]] : [["cases", "建立你的案子", "接了的案子先建進來"], ["crew", "加入常 Call 的 Crew", "找人時才能直接點選"], ["venue", "加入常去的場館", "案子才能選演出場館"]];
+        const items = [["cases", "建立你的第一個案子", "填案名和進場日期就好；劇團、場館打字搜尋，沒有的當場新增"]];
         el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-todo">${items.map(([k, a, b], n) => `<button type="button" data-go="${k}"><i>${n + 1}</i><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`);
         el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; done(); setTimeout(() => T.showTab && T.showTab(k, { add: true }), 260); });
       }
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
-      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "先逛逛，晚點再建" : "知道了") : "下一步";
+      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再建" : "知道了") : "下一步";
       const t = vis(sel);
       if (t) { const r = t.getBoundingClientRect(); if (r.top < 70 || r.bottom > window.innerHeight - 90) t.scrollIntoView({ block: "center", behavior: "smooth" }); }
       setTimeout(place, t ? 320 : 0);
@@ -128,7 +128,7 @@
   // 每一頁第一次打開：帶著看一次（資料讀好再開始）
   const pageTour = (v) => {
     if (!TOURS[v] || ls("tdh.tour." + v) || !ls("tdh.tour") || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
-    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
+    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
     setTimeout(wait, 900);
   };
   document.addEventListener("tdh:view", (e) => pageTour(e.detail));

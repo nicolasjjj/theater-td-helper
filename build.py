@@ -103,7 +103,7 @@ rep("  // ---------- preview ----------", (ROOT/"src/prettysheet.js").read_text(
   // ---------- preview ----------""", 1)
 rep('${sheetLinks[c.id] ? "重新建立 Google 試算表" : "建立 Google 試算表"}</button>', '${sheetLinks[c.id] ? "重新建立 Google 試算表" : "建立 Google 試算表"}</button><button class="ghost" id="tsXlsx" style="margin-top:8px;width:100%">下載 Excel 檔</button>', 1)
 rep('$("tsMake").onclick = () => makeGoogleSheet(c, merge ? buildTourSheet(c) : buildSheet(c, rec, tmap));', 'const fresh = async () => { loadTable(c); const m = $("tsMsg"); for (let i = 0; i < 80 && Object.values(tables).includes("loading"); i++) { if (m) m.textContent = "等 Call Time 表格讀取完成…"; await new Promise(r => setTimeout(r, 250)); } return merge ? buildTourSheet(c) : buildSheet(c, recOf(c), tableMap(c)); };\n      $("tsMake").onclick = async () => makeGoogleSheet(c, await fresh()); $("tsXlsx").onclick = async () => makeXlsx(c, await fresh());', 1)   # 按下去時 Call Time 表格可能還在讀 → 等讀完，才不會漏人
-rep("會建立在這個案子資料夾裡的「時段表」資料夾（知道連結的人都能檢視），同名的舊檔會保留，新檔名後面加上時間。", "會建立在你 Google 雲端硬碟的「劇場幫幫 / 時段表」資料夾（知道連結的人都能檢視），樣式和上面的預覽一樣，可以直接編輯：改段數或時段費，金額會自動重算。", 1)
+rep("會建立在這個案子資料夾裡的「時段表」資料夾（知道連結的人都能檢視），同名的舊檔會保留，新檔名後面加上時間。", "會建立在你 Google 雲端硬碟的「劇場幫幫 / 案名 / 時段表」資料夾（知道連結的人都能檢視），樣式和上面的預覽一樣，可以直接編輯：改段數或時段費，金額會自動重算。", 1)
 h = re.sub(r'\$\{c\.tsFolder \? `<div class="note">存放位置：[\s\S]*?</div>` : ""\}', "", h, count=1)
 
 # 3b. 預覽：拿掉上方的人數、段數、總金額
@@ -264,6 +264,9 @@ for a, b in [
     ("""    $("rateAllBtn").onclick = () => {""", """    if ($("rateAllBtn")) $("rateAllBtn").onclick = () => {"""),
 ]:
     assert h.count(a) == 1, (h.count(a), a[:60]); h = h.replace(a, b)
+a = 'h += `<details class="card prep" ${prepOpen ? "open" : ""}><summary><b>前置與我的時段費</b>'
+assert h.count(a) == 1, a
+h = h.replace(a, 'h += ptab === "mine" ? `<div class="card prep mine-rate"><label>我的時段費（每段）<input id="tdRate" inputmode="numeric" value="${c.tdRate ?? ""}" placeholder="例如 1200"></label><div hidden><textarea id="prepText">${esc(c.prep)}</textarea><input id="prepSeg" value="${c.prepSeg ?? ""}"><input id="tdName" value="${esc(c.tdName || "")}"><input id="tdFlat" value="${c.tdFlat ?? ""}"></div></div>` : `<details class="card prep" ${prepOpen ? "open" : ""}><summary><b>前置與我的時段費</b>')
 # 日間／夜間模式可以手動切換：<html data-theme="light|dark">；沒設定就跟著系統
 h, n = re.subn(r'@media \(prefers-color-scheme: dark\)\{\s*:root\{([^}]*)\}\s*\}', lambda m: "@media (prefers-color-scheme: dark){:root:not([data-theme=light]){" + m.group(1) + "}} :root[data-theme=dark]{" + m.group(1) + "}", h)
 print("theme blocks", n)

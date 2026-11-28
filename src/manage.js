@@ -82,6 +82,24 @@
   .mg-dlg-f.ask{flex-wrap:wrap;align-items:center}
   .mg-askt{flex:1 0 100%;font-size:14px;color:var(--warn,#c0612b);font-weight:700;margin-bottom:8px;animation:mgFade .25s both}
   .mg-views{margin-bottom:4px}
+  .cb{position:relative}
+  .cb-in{display:flex;align-items:center;gap:8px;border:1.5px solid var(--accent);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--muted)}
+  .cb-in input.cb-q{flex:1;min-width:0;border:0!important;background:transparent!important;padding:0!important;height:44px;font:inherit;font-size:16px;color:var(--ink);outline:none}
+  .cb-x{border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:6px}
+  .cb-list{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;animation:mgFade .2s both}
+  .cb-cap{font-size:12px;color:var(--muted);padding:8px 12px 4px}
+  .cb-it,.cb-new{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:11px 12px;cursor:pointer}
+  .cb-it:first-of-type{border-top:0}.cb-it:active,.cb-new:active{background:var(--sel)}
+  .cb-it.on{color:var(--accent);font-weight:700}.cb-it i{font-style:normal}
+  .cb-new{color:var(--accent);font-weight:700}
+  .cb.isnew .cb-in::after{content:"新";font-size:11px;font-weight:700;color:var(--accent-ink,#fff);background:var(--accent);border-radius:6px;padding:1px 6px}
+  .mg-qn .qn-f{margin-bottom:12px}.mg-qn .qn-f>label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+  .mg-qn .qn-f>small{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+  .mg-qn .qn-f>input{width:100%;box-sizing:border-box;height:46px;font:inherit;font-size:16px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);-webkit-appearance:none;appearance:none;min-width:0;display:block}
+  .mg-qn .qn-f>input:focus{border-color:var(--accent);outline:none}
+  .mg-qn .qn-f>input[type=date]{text-align:left;font-size:15px}
+  .mg-qn .qn-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mg-qn .qn-2 .qn-f{min-width:0}
+  .mg-qn .mg-dlg-h{display:flex;align-items:center;justify-content:space-between}
   .mg-tip{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}
   .kv.ie{cursor:pointer;position:relative;padding-right:28px!important;transition:background .2s;border-radius:8px}
   .kv.ie:active,.kv.ie.on{background:var(--sel)}
@@ -405,6 +423,7 @@
 
   async function edit(k, id, mode) {
     if (id && mode !== "edit") return k === "cases" ? caseBoard(id) : itemBoard(k, id);
+    if (!id && mode !== "form") return quickNew(k);
     const r = id ? data[k].find(x => x.id === id) : {};
     const isNew = !id;
     if (!isNew) { const old = ov.querySelector(".mg-add"); if (old) old.remove(); head("編輯・" + (r[T.SCHEMA[k].fields[0][0]] || ""), () => edit(k, id)); }
@@ -557,16 +576,114 @@
     if (ups.length) { const m = await window.claude.use("mcp"); await m.callTool("Notion", "notion-update-page", { page_id: id, command: "update_content", content_updates: ups }); }
     ct.rows.forEach(x => { if (x.key) ct.orig[x.key] = x.a + "\u0001" + x.b; });
   }
+  // ---------- 搜尋式選單：打字就跑出選項，最下面隨時可以新增全新的 ----------
+  const TF = { venue: "場館名稱", troupe: "劇團名稱", crew: "姓名", cases: "案名" };
+  function comboHtml(id, kind, curId, label) {
+    const cur = curId ? nameOf(kind, curId) : "";
+    return `<div class="cb" data-cb="${id}" data-kind="${kind}" data-label="${esc(label)}"><input type="hidden" id="${id}" value="${esc(curId || "")}">
+      <div class="cb-in"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="cb-q" value="${esc(cur)}" placeholder="搜尋或新增${esc(label)}" autocomplete="off" enterkeyhint="done"><button type="button" class="cb-x" aria-label="清除"${cur ? "" : " hidden"}>✕</button></div>
+      <div class="cb-list" hidden></div></div>`;
+  }
+  function bindCombos(root) {
+    root.querySelectorAll(".cb").forEach(cb => {
+      const kind = cb.dataset.kind, label = cb.dataset.label, hid = cb.querySelector("input[type=hidden]"), q = cb.querySelector(".cb-q"), list = cb.querySelector(".cb-list"), x = cb.querySelector(".cb-x");
+      let comp = false;
+      const lastUse = {}; (data.cases || []).forEach(c => { const d = (c["進場日期"] || {}).start || ""; (c[kind === "venue" ? "進場地點" : "劇團"] || []).forEach(i => { if (d > (lastUse[i] || "")) lastUse[i] = d; }); });
+      const draw = () => {
+        const t = q.value.trim(), all = (data[kind] || []).map(r => [r.id, r[TF[kind]] || "（未命名）"]);
+        let m = t ? all.filter(([, n]) => n.includes(t)) : all.slice().sort((a, b) => String(lastUse[b[0]] || "").localeCompare(String(lastUse[a[0]] || "")));
+        m = m.slice(0, 8);
+        const exact = all.some(([, n]) => n === t);
+        list.innerHTML = (m.length ? `<div class="cb-cap">${t ? "符合的" + label : "最近用過的" + label}</div>` : t ? "" : `<div class="cb-cap">還沒有${label}，直接打名字新增</div>`)
+          + m.map(([i, n]) => `<button type="button" class="cb-it${i === hid.value ? " on" : ""}" data-id="${i}">${esc(n)}${i === hid.value ? "<i>✓</i>" : ""}</button>`).join("")
+          + (t && !exact ? `<button type="button" class="cb-new" data-new="${esc(t)}">＋ 新增「${esc(t)}」為全新${label}</button>` : "");
+        list.hidden = false;
+        list.querySelectorAll("[data-id]").forEach(b => b.onmousedown = b.ontouchstart = (e) => { e.preventDefault(); pick(b.dataset.id, b.textContent.replace("✓", "")); });
+        list.querySelectorAll("[data-new]").forEach(b => b.onmousedown = b.ontouchstart = (e) => { e.preventDefault(); pick("__new:" + b.dataset.new, b.dataset.new, true); });
+      };
+      const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); };
+      q.addEventListener("focus", () => { q.select(); draw(); });
+      q.addEventListener("compositionstart", () => comp = true);
+      q.addEventListener("compositionend", () => { comp = false; draw(); });
+      q.addEventListener("input", () => { if (!comp) draw(); });
+      q.addEventListener("blur", () => setTimeout(() => { list.hidden = true; const t = q.value.trim(); if (!t) { hid.value = ""; x.hidden = true; } else if (!hid.value.startsWith("__new:")) q.value = hid.value ? nameOf(kind, hid.value) : ""; }, 150));
+      q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const f = list.querySelector(".cb-it,.cb-new"); if (f) f.dispatchEvent(new Event("mousedown")); } });
+      x.onclick = () => { hid.value = ""; q.value = ""; x.hidden = true; cb.classList.remove("isnew"); q.focus(); };
+    });
+  }
+  async function comboVal(root, id, kind) {   // 讀出選到的 id；選了「新增」就先建立
+    const v = (root.querySelector("#" + id) || {}).value || "";
+    if (!v) return null;
+    if (v.startsWith("__new:")) { const nid = await store().create(kind, { [TF[kind]]: v.slice(6) }); await loadKind(kind, true); return nid; }
+    return v;
+  }
+  // ---------- 新增：先填最少的，建好就進看板，其他點一下再補 ----------
+  const showLoad = () => !String(window.TEAM() || "").trim() || /舞台/.test(window.TEAM());
+  async function quickNew(k) {
+    await Promise.all(k === "cases" ? [loadKind("venue"), loadKind("troupe"), loadKind("cases")] : [loadKind(k)]);
+    const md = document.createElement("div"); md.className = "mg-modal";
+    const field = (lab, html, help) => `<div class="qn-f"><label>${lab}</label>${html}${help ? `<small>${help}</small>` : ""}</div>`;
+    const body = k === "cases" ? field("案名／劇名", `<input id="qn_name" placeholder="例如：午後的信" autocomplete="off">`)
+      + `<div class="qn-2">${field("進場第一天", `<input id="qn_s" type="date">`)}${field("最後一天", `<input id="qn_e" type="date">`)}</div>`
+      + field("劇團", comboHtml("qn_troupe", "troupe", "", "劇團"))
+      + field("演出場館", comboHtml("qn_venue", "venue", "", "場館"))
+      + (showLoad() ? field("裝車日期", `<input id="qn_l" type="date">`, "沒有裝車就空白") : "")
+      : field(TF[k], `<input id="qn_name" placeholder="${k === "crew" ? "例如：王小明" : k === "venue" ? "例如：水源劇場" : "例如：光點劇團"}" autocomplete="off">`, "先填名字就好，其他資料建好後點一下再補。");
+    md.innerHTML = `<div class="mg-dlg mg-qn"><div class="mg-dlg-h"><span>新增${K[k]}</span><button type="button" class="mg-x" id="qnX" aria-label="關閉"></button></div>
+      <div class="mg-dlg-b">${body}<div class="ie-err" id="qnErr"></div>${k === "cases" ? `<div class="mg-note" style="margin-top:4px">其他像人力分配、缺人、Call Time，建好後在看板上點一下就能填。</div>` : ""}</div>
+      <div class="mg-dlg-f"><button type="button" class="ghost" id="qnCancel">取消</button><button type="button" class="pri" id="qnOk">建立</button></div></div>`;
+    document.body.appendChild(md); requestAnimationFrame(() => md.classList.add("in"));
+    bindCombos(md);
+    const nm = md.querySelector("#qn_name"); setTimeout(() => nm.focus(), 250);
+    if (k === "cases") md.querySelector("#qn_s").onchange = () => { const e = md.querySelector("#qn_e"); if (!e.value || e.value < md.querySelector("#qn_s").value) e.value = md.querySelector("#qn_s").value; };
+    const filled = () => [...md.querySelectorAll("input")].some(i => i.value.trim());
+    const close = () => { md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
+    const foot = md.querySelector(".mg-dlg-f"), footH = foot.innerHTML;
+    const bindFoot = () => {
+      md.querySelector("#qnCancel").onclick = () => {
+        if (!filled()) return close();
+        foot.classList.add("ask");
+        foot.innerHTML = `<span class="mg-askt">剛剛填的內容還沒存，要放棄嗎？</span><button type="button" class="ghost" id="qnDiscard">放棄</button><button type="button" class="pri" id="qnKeep">繼續填</button>`;
+        md.querySelector("#qnDiscard").onclick = close;
+        md.querySelector("#qnKeep").onclick = () => { foot.classList.remove("ask"); foot.innerHTML = footH; bindFoot(); };
+      };
+      md.querySelector("#qnOk").onclick = go;
+    };
+    md.querySelector("#qnX").onclick = () => md.querySelector("#qnCancel") ? md.querySelector("#qnCancel").onclick() : close();
+    md.onclick = (e) => { if (e.target === md && md.querySelector("#qnCancel")) md.querySelector("#qnCancel").onclick(); };
+    const go = async () => {
+      const er = md.querySelector("#qnErr"), ok = md.querySelector("#qnOk"); er.textContent = "";
+      const name = nm.value.trim(); if (!name) { er.textContent = `請填${k === "cases" ? "案名" : TF[k]}`; nm.focus(); return; }
+      let vals = { [TF[k]]: name }, content = null;
+      if (k === "cases") {
+        const s0 = md.querySelector("#qn_s").value, e0 = md.querySelector("#qn_e").value || s0, l0 = md.querySelector("#qn_l") ? md.querySelector("#qn_l").value : "";
+        if (!s0) { er.textContent = "請填進場第一天"; return; }
+        ok.disabled = true; ok.textContent = "建立中…";
+        try {
+          const tid = await comboVal(md, "qn_troupe", "troupe"), vid = await comboVal(md, "qn_venue", "venue");
+          Object.assign(vals, { "職位": "負責人", "進場日期": { start: s0, end: e0 > s0 ? e0 : null }, "裝車時間": l0 ? { start: l0 } : null, "劇團": tid ? [tid] : [], "進場地點": vid ? [vid] : [], "Crew 狀態": ["尚未開始"] });
+          content = { notes: ["抬頭：", "統編："], table: T.callRows(s0, e0, l0).map(x => [x[0], ""]) };
+        } catch (x) { ok.disabled = false; ok.textContent = "建立"; er.textContent = "建立失敗：" + ((x && x.message) || x); return; }
+      }
+      ok.disabled = true; ok.textContent = "建立中…";
+      try {
+        const nid = await store().create(k, vals, content);
+        dirty = true; await loadKind(k, true); close();
+        if (T.toast) T.toast(`已建立「${name}」，點欄位就能補資料`);
+        const r = (data[k] || []).find(x => x.id === nid) || (data[k] || []).find(x => x[TF[k]] === name);
+        if (r) edit(k, r.id); else list();
+      } catch (x) { ok.disabled = false; ok.textContent = "建立"; er.textContent = "建立失敗：" + ((x && x.message) || x); }
+    };
+    bindFoot();
+  }
   // 場館、劇團：可以選現有的，也可以一鍵新增全新的（只要名字，其他之後再補）
   function relSpec(kind, field, tf, opts, cur, label, caseId) {
+    const lab = kind === "venue" ? "場館" : "劇團";
     return {
-      editor: () => ieSel("ie_v", opts.concat([["__new", `＋ 新增全新${label}…`]]), cur, `點這裡選擇${label}`) + `<div class="ie-newrow">${ieIn("ie_nv", "", `新${label}的名稱`)}<small>只要先填名字，其他資料之後到「資料庫」補。</small></div>`,
-      bind: (b) => { const s0 = b.querySelector("#ie_v"), nr = b.querySelector(".ie-newrow"); s0.onchange = () => { const on = s0.value === "__new"; nr.classList.toggle("on", on); if (on) b.querySelector("#ie_nv").focus(); }; },
-      read: (b) => { const x = b.querySelector("#ie_v").value; if (x === "__new") { const nm = b.querySelector("#ie_nv").value.trim(); if (!nm) throw new Error(`請填新${label}的名稱`); return { __new: nm }; } return { [field]: x ? [x] : [] }; },
-      save: async (vals) => {
-        if (vals.__new) { const nm = vals.__new, nid = await store().create(kind, { [tf]: nm }); await loadKind(kind, true); vals = { [field]: [nid] }; }
-        await store().update("cases", caseId, vals);
-      },
+      editor: () => comboHtml("ie_cb", kind, cur, lab),
+      bind: (b) => { bindCombos(b); setTimeout(() => { const q = b.querySelector(".cb-q"); if (q) q.focus(); }, 300); },
+      read: (b) => ({ __cb: b }),
+      save: async (vals) => { const nid = await comboVal(vals.__cb, "ie_cb", kind); await store().update("cases", caseId, { [field]: nid ? [nid] : [] }); },
     };
   }
   function needEditor(stt) {
