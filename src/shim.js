@@ -20,7 +20,7 @@
   const isGoogle = () => cfg.mode === "google";
   // ---------- 本機快照：讀過的資料存在手機裡，下次打開直接顯示；往下拉才重新向雲端讀 ----------
   const SNAP = "tdh.snap:";
-  const scope = () => isGoogle() ? "g:" + (cfg.gData || "") : "n:" + Object.values(cfg.db || {}).join(",").replace(/-/g, "").slice(0, 140);
+  const scope = () => isGoogle() ? "c:" + (cfg.cloud || "") : "n:" + Object.values(cfg.db || {}).join(",").replace(/-/g, "").slice(0, 140);
   T.snap = {
     get(k) { try { const v = localStorage.getItem(SNAP + scope() + "|" + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
     set(k, v) {
@@ -224,7 +224,7 @@
     if (server !== "Notion") throw Object.assign(new Error("此功能在獨立版不支援：" + server), { code: "server_not_connected" });
     if (isGoogle()) {
       const G = T.gstore;
-      if (!cfg.gData) throw Object.assign(new Error("尚未設定"), { code: "not_configured" });
+      if (!cfg.cloudReady) throw Object.assign(new Error("尚未設定"), { code: "not_configured" });
       if (tool === "notion-query-data-sources") return G.queryView(input.data && input.data.view_url);
       if (tool === "notion-fetch") return { text: await G.fetchText(input.id) };
       if (tool === "notion-update-page") {
@@ -435,6 +435,22 @@
       return hex(page.id);
     },
     async remove(kind, id) { await nfetch(`/pages/${dashed(hex(id))}`, { method: "PATCH", body: { archived: true } }); },
+    // 搬家用：頁面內文 → { notes: [段落文字], table: [[左, 右], ...] }
+    async getContent(id) {
+      const notes = [], table = [];
+      const walk = async (bid, depth) => {
+        for (const b of await children(bid)) {
+          const v = b[b.type] || {};
+          if (b.type === "table") { if (!table.length) for (const r of await children(b.id)) if (r.type === "table_row") table.push((r.table_row.cells || []).slice(0, 2).map(c => plain(c))); continue; }
+          if (b.type === "callout" && /Call\s*Time/i.test(plain(v.rich_text))) continue;
+          if (v.rich_text) notes.push(plain(v.rich_text));
+          if (b.has_children && depth < 3 && b.type !== "child_page" && b.type !== "child_database") await walk(b.id, depth + 1);
+        }
+      };
+      await walk(dashed(hex(id)), 0);
+      while (notes.length && !notes[notes.length - 1].trim()) notes.pop();
+      return { notes, table: table.map(r => [r[0] || "", r[1] || ""]) };
+    },
     url: () => "",
   };
   // 寫入後：這一類的列表快照、主畫面的查詢快照作廢

@@ -106,3 +106,28 @@ class FakeGoogle:
             if method == "GET":
                 return 200, {"sheets": [{"properties": {"sheetId": sid, "title": v["title"]}} for sid, v in book.items()]}
         return 404, {"error": {"message": "unknown " + url}}
+
+class FakeCloud:
+    """假的劇場幫幫雲端資料庫（/api/data）"""
+    def __init__(self):
+        self.recs = {}   # uid -> {id: {kind, v}}
+        self.prefs = {}
+        self.calls = []
+    def handle(self, method, url, body, auth):
+        self.calls.append((method, url))
+        if auth != "Bearer S1": return 401, {"error": "login"}
+        uid = "u1"; path = urllib.parse.urlparse(url).path.rstrip("/")
+        R = self.recs.setdefault(uid, {})
+        if path == "/api/data" and method == "GET":
+            return 200, {"records": [{"id": k, "kind": v["kind"], "v": v["v"]} for k, v in R.items()], "prefs": self.prefs.get(uid), "at": 0}
+        if path == "/api/data/prefs": self.prefs[uid] = body["prefs"]; return 200, {"ok": True}
+        if path == "/api/data/ops":
+            for o in body["ops"]:
+                assert re.match(r"^[0-9a-f]{32}$", o["id"]), o
+                if o["op"] == "del": R.pop(o["id"], None)
+                elif o["op"] == "set": R[o["id"]] = {"kind": o["kind"], "v": dict(o["v"])}
+                elif o["op"] == "put":
+                    if o["id"] in R: R[o["id"]]["v"].update(o["v"])
+                    else: R[o["id"]] = {"kind": o["kind"], "v": dict(o["v"])}
+            return 200, {"ok": True, "n": len(body["ops"])}
+        return 404, {"error": "not_found"}

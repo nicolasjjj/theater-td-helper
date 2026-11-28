@@ -122,8 +122,9 @@ rep('if (c === "needs_reauth") return', 'if (c === "google_login") return "Googl
 for a, b in [
     ("還沒設定 Notion，請到「名單」頁右上角的 ⚙︎ 設定。", "還沒設定好，請到「名單」頁右上角的 ⚙︎ 設定。"),
     ("<h1>缺人訊息</h1>", "<h1>Call人訊息複製 / 編輯人員名單</h1>"),   # 之後再改成「Call人訊息複製」
-    ("・來自「劇場の案子」`", "・來自${window.__tdh.cfg.mode === \"google\" ? \"你的 Google 雲端\" : \" Notion「劇場の案子」\"}`"),
+    ("・來自「劇場の案子」`", "・來自${window.__tdh.cfg.mode === \"google\" ? \"劇場幫幫雲端\" : \" Notion「劇場の案子」\"}`"),
     ('toast("已記錄到 Notion")', 'toast("已記錄")'),
+    ("從「劇場の案子」讀取中", "讀取中"),
     ("表格有幾列沒寫進去，請到 Notion 確認", "表格有幾列沒寫進去，請到「☰ 管理」確認排班表"),
     (">寫入 Notion<", ">確定寫入<"),
     ('fail(e, go, "寫入 Notion")', 'fail(e, go, "確定寫入")'),
@@ -137,7 +138,7 @@ for a, b in [
 
 # 5. 標題、手機加到主畫面、版本
 h = re.sub(r"<title>[^<]*</title>", """<title>劇場幫幫</title>
-<meta name="description" content="給劇場人的工作小幫手：找人、每日打卡、時段表一次搞定。資料存在你自己的 Google 雲端硬碟。">
+<meta name="description" content="給劇場人的工作小幫手：找人、每日打卡、時段表一次搞定。時段表直接存到你的 Google 雲端硬碟。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="劇場幫幫">
 <meta property="og:title" content="劇場幫幫｜找人・打卡・時段表">

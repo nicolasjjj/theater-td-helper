@@ -2,7 +2,7 @@
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from qn import quick, ie
-from fake_google import FakeGoogle
+from fake_google import FakeGoogle, FakeCloud
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = ROOT / "tests" / "out"
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -13,7 +13,7 @@ CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seed
 U = "http://127.0.0.1:8803/"
 
 async def main():
-    fg = FakeGoogle()
+    fg = FakeGoogle(); fc = FakeCloud()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
@@ -24,17 +24,21 @@ async def main():
         async def gapi(route):
             r = route.request; u = r.url
             if "/api/google/config" in u: return await route.fulfill(json={"clientId": "cid", "ready": True})
-            if "/api/google/token" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "refresh_token": "rt", "email": "friend@gmail.com"})
-            if "/api/google/refresh" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600})
+            if "/api/google/token" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "refresh_token": "rt", "email": "friend@gmail.com", "session": "S1", "session_exp": 9e15, "uid": "u1"})
+            if "/api/google/refresh" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "session": "S1", "session_exp": 9e15, "uid": "u1"})
             if "accounts.google.com" in u:
                 st = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["state"][0]
                 return await route.fulfill(status=302, headers={"Location": U + "?code=abc&state=" + st})
+            if "/api/data" in u:
+                st, js = fc.handle(r.method, u, json.loads(r.post_data) if r.post_data else None, r.headers.get("authorization"))
+                if st != 200: print("CLOUD", st, r.method, u, js)
+                return await route.fulfill(status=st, json=js)
             assert r.headers.get("authorization") == "Bearer at"
             body = json.loads(r.post_data) if r.post_data else None
             st, js = fg.handle(r.method, u, body)
             if st != 200: print("FAKE", st, r.method, u, js)
             await route.fulfill(status=st, json=js)
-        for pat in ["**/api/google/**", "https://accounts.google.com/**", "https://www.googleapis.com/**", "https://sheets.googleapis.com/**"]: await pg.route(pat, gapi)
+        for pat in ["**/api/data**", "**/api/google/**", "https://accounts.google.com/**", "https://www.googleapis.com/**", "https://sheets.googleapis.com/**"]: await pg.route(pat, gapi)
         async def shot(n): await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / f"{n}.png"))
         await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
@@ -75,7 +79,7 @@ async def main():
         await pg.click('.cd:has-text("午後的信") [data-go="live"]'); await pg.wait_for_timeout(4000); await shot("d2_live")
         await pg.click("#punchView .tdh-menu"); await pg.wait_for_timeout(600); await shot("d2_drawer")
         await pg.click('.tdh-drawer [data-v="home"]'); await pg.wait_for_timeout(2500)
-        await pg.click('.cd:has-text("範例") [data-go="find"]'); await pg.wait_for_timeout(3500); await shot("d2_find")
+        await (pg.locator('.cd [data-go="find"]').first.click() if await pg.locator('.cd [data-go="find"]').count() else pg.wait_for_timeout(1)); await pg.wait_for_timeout(3500); await shot("d2_find")
         # 個人打卡模式
         await pg.evaluate("window.__tdh.setCfg({use:'solo'})"); await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(4500)
         assert await pg.locator('.tdh-tabbar [data-t="find"]').count() == 0

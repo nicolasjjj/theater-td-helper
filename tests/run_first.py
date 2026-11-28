@@ -1,7 +1,7 @@
 """Google 模式：登入 → 自動建立資料試算表 → 管理畫面新增場館、人員、案子 → 主畫面看得到"""
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from fake_google import FakeGoogle
+from fake_google import FakeGoogle, FakeCloud
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = ROOT / "tests" / "out"
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -12,7 +12,7 @@ CLOCK = "(()=>{const R=Date,T=new R(2026,10,24,15,0).getTime();window.Date=class
 U = "http://127.0.0.1:8813/"
 
 async def main():
-    fg = FakeGoogle()
+    fg = FakeGoogle(); fc = FakeCloud()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
@@ -24,16 +24,20 @@ async def main():
             r = route.request; u = r.url
             if "/api/google/config" in u: return await route.fulfill(json={"clientId": "cid", "ready": True})
             if "/api/google/token" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "refresh_token": "rt", "email": "friend@gmail.com", "name": "李小華", "picture": ""})
-            if "/api/google/refresh" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600})
+            if "/api/google/refresh" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "session": "S1", "session_exp": 9e15, "uid": "u1"})
             if "accounts.google.com" in u:
                 st = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["state"][0]
                 return await route.fulfill(status=302, headers={"Location": U + "?code=abc&state=" + st})
+            if "/api/data" in u:
+                st, js = fc.handle(r.method, u, json.loads(r.post_data) if r.post_data else None, r.headers.get("authorization"))
+                if st != 200: print("CLOUD", st, r.method, u, js)
+                return await route.fulfill(status=st, json=js)
             assert r.headers.get("authorization") == "Bearer at"
             body = json.loads(r.post_data) if r.post_data else None
             st, js = fg.handle(r.method, u, body)
             if st != 200: print("FAKE", st, r.method, u, js)
             await route.fulfill(status=st, json=js)
-        for pat in ["**/api/google/**", "https://accounts.google.com/**", "https://www.googleapis.com/**", "https://sheets.googleapis.com/**"]: await pg.route(pat, gapi)
+        for pat in ["**/api/data**", "**/api/google/**", "https://accounts.google.com/**", "https://www.googleapis.com/**", "https://sheets.googleapis.com/**"]: await pg.route(pat, gapi)
         async def shot(n): await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / f"{n}.png"))
         await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
@@ -64,16 +68,10 @@ async def main():
         await pg.click("#qnCancel"); await pg.click("#qnDiscard"); await pg.wait_for_timeout(500)
         await pg.evaluate("window.__tdh.openSettings()"); await pg.wait_for_timeout(800)
         await pg.click("#tdhDelSample"); await pg.click("#tdhDelSample"); await pg.wait_for_timeout(9000); print("DEL", await pg.inner_text("#tdhDelSample"))
-        # 模擬資料表被寫歪：場館的標題被擠到第 3 列、一筆資料跑到右邊
-        gid = await pg.evaluate("window.__tdh.cfg.gData")
-        book = fg.sheets[gid]; tabs = {v["title"]: v for v in book.values()}
-        g = tabs["場館"]["grid"]; head = g[0][:]
-        tabs["場館"]["grid"] = [[], [""] * len(head) + ["abcdef0123456789abcdef0123456789", "歪掉的劇場"], ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "正常的劇場"] + [""] * (len(head) - 2) + head, head]
         await pg.evaluate("window.__tdh.snap.clear()"); await pg.reload(); await pg.wait_for_timeout(4000)
-        print("REPAIRED", tabs["場館"]["grid"][:4], [t for t in tabs if t.startswith("備份")])
         await shot("pre_acct"); await pg.locator(".mg .tdh-menu").first.click(timeout=5000); await pg.wait_for_timeout(600); await pg.click("#drAcct"); await pg.wait_for_timeout(400); await shot("acct")
         await pg.click(".tdh-drawer .sh", position={"x": 380, "y": 300}); await pg.wait_for_timeout(300)
-        print("TABS", [(v["title"], v["grid"][:3]) for v in fg.sheets[gid].values() if v["title"] == "設定"], await pg.evaluate("localStorage.getItem('tdh.prefsSynced')"))
+        print("PREFS", fc.prefs, await pg.evaluate("localStorage.getItem('tdh.prefsSynced')"), "sheetsCalls", len([c for c in fg.calls if "sheets" in c[1]]))
         # 換手機：清掉這台的設定，重新登入同一個帳號
         await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('tdh')).forEach(k=>localStorage.removeItem(k))"); await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(4500)

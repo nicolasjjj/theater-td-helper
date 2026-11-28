@@ -2,7 +2,7 @@
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from qn import quick, ie
-from fake_google import FakeGoogle
+from fake_google import FakeGoogle, FakeCloud
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = ROOT / "tests" / "out"
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -13,7 +13,7 @@ CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seed
 U = "http://127.0.0.1:8802/"
 
 async def main():
-    fg = FakeGoogle()
+    fg = FakeGoogle(); fc = FakeCloud()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
@@ -24,17 +24,21 @@ async def main():
         async def gapi(route):
             r = route.request; u = r.url
             if "/api/google/config" in u: return await route.fulfill(json={"clientId": "cid", "ready": True})
-            if "/api/google/token" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "refresh_token": "rt", "email": "friend@gmail.com"})
-            if "/api/google/refresh" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600})
+            if "/api/google/token" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "refresh_token": "rt", "email": "friend@gmail.com", "session": "S1", "session_exp": 9e15, "uid": "u1"})
+            if "/api/google/refresh" in u: return await route.fulfill(json={"access_token": "at", "expires_in": 3600, "session": "S1", "session_exp": 9e15, "uid": "u1"})
             if "accounts.google.com" in u:
                 st = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["state"][0]
                 return await route.fulfill(status=302, headers={"Location": U + "?code=abc&state=" + st})
+            if "/api/data" in u:
+                st, js = fc.handle(r.method, u, json.loads(r.post_data) if r.post_data else None, r.headers.get("authorization"))
+                if st != 200: print("CLOUD", st, r.method, u, js)
+                return await route.fulfill(status=st, json=js)
             assert r.headers.get("authorization") == "Bearer at"
             body = json.loads(r.post_data) if r.post_data else None
             st, js = fg.handle(r.method, u, body)
             if st != 200: print("FAKE", st, r.method, u, js)
             await route.fulfill(status=st, json=js)
-        for pat in ["**/api/google/**", "https://accounts.google.com/**", "https://www.googleapis.com/**", "https://sheets.googleapis.com/**"]: await pg.route(pat, gapi)
+        for pat in ["**/api/data**", "**/api/google/**", "https://accounts.google.com/**", "https://www.googleapis.com/**", "https://sheets.googleapis.com/**"]: await pg.route(pat, gapi)
         async def shot(n): await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / f"{n}.png"))
         await pg.goto(U + "?ui=C"); await pg.wait_for_timeout(800); await shot("g01_choose")
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500); await shot("g02_ready")
@@ -78,11 +82,9 @@ async def main():
         await pg.click('.tdh-tabbar [data-t="lists"]'); await pg.wait_for_timeout(1200); await pg.click("#mgGear"); await pg.wait_for_timeout(1500); await shot("g16_settings_top_dark"); await pg.evaluate("document.querySelector('.tdh-ov').scrollTop=9999"); await shot("g15_settings_dark")
         await pg.emulate_media(color_scheme="light"); await pg.evaluate("document.querySelector('.tdh-ov').scrollTop=0"); await shot("g17_settings_light")
         print("errors:", errs[:10])
-        ss = [k for k, v in fg.files.items() if v["name"] == "劇場幫幫資料"][0]
-        for sid, sh in fg.sheets[ss].items():
-            print(sh["title"], [r[:6] for r in sh["grid"][:5]])
-        h = fg.sheets[ss][0]["grid"]; ci = h[0].index("內容"); ki = h[0].index("摳的人")
-        print("內容:", h[2][ci][:400]); print("摳的人:", h[2][ki])
+        R = fc.recs["u1"]; print("KINDS", {k: sum(1 for v in R.values() if v["kind"] == k) for k in ["cases","crew","venue","troupe"]})
+        cs = [v["v"] for v in R.values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]
+        print("內容:", cs["內容"][:400]); print("摳的人:", cs["摳的人"], "進場:", cs["進場日期"], "狀態:", cs["Crew 狀態"])
         await b.close()
 try:
     asyncio.run(main())

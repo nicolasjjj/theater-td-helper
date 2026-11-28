@@ -1,4 +1,4 @@
-// 劇場幫幫｜Google 登入與 Google 試算表、雲端硬碟
+// 劇場幫幫｜Google 登入、劇場幫幫雲端資料庫的憑證、Google 雲端硬碟（時段表）
 // 用「授權碼」流程：網頁導到 Google 登入 → 回到網頁 → 經過 /api/google 換成權杖。
 // 權限只有 drive.file：只能看到這個 app 自己建立的檔案，碰不到使用者其他的雲端資料。
 (() => {
@@ -34,7 +34,7 @@
       await new Promise(() => {});
     },
     logout() {
-      T.setCfg({ gRefresh: "", gEmail: "", gRoot: "", gSheetDir: "" });
+      T.setCfg({ gRefresh: "", gEmail: "", gRoot: "", gSheetDir: "", gSession: "", gSessionExp: 0, cloud: "" });
       access = null; try { localStorage.removeItem(AT); } catch (e) {}
     },
     async token() {
@@ -44,7 +44,26 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { if (r.status === 401) G.logout(); throw err(r.status === 401 ? "google_login" : "tool_error", r.status === 401 ? "Google 登入過期了，請重新登入" : "Google 暫時沒有回應"); }
       saveAccess(j.access_token, j.expires_in || 3600);
+      if (j.session) T.setCfg({ gSession: j.session, gSessionExp: j.session_exp || 0, cloud: j.uid || T.cfg.cloud || "" });
       return access.t;
+    },
+    // 劇場幫幫雲端資料庫的登入憑證（30 天）：快過期就用 Google 換一張新的
+    async session(force) {
+      if (!force && T.cfg.gSession && (T.cfg.gSessionExp || 0) > Date.now() + 864e5) return T.cfg.gSession;
+      access = null; await G.token();
+      if (!T.cfg.gSession) throw err("google_login", "請重新登入 Google");
+      return T.cfg.gSession;
+    },
+    // 呼叫劇場幫幫雲端資料庫
+    async cloud(path, body) {
+      for (let i = 0; i < 2; i++) {
+        const tok = await G.session(i > 0);
+        const res = await fetch("/api/data" + path, { method: body === undefined ? "GET" : "POST", headers: Object.assign({ Authorization: "Bearer " + tok }, body === undefined ? {} : { "Content-Type": "application/json" }), body: body === undefined ? undefined : JSON.stringify(body) });
+        if (res.status === 401 && i === 0) continue;
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw err(res.status === 401 ? "google_login" : "tool_error", res.status === 401 ? "Google 登入過期了，請重新登入" : (j.detail || j.error || ("雲端 " + res.status)));
+        return j;
+      }
     },
     // 呼叫 Google API（自動帶權杖、過期重試一次）
     async api(url, opt = {}) {
@@ -100,6 +119,8 @@
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { error: "Google 登入失敗：" + (j.detail || j.error || r.status) };
     saveAccess(j.access_token, j.expires_in || 3600);
+    if (j.uid && T.cfg.cloud && T.cfg.cloud !== j.uid) { T.setCfg({ cloudReady: false }); if (T.snap) T.snap.clear(); }   // 換了另一個帳號
+    if (j.session) T.setCfg({ gSession: j.session, gSessionExp: j.session_exp || 0, cloud: j.uid || "" });
     T.setCfg(Object.assign({ gEmail: j.email || T.cfg.gEmail || "", gName: j.name || T.cfg.gName || "", gPic: j.picture || T.cfg.gPic || "" }, j.refresh_token ? { gRefresh: j.refresh_token } : {}));
     // 登入畫面上「雲端硬碟」那一項沒打勾：Google 不給存取檔案的權限
     if (j.scope && !/drive\.file|auth\/drive\b/.test(j.scope)) { try { sessionStorage.setItem("tdh.noScope", "1"); } catch (e) {} }

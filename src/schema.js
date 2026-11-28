@@ -1,4 +1,4 @@
-// 劇場幫幫｜資料欄位（Notion 和 Google 試算表共用）
+// 劇場幫幫｜資料欄位（劇場幫幫雲端；舊的 Notion、Google 試算表搬家時也照這份對應）
 // 欄位型別：title 標題、text 文字、number 數字、select 單選、multi 多選、rel:xxx 關聯、date 日期（可有結束日）、url 網址、checkbox 勾選、content 內文
 (() => {
   const NEED_KINDS = [["全程", 6, "blue"], ["裝拆", 9, "yellow"], ["裝台", 6, "green"], ["拆台", 6, "orange"], ["裝車", 3, "gray"], ["卸車", 3, "purple"]];
