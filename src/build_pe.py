@@ -4,8 +4,8 @@ _a = h.index(': `<details class="card prep" ${prepOpen ? "open" : ""}><summary><
 _b = h.index('placeholder="例如 45000"></label></details>`;', _a) + len('placeholder="例如 45000"></label></details>`;')
 h = h[:_a] + r""": `<div class="card prep pe"><div class="pe-h"><b>我的時段費 / 前置時段</b><span>${c.tdFlat ? "整筆 $" + money(c.tdFlat) : c.tdRate ? "$" + money(c.tdRate) + " / 段" : "未填"}</span></div><div class="mg-kvs">
         ${peRow("tdRate", "我的時段費", c.tdRate ? "$" + money(c.tdRate) + " / 段" : "")}
-        ${peRow("prepSeg", "前置時段", c.prepSeg ? fmtSeg(c.prepSeg) + " 段" : "")}
         ${peRow("prepText", "前置內容", c.prep ? esc(c.prep).replace(/\n/g, "<br>") : "")}
+        ${peRow("prepSeg", "前置時段", c.prepSeg ? fmtSeg(c.prepSeg) + " 段" : "")}
         ${c.tdName ? peRow("tdName", "這一檔的" + window.ROLE() + window.__tdh.help("這一檔請人代班時，時段表和明細上「" + window.ROLE() + "」那一列會用他的名字。在案子看板的「代班」也能改。"), esc(c.tdName)) : ""}
         ${peRow("tdFlat", "整筆費用" + window.__tdh.help("已經跟製作談好整個案子的總價才填。填了以後，你自己的金額就用這個數字，不照段數 × 時段費計算。"), c.tdFlat ? "$" + money(c.tdFlat) : "")}
       </div></div>`;""" + h[_b:]

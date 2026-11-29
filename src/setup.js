@@ -141,7 +141,7 @@
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("TD、ME、PA、SM 是各組的技術負責人：會有找人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。之後隨時可以改。")}</label>
+        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM 是各組的技術負責人：會有找人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
         <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、Crew、助理">
         <label class="tdh-lab">你的組別（也可以手動填寫）${T.help("會用在訊息和表格標題，例如「舞台組人員 Call Time」。Crew 和助理選了組別，下面會自動帶出你們組的技術頭是 TD、ME、PA 還是 SM。")}</label>
@@ -164,7 +164,7 @@
         <div class="tdh-st"><h2>外觀</h2><div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>教學與測試資料${T.help("第一次使用時，劇場幫幫會放幾筆名字開頭是「【測試】」的劇團、Crew、場館和案子，讓你先試玩。確定會用了，就可以在這裡一次刪掉，不會動到你自己的資料。")}</h2>
           <button class="ghost" id="tdhTour">再看一次使用教學</button>
-          <button class="ghost" id="tdhDelSample" style="margin-top:10px">刪除所有【測試】資料</button></div>
+          <button class="ghost" id="tdhDelSample" style="display:block;margin-top:10px">刪除所有【測試】資料</button></div>
         <div class="tdh-st"><h2>資料放在${T.help(PRIVACY)}</h2><p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
           ${c.gData ? `<p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>` : ""}
           ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}

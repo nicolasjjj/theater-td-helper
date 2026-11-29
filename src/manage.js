@@ -101,7 +101,7 @@
   .mg-qn .qn-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mg-qn .qn-2 .qn-f{min-width:0}
   .mg-qn .mg-dlg-h{display:flex;align-items:center;justify-content:space-between}
   .mg-tip{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}
-  .kv.ie{cursor:pointer;position:relative;padding-right:28px!important;transition:background .2s;border-radius:8px}
+  .kv.ie{cursor:pointer;position:relative;padding-right:28px!important;transition:background .2s;border-radius:0}
   .kv.ie:active,.kv.ie.on{background:var(--sel)}
   .kv.ie .pen{position:absolute;right:8px;top:50%;width:14px;height:14px;transform:translateY(-50%);opacity:.45;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
   .kv.ie .ph{color:var(--muted);font-weight:400;font-style:normal;opacity:.7}
@@ -341,11 +341,13 @@
       if (sub) rows = rows.filter(r => sub === "__none" ? !r[key] : r[key] === sub);
     } else if (k === "cases") {   // 案子的顯示方式：清單／月份／還缺人／已完成
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
-      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${[["list", "清單"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]].filter(([v]) => !(v === "need" && T.solo && T.solo())).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${(() => { const LT = window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD"; return [["list", "全部"], ["lead", "當" + LT], ["crew", "當Crew"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]]; })().filter(([v]) => !(T.solo && T.solo() && ["need", "lead", "crew"].includes(v))).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
       $("mgSubTabs").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem("tdh.caseView", b.dataset.v); } catch (e) {} results(); const bd = $("mgList"); if (bd) { bd.classList.remove("mg-vin"); void bd.offsetWidth; bd.classList.add("mg-vin"); } });
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
+      // 當 TD／當 Crew：只列那一種案子，排法跟「全部」一樣
+      if ((cv === "lead" || cv === "crew") && !(T.solo && T.solo())) { const wantCrew = cv === "crew"; rows = rows.filter(r => (r["職位"] === "Crew") === wantCrew); cv = "list"; }
       const t = today();
       const st = (r) => r["進場日期"] ? (r["進場日期"].end || r["進場日期"].start) : "";
       const live = rows.filter(r => !st(r) || st(r) >= t).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
