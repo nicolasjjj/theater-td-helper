@@ -248,10 +248,21 @@
     }
     return out;
   }
+  const TFLD = { crew: "姓名", venue: "場館名稱", troupe: "劇團名稱" };
   async function importFrom(src, onStep = () => {}) {
     const recs = src === "notion" ? await readNotion(onStep) : await readSheet(T.cfg.gData);
     onStep(`搬進雲端（${recs.length} 筆）…`);
-    await ops(recs.map(x => ({ op: "set", kind: x.kind, id: x.id, v: x.v })));
+    // 雲端已經有同名的場館／劇團／Crew（例如內建的常用場館），而且沒有案子用到它 → 用搬過來的那筆取代，不會變成兩筆
+    const c = await load(true), del = [];
+    const used = new Set(); c.cases.rows.forEach(r => ["劇團", "進場地點", "問過的人", "摳的人"].forEach(f => splitIds(r.v[f]).forEach(x => used.add(x))));
+    recs.forEach(x => { if (x.kind !== "cases") x.v[TFLD[x.kind]] = String(x.v[TFLD[x.kind]] ?? "").trim(); });
+    const incoming = new Set(recs.map(x => x.id));
+    for (const x of recs) {
+      if (x.kind === "cases") continue;
+      const nm = x.v[TFLD[x.kind]];
+      c[x.kind].rows.forEach(r => { if (r.id !== x.id && !incoming.has(r.id) && !used.has(r.id) && String(r.v[TFLD[x.kind]] || "").trim() === nm && nm) del.push({ op: "del", id: r.id }); });
+    }
+    await ops(recs.map(x => ({ op: "set", kind: x.kind, id: x.id, v: x.v })).concat(del));
     drop();
     return recs.length;
   }

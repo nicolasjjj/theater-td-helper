@@ -164,6 +164,9 @@
   #mgBody.a-fade{animation:mgFade .3s cubic-bezier(.2,.8,.2,1) both}
   #mgBody.a-list .mg-it,#mgBody.a-list .mg-card,#mgBody.a-list .mg-h,#mgBody.a-list details{animation:mgItem .38s cubic-bezier(.2,.8,.2,1) both}
   #mgBody.a-list .mg-it:nth-of-type(2){animation-delay:.03s}#mgBody.a-list .mg-it:nth-of-type(3){animation-delay:.06s}#mgBody.a-list .mg-it:nth-of-type(4){animation-delay:.09s}#mgBody.a-list .mg-it:nth-of-type(5){animation-delay:.12s}#mgBody.a-list .mg-it:nth-of-type(n+6){animation-delay:.15s}
+  .mg-more{border-top:1px solid var(--line,#e6e1d8)}.mg-more>summary{list-style:none;cursor:pointer;padding:12px 2px;font-size:14px;color:var(--muted,#7a746a);display:flex;align-items:center;gap:8px}
+  .mg-more>summary::-webkit-details-marker{display:none}.mg-in details.mg-more>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s;margin:0 4px 0 2px}
+  .mg-in details.mg-more[open]>summary::before{transform:rotate(45deg)}.mg-more>summary small{margin-left:auto;font-size:12px;opacity:.7}
   .mg-add{transition:transform .15s,box-shadow .2s}.mg-add:active{transform:scale(.9)}
   .mg-top button:active,.tdh-back:active{transform:scale(.92)}
   .mg-tabs button{transition:background .22s,color .22s,border-color .22s}
@@ -619,7 +622,18 @@
   }
   // ---------- 新增：先填最少的，建好就進看板，其他點一下再補 ----------
   const showLoad = () => !String(window.TEAM() || "").trim() || /舞台/.test(window.TEAM());
+  // 新增案子：直接建一筆空白的（未命名）進看板，點欄位填；什麼都沒填就離開會自動刪掉
+  let openIE = null;
+  async function newCaseDirect() {
+    busy("建立新案子…");
+    try {
+      const nid = await store().create("cases", { "案名": "", "職位": "負責人", "Crew 狀態": ["尚未開始"] }, { notes: ["抬頭：", "統編："], table: [] });
+      dirty = true; await loadKind("cases", true);
+      openIE = "name"; caseBoard(nid);
+    } catch (x) { alert("建立失敗：" + ((x && x.message) || x)); list(); }
+  }
   async function quickNew(k) {
+    if (k === "cases") return newCaseDirect();
     await Promise.all(k === "cases" ? [loadKind("venue"), loadKind("troupe"), loadKind("cases")] : [loadKind(k)]);
     const md = document.createElement("div"); md.className = "mg-modal";
     const field = (lab, html, help) => `<div class="qn-f"><label>${lab}</label>${html}${help ? `<small>${help}</small>` : ""}</div>`;
@@ -704,35 +718,58 @@
     const d = r["進場日期"] || {}, ld = r["裝車時間"] || {}, stt = r["Crew 狀態"] || [];
     const known = new Set(crewNames());
     const ttl = tr ? `${tr["劇團名稱"]}《${r["案名"]}》` : r["案名"] || "（未命名）";
-    head(ttl, () => { if (backTo) { const b = backTo; backTo = null; T.showTab(b); } else list(); });
-    rememberRecent(id, ttl);
+    const blank = (x) => x && !String(x["案名"] || "").trim() && !(x["進場日期"] || {}).start && !(x["進場地點"] || []).length && !(x["劇團"] || []).length && !String(x["人力分配"] || "").trim();
+    head(ttl, async () => {
+      const cur = (data.cases || []).find(x => x.id === id);
+      if (blank(cur)) { try { await store().remove("cases", id); dirty = true; await loadKind("cases", true); } catch (e) {} }
+      if (backTo) { const b = backTo; backTo = null; T.showTab(b); } else list();
+    });
+    if (!blank(r)) rememberRecent(id, ttl);
     IE = {};
     const vOpts = (data.venue || []).map(x => [x.id, x["場館名稱"] || "（未命名）"]).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
     const tOpts = (data.troupe || []).map(x => [x.id, x["劇團名稱"] || "（未命名）"]).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
     const v = (box, sel) => box.querySelector(sel).value.trim();
     const needShow = stt.includes("全部完成") ? `<span class="mg-tag on c-default">人都找齊了</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="mg-tag on c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
+    // 日期改了：Call Time 表格照新日期重排，已經排好的人留著
+    const saveDates = async (x) => {
+      const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
+      await store().update("cases", id, x);
+      if (!dd.start || ct.err || (ct.mode !== "google" && T.cfg.mode !== "google")) return;
+      const lab = (a) => String(a || "").replace(/\s*\(.*$/, "").trim(), keep = {};
+      ct.rows.forEach(q => { if (q.b) keep[lab(q.a)] = q.b; });
+      const rows = T.callRows(dd.start, dd.end || dd.start, ll.start).map(q => ({ key: "", a: q[0], b: keep[lab(q[0])] || "" }));
+      const have = new Set(rows.map(q => lab(q.a)));
+      ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著
+      ct.rows = rows; await saveCT(id);
+    };
+    const loadMain = showLoad() || !!ld.start || !!r["裝車地點"];
+    const loadRow = ieRow("load", "裝車", ld.start ? esc(md(ld.start) + (r["裝車地點"] ? "・" + r["裝車地點"] : "")) : (r["裝車地點"] ? esc(r["裝車地點"]) : ""), { editor: () => `<div class="ie-2"><label>裝車日期${ieIn("ie_l", ld.start, "", "date")}</label><label>裝車地點${ieIn("ie_lp", r["裝車地點"], "沒有就空白")}</label></div>`, read: (b) => ({ "裝車時間": v(b, "#ie_l") ? { start: v(b, "#ie_l") } : null, "裝車地點": v(b, "#ie_lp") }), save: (x) => saveDates(x) });
+    const subRow = ieRow("sub", `代班${T.help("這一檔你自己不帶、請別人代你當技術頭時才填，填代班的人名字。時段表和明細會用他的名字。一般不用填。")}`, r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) });
+    const tourRow = ieRow("tour", `巡演${T.help("同一次巡演的每一站（每個案子）填一樣的名稱，例如「2026午後的信」，結案時可以把各站合併成一張時段表。不是巡演就空白。")}`, r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) });
+    const more = [[!r["負責人姓名"], subRow, "代班"], [!r["巡演"], tourRow, "巡演"], [!loadMain, loadRow, "裝車"]].filter(q => q[0]);
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
-        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; } })}
-        ${ieRow("load", "裝車", ld.start ? esc(md(ld.start) + (r["裝車地點"] ? "・" + r["裝車地點"] : "")) : (r["裝車地點"] ? esc(r["裝車地點"]) : ""), { editor: () => `<div class="ie-2"><label>裝車日期${ieIn("ie_l", ld.start, "", "date")}</label><label>裝車地點${ieIn("ie_lp", r["裝車地點"], "沒有就空白")}</label></div>`, read: (b) => ({ "裝車時間": v(b, "#ie_l") ? { start: v(b, "#ie_l") } : null, "裝車地點": v(b, "#ie_lp") }) })}
+        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, bind: (b) => { const a = b.querySelector("#ie_s"), z = b.querySelector("#ie_e"); a.onchange = () => { if (!z.value || z.value < a.value) z.value = a.value; }; }, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; }, save: (x) => saveDates(x) })}
+        ${loadMain ? loadRow : ""}
         ${ieRow("venue", "演出場館", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "演出場館", id))}
         ${ieRow("troupe", "劇團", tr ? esc(tr["劇團名稱"]) : "", relSpec("troupe", "劇團", "劇團名稱", tOpts, (r["劇團"] || [])[0], "劇團", id))}
         ${tr ? ieRow("tt", "抬頭", tr["抬頭"] ? esc(tr["抬頭"]) : "", { editor: () => ieIn("ie_v", tr["抬頭"], "存在劇團資料裡"), read: (b) => ({ "抬頭": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
+        ${r["負責人姓名"] ? subRow : ""}${r["巡演"] ? tourRow : ""}
         ${tr ? ieRow("tn", "統編", tr["統編"] ? esc(tr["統編"]) : "", { editor: () => ieIn("ie_v", tr["統編"], "8 碼數字"), read: (b) => ({ "統編": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
-        ${ieRow("sub", `代班${T.help("這一檔你自己不帶、請別人代你當技術頭時才填，填代班的人名字。時段表和明細會用他的名字。一般不用填。")}`, r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) })}
-        ${ieRow("tour", `巡演${T.help("同一次巡演的每一站（每個案子）填一樣的名稱，例如「2026午後的信」，結案時可以把各站合併成一張時段表。不是巡演就空白。")}`, r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) })}
+        ${more.length ? `<details class="mg-more"><summary>${more.map(q => q[2]).join("、")}<small>需要再打開</small></summary>${more.map(q => q[1]).join("")}</details>` : ""}
       </div>
       <div class="mg-h">人力分配</div><div class="mg-card mg-kvs">
         ${ieRow("plan", `筆記${T.help("建議用「1 帶幾」的方式寫，一眼就知道每天要幾個人。例如「全程1帶2，裝2天+拆台1帶6」：全程是你帶 2 個人；裝台前 2 天和最後一天拆台是你帶 6 個人（其中 4 個人只來裝台和拆台，2 個人全程都在）。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
         ${ieRow("need", "還缺", needShow, { editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => b.querySelectorAll(".mg-tag").forEach(t => t.onclick = () => t.classList.toggle("on")), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
       </div>
       <div class="mg-h mg-hrow" id="ctSec"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err || !ct.rows.length ? "" : `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>`}</div>
-      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `<table class="mg-ct ro"><tbody>${ct.rows.map(x => `<tr><td>${esc(x.a)}</td><td><div class="mg-names">${splitNames(x.b).map(n => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}" data-who="${esc(n)}">${esc(n)}</span>`).join("") || `<span class="mg-none">—</span>`}</div></td></tr>`).join("")}</tbody></table><div class="mg-note">點名字可以改他排哪幾天</div>` : `<div class="mg-empty" style="margin:0">還沒有 Call Time 表格</div>`}`;
+      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `<table class="mg-ct ro"><tbody>${ct.rows.map(x => `<tr><td>${esc(x.a)}</td><td><div class="mg-names">${splitNames(x.b).map(n => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}" data-who="${esc(n)}">${esc(n)}</span>`).join("") || `<span class="mg-none">—</span>`}</div></td></tr>`).join("")}</tbody></table><div class="mg-note">點名字可以改他排哪幾天</div>` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
     h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>` + delBtn("cases", id, r["案名"]);
     $("mgBody").innerHTML = h;
     if (keep) $("mgScroll").scrollTop = sy; else { $("mgScroll").scrollTop = 0; reveal("item"); }
     $("mgGoClose").onclick = () => T.showTab && T.showTab("close", { caseId: id });
     bindIE("cases", id); bindDel("cases", id, r["案名"]);
+    if (openIE) { const k0 = openIE; openIE = null; const row = $("mgBody").querySelector(`.kv.ie[data-ie="${k0}"]`); if (row) setTimeout(() => row.click(), 350); }
     const after = async (n, set) => {
       try {
         await saveCT(id);

@@ -160,8 +160,13 @@
           <button class="ghost" id="tdhDelSample" style="margin-top:10px">刪除所有【測試】資料</button></div>
         <div class="tdh-st"><h2>外觀</h2><div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>資料放在${T.help(PRIVACY)}</h2><p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
-          ${notionReady() || c.gData ? `<p style="margin-top:10px;font-size:14px;color:#6e685f">舊資料還沒搬過來？同一筆資料重複搬不會變成兩筆。</p>` : ""}
-          ${notionReady() ? `<button class="ghost" data-imp="notion" style="margin-top:6px">從 Notion 搬資料過來</button>` : ""}
+          <p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Notion 或 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>
+          <button class="ghost" data-imp="notion" style="margin-top:6px">從 Notion 搬資料過來</button>
+          <div id="tdhNTok" style="display:none;margin-top:10px">
+            <label class="tdh-lab" for="tdhTok">貼上 Notion API 權杖${T.help("權杖只用這一次：搬完就從這支手機刪掉，不會存起來。到 Notion「開發人員連接」打開你之前建的「劇場幫幫」連接，就能複製 API 權杖（ntn_ 開頭）。")}</label>
+            <input id="tdhTok" type="password" autocomplete="off" placeholder="ntn_ 開頭的一串字">
+            <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener" style="display:block;margin:8px 0 10px;font-size:14px">打開 Notion 開發人員連接 ↗</a>
+            <button id="tdhTokGo" style="display:block;width:100%">連線並開始搬</button></div>
           ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div></div>
         ${googleCard(true)}
@@ -251,11 +256,29 @@
       }
     })();
     // 設定裡：再搬一次舊資料
-    ov.querySelectorAll("[data-imp]").forEach(b => b.onclick = async () => {
-      const msg = $("tdhImpMsg"); ov.querySelectorAll("[data-imp]").forEach(x => x.disabled = true);
-      try { const n = await T.gstore.importFrom(b.dataset.imp === "notion" ? "notion" : "sheet", (m) => { msg.textContent = m; }); msg.innerHTML = `<div class="ok">✓ 搬好了，共 ${n} 筆</div>`; changed = true; }
-      catch (e) { msg.innerHTML = `<div class="no">搬資料失敗：${esc(e.message || e)}</div>`; ov.querySelectorAll("[data-imp]").forEach(x => x.disabled = false); }
+    const runImp = async (src, tmpTok) => {
+      const msg = $("tdhImpMsg"); ov.querySelectorAll("[data-imp],#tdhTokGo").forEach(x => x.disabled = true);
+      try { const n = await T.gstore.importFrom(src, (m) => { msg.textContent = m; }); msg.innerHTML = `<div class="ok">✓ 搬好了，共 ${n} 筆</div>`; changed = true; if ($("tdhNTok")) $("tdhNTok").style.display = "none"; }
+      catch (e) { msg.innerHTML = `<div class="no">搬資料失敗：${esc(e.message || e)}</div>`; }
+      finally { if (tmpTok) T.setCfg({ token: "", db: null }); ov.querySelectorAll("[data-imp],#tdhTokGo").forEach(x => x.disabled = false); }
+    };
+    ov.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => {
+      if (b.dataset.imp === "sheet") return runImp("sheet");
+      if (notionReady()) return runImp("notion");
+      $("tdhNTok").style.display = ""; setTimeout(() => $("tdhTok").focus(), 50);
     });
+    if ($("tdhTokGo")) $("tdhTokGo").onclick = async () => {
+      const tok = $("tdhTok").value.trim(), msg = $("tdhImpMsg");
+      if (!/^(ntn_|secret_)/.test(tok)) { msg.innerHTML = `<div class="no">權杖看起來不對，應該是 ntn_ 開頭的一串字。</div>`; return; }
+      msg.textContent = "連線到 Notion…"; $("tdhTokGo").disabled = true;
+      let found;
+      try { found = await T.findDatabases(tok); }
+      catch (e) { $("tdhTokGo").disabled = false; msg.innerHTML = `<div class="no">${e.status === 401 ? "權杖無效，請回 Notion 重新複製一次。" : "連線失敗：" + esc(e.message || e)}</div>`; return; }
+      const miss = Object.entries(T.DB_NAMES).filter(([k]) => !found[k]).map(([, n]) => n);
+      if (miss.length) { $("tdhTokGo").disabled = false; msg.innerHTML = `<div class="no">找不到「${miss.map(esc).join("、")}」：請確認 Notion 連接的「內容存取」有勾選放這些資料庫的頁面。</div>`; return; }
+      T.setCfg({ token: tok, db: found }); $("tdhTok").value = "";
+      await runImp("notion", true);
+    };
 
     // 你是誰
     ov.querySelectorAll(".tdh-chips").forEach(box => {
