@@ -404,7 +404,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.29-2117";</script>
+<script>window.TDH_VERSION="2026.11.29-2130";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -1933,13 +1933,7 @@
           <button class="ghost" id="tdhTour">再看一次使用教學</button>
           <button class="ghost" id="tdhDelSample" style="margin-top:10px">刪除所有【測試】資料</button></div>
         <div class="tdh-st"><h2>資料放在${T.help(PRIVACY)}</h2><p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
-          <p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Notion 或 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>
-          <button class="ghost" data-imp="notion" style="margin-top:6px">從 Notion 搬資料過來</button>
-          <div id="tdhNTok" style="display:none;margin-top:10px">
-            <label class="tdh-lab" for="tdhTok">貼上 Notion API 權杖${T.help("權杖只用這一次：搬完就從這支手機刪掉，不會存起來。到 Notion「開發人員連接」打開你之前建的「劇場幫幫」連接，就能複製 API 權杖（ntn_ 開頭）。")}</label>
-            <input id="tdhTok" type="password" autocomplete="off" placeholder="ntn_ 開頭的一串字">
-            <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener" style="display:block;margin:8px 0 10px;font-size:14px">打開 Notion 開發人員連接 ↗</a>
-            <button id="tdhTokGo" style="display:block;width:100%">連線並開始搬</button></div>
+          ${c.gData ? `<p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>` : ""}
           ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div></div>
         <div class="tdh-st"><h2>Google 日曆${T.help("在你的 Google 日曆建一個「劇場幫幫」日曆，每個案子一個整天的活動（有裝車就從裝車那天開始，到進場最後一天）。App 裡改日期，日曆馬上跟著改；在日曆上拖動活動，下次打開 App 時案子也會改過來。劇場幫幫只動得到這個日曆，看不到你其他的日曆。")}</h2>
@@ -1959,7 +1953,7 @@
       ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1><div class="sub">給劇場人的排班、找人、時段表小幫手</div>`}
       ${ios && !standalone && !force ? `<div class="tdh-tip"><b>📱 iPhone 請先加到主畫面再設定</b><br>Safari 和主畫面的捷徑各自存設定，在這裡設定好，從主畫面打開還要再設定一次。<br>做法：按下方的「分享」→「加入主畫面」→ 從主畫面打開「劇場幫幫」再設定。<br><button type="button" class="ghost" id="tdhTipOk" style="margin-top:8px;padding:6px 12px;font-size:13px;border:0;border-radius:999px;background:#f3e3bd">我只要在 Safari 用，繼續</button></div>` : ""}
       ${body}
-      <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、Notion 裡面的內建瀏覽器不會記住登入。</div>
+      <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、IG 裡面的內建瀏覽器不會記住登入。</div>
     </div>`;
     document.body.appendChild(ov);
     const $ = (id) => ov.querySelector("#" + id);

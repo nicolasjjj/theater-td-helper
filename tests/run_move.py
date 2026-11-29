@@ -58,17 +58,8 @@ async def main():
         print("FIND", (await pg.inner_text("body"))[:200].replace("\n", " / "))
         await pg.click('.card:has-text("夏夜的排練場") .tblBtn'); await pg.wait_for_timeout(2500); await shot("m5_table")
         print("TBL", (await pg.inner_text("body"))[:300].replace("\n", " / "))
-        # 已經切到 Google、沒有 Notion 設定的人：設定裡貼權杖，單次搬家
-        await pg.evaluate("window.__tdh.setCfg({token:'',db:null})"); fc.recs["u1"] = {}
-        await pg.evaluate("window.__tdh.snap.clear()"); await pg.reload(); await pg.wait_for_timeout(2500)
-        await pg.evaluate("window.__tdh.gstore.addBuiltinVenues(true)"); await pg.wait_for_timeout(800)
-        print("BEFORE", {k: sum(1 for v in fc.recs["u1"].values() if v["kind"] == k) for k in ["cases", "crew", "venue", "troupe"]})
         await pg.evaluate("window.__tdh.openSettings()"); await pg.wait_for_timeout(800)
-        await pg.click('[data-imp="notion"]'); await pg.wait_for_timeout(300); await shot("m6_token")
-        await pg.fill("#tdhTok", "ntn_x"); await pg.click("#tdhTokGo"); await pg.wait_for_timeout(8000); await shot("m7_done")
-        print("IMPMSG", await pg.inner_text("#tdhImpMsg"), "TOKEN LEFT", await pg.evaluate("window.__tdh.cfg.token"))
-        print("AFTER", {k: sum(1 for v in fc.recs["u1"].values() if v["kind"] == k) for k in ["cases", "crew", "venue", "troupe"]})
-        vn = [v["v"]["場館名稱"] for v in fc.recs["u1"].values() if v["kind"] == "venue"]; print("DUP VENUES", [x for x in set(vn) if vn.count(x) > 1])
+        print("NO NOTION IN SETTINGS", await pg.locator('[data-imp="notion"]').count() == 0)
         print("errors:", errs[:10])
         await b.close()
 try: asyncio.run(main())
