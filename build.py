@@ -278,6 +278,25 @@ for a, b in [
 # 日間／夜間模式可以手動切換：<html data-theme="light|dark">；沒設定就跟著系統
 h, n = re.subn(r'@media \(prefers-color-scheme: dark\)\{\s*:root\{([^}]*)\}\s*\}', lambda m: "@media (prefers-color-scheme: dark){:root:not([data-theme=light]){" + m.group(1) + "}} :root[data-theme=dark]{" + m.group(1) + "}", h)
 print("theme blocks", n)
+# 找人頁「確認可以」：加一格 Crew 備註（存在案子裡，看板上也看得到）
+for a, b in [
+    ("""    let opt = "all", picks = new Set(defaultRows(rows, i, "all"));
+    const draw = () => {
+      body.innerHTML = `<div class="cf-h">""", """    let opt = "all", picks = new Set(defaultRows(rows, i, "all"));
+    const MEMO = window.__tdh.cfg.mode === "google" && window.__tdh.gstore;
+    let memoTxt = ""; if (MEMO) { try { memoTxt = (await window.__tdh.gstore.getMemo(i.cid))[person.name] || ""; } catch (e) {} }
+    const draw = () => {
+      const mi = body.querySelector("#cfMemo"); if (mi) memoTxt = mi.value;
+      body.innerHTML = `<div class="cf-h">"""),
+    (""": `<div class="note">內文沒有找到 Call Time 表格，只會加到「摳的人」。</div>`}`;""", """: `<div class="note">內文沒有找到 Call Time 表格，只會加到「摳的人」。</div>`}
+        ${MEMO ? `<div class="clabel">備註${window.__tdh.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="cfMemo" class="cf-memo" rows="2" placeholder="例如：先留時間，扣打還沒確定，可能改裝拆">${esc(memoTxt)}</textarea>` : ""}`;"""),
+    ("""          const warn = await writeConfirm(i, person, rows, [...picks].sort((a, b) => a - b), text);""", """          const warn = await writeConfirm(i, person, rows, [...picks].sort((a, b) => a - b), text);
+          if (MEMO && body.querySelector("#cfMemo")) { try { await window.__tdh.gstore.setMemo(i.cid, person.name, body.querySelector("#cfMemo").value); } catch (e) { console.warn(e); } }"""),
+    ("""        try { await removeConfirm(i, person, rows, text);""", """        try { await removeConfirm(i, person, rows, text); if (MEMO) await window.__tdh.gstore.setMemo(i.cid, person.name, "").catch(() => {});"""),
+    ("""  .cf-opt{margin:10px 0}""", """  .cf-opt{margin:10px 0}
+  .cf-memo{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:transparent;color:var(--ink);resize:vertical;min-height:58px;margin-bottom:6px}"""),
+]:
+    assert h.count(a) == 1, (h.count(a), a[:60]); h = h.replace(a, b)
 (out / "index.html").write_text(h, encoding="utf-8")
 (out / "version.json").write_text(json.dumps({"version": VERSION}), encoding="utf-8")
 (out / "manifest.webmanifest").write_text(json.dumps({

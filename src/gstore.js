@@ -266,7 +266,18 @@
     drop();
     return recs.length;
   }
+  // ---------- 每個案子的 Crew 備註：{ 名字: 筆記 }（例如「先留時間，扣打還沒確定」） ----------
+  const memoOf = (rec) => { try { return JSON.parse((rec && rec.v["Crew 備註"]) || "{}") || {}; } catch (e) { return {}; } };
+  async function getMemo(caseId) { return memoOf(await recOf(caseId)); }
+  async function setMemo(caseId, name, text) {
+    const rec = await recOf(caseId); if (!rec || !name) return;
+    const m = memoOf(rec); text = String(text || "").trim();
+    if ((m[name] || "") === text) return;
+    if (text) m[name] = text; else delete m[name];
+    await writeFields(rec, { "Crew 備註": Object.keys(m).length ? JSON.stringify(m) : "" });
+  }
   T.gstore = {
+    getMemo, setMemo,
     prefsGet, prefsSet, addBuiltinVenues, importFrom, seedNew, isEmpty,
     ensure, load, queryView, fetchText, updateContent, updateProps, create, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },

@@ -84,7 +84,7 @@
   .tdh-st .tdh-chips button{margin:0;padding:5px 12px;font-size:13px;font-weight:500;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink)}
   .tdh-st .tdh-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
   .tdh-rec{display:inline-block;font-size:11px;background:var(--accent-ink);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
-  .tdh-end{display:flex;gap:10px}.tdh-end button{flex:1;margin:0!important;padding:11px 8px!important;font-size:14px!important}
+  .tdh-end{margin:22px 0 6px}.tdh-end button{display:block;width:100%;margin:0!important;padding:14px 8px!important;background:#b3261e!important;color:#fff!important;border:0!important;border-radius:14px!important;font-weight:700!important;font-size:16px!important}
   .tdh-toprow{display:flex;gap:8px;align-items:stretch;margin-bottom:14px}.tdh-toprow .modes{flex:1;margin-bottom:0!important;min-width:0}
   .tdh-tools{display:flex;gap:6px}
   .tdh-tools{gap:2px}
@@ -170,7 +170,7 @@
           ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div></div>
         ${googleCard(true)}
-        <div class="tdh-st tdh-end"><button class="ghost" id="tdhClose">關閉</button><button class="danger" id="tdhOut">${T.cfg.mode === "google" ? "登出" : "登出並清除設定"}</button></div>`;
+        <div class="tdh-end"><button class="danger" id="tdhOut">登出</button></div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.cloudReady)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
     } else if (mode === "notion") {
