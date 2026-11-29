@@ -397,13 +397,14 @@
   .pe .pe-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.pe .pe-h span{color:var(--muted);font-size:14px}
   .pe .mg-kvs .kv>span{flex:0 0 92px;display:flex;align-items:center;gap:4px}.pe .mg-kvs .kv>span .tdh-q{width:18px;height:18px;min-width:18px;font-size:11px;margin:0}
   #shotLayer{z-index:10050}
+  .tdh-crewcase .day .crew,.tdh-crewcase .day .crewx{display:none!important}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="劇場幫幫">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.29-1731";</script>
+<script>window.TDH_VERSION="2026.11.29-2117";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -470,7 +471,7 @@
       ["裝車時間", "date"], ["裝車地點", "text"], ["人力分配", "text"], ["Crew 狀態", "multi", STATUS.map(x => x[0])],
       ["問過的人", "rel:crew"], ["摳的人", "rel:crew"], ["負責人姓名", "text"], ["負責人時段費", "number"], ["負責人整筆費用", "number"],
       ["Crew時段費", "number"], ["前置", "text"], ["前置段數", "number"], ["打卡", "text"], ["時段表資料夾", "url"], ["巡演", "select", []],
-      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"]] },
+      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"]] },
     crew: { db: "劇場のCrew", tab: "人員", label: "人員", icon: "👷", fields: [
       ["姓名", "title"], ["電話", "text"], ["時段費", "number"], ["居住地區", "select", HOMES], ["車號", "text"], ["時段費紀錄", "text"], ["備註", "text"]] },
     venue: { db: "劇場の場館", tab: "場館", label: "場館", icon: "🏛️", fields: [
@@ -753,6 +754,7 @@
     throw Object.assign(new Error("unsupported " + tool), { code: "tool_error" });
   }
   const wrap = (value, at) => ({ payload: value, content: [{ type: "text", text: JSON.stringify(value) }], cache: { storedAt: at } });
+  const watches = new Set();
   const mcp = {
     async callTool(server, tool, input, opts = {}) {
       const k = ckey(tool, input), c = opts && opts.cache, write = tool === "notion-update-page";
@@ -775,17 +777,20 @@
       return wrap(value, Date.now());
     },
     watchTool(server, tool, input, handler, opts) {
-      let live = true;
-      mcp.callTool(server, tool, input, opts)
-        .then(result => { if (live) handler({ type: "data", result }); })
-        .catch(e => { if (live) handler({ type: "error", error: { code: e.code || "tool_error", message: e.message } }); });
-      return () => { live = false; };
+      const w = { server, tool, input, handler, opts, live: true };
+      const fire = (o) => mcp.callTool(server, tool, input, o)
+        .then(result => { if (w.live) handler({ type: "data", result }); })
+        .catch(e => { if (w.live) handler({ type: "error", error: { code: e.code || "tool_error", message: e.message } }); });
+      w.fire = fire; watches.add(w); fire(opts);
+      return () => { w.live = false; watches.delete(w); };
     },
+    // 作廢快取，正在看的畫面（watchTool）重新讀一次
     async invalidate(server, tool) {
       for (const k of [...cache.keys()]) if (!tool || k.startsWith(tool + "|")) cache.delete(k);
       T.snap.drop(k => !tool || k.startsWith("t:" + tool + "|") || k.startsWith("list:") || k.startsWith("schema:"));
       for (const d in schemas) delete schemas[d];
       if (T.gstore) T.gstore.invalidate();
+      await Promise.all([...watches].filter(w => !tool || w.tool === tool).map(w => w.fire(Object.assign({}, w.opts, { cache: { refresh: true } }))));
     },
   };
   window.claude = { use: async (kind) => (kind === "mcp" ? mcp : null) };
@@ -1772,7 +1777,8 @@
   applyTheme();
   T.applyTheme = applyTheme;
   T.toast = (m) => toast(m);
-  T.solo = () => T.cfg.use === "solo";
+  // 職稱是 Crew 或助理 → 畫面自動精簡成「打卡＋我的時段明細」
+  T.solo = () => /^(crew|助理)$/i.test(String(T.cfg.role || "").trim());
   T.logout = () => {
     const g = T.cfg.mode === "google";
     if (!confirm(g ? "確定要登出？\n你的資料和設定都存在劇場幫幫雲端，下次登入同一個 Google 帳號就會回來。" : "確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) return;
@@ -1902,13 +1908,13 @@
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("TD、ME、PA、SM 是各組的技術負責人，可以用完整版管整組人。Crew 和助理建議用「個人打卡」模式，只記自己的時段。")}</label>
+        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("TD、ME、PA、SM 是各組的技術負責人：會有找人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。之後隨時可以改。")}</label>
         <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、Crew、助理">
         <label class="tdh-lab">你的組別（也可以手動填寫）${T.help("會用在訊息和表格標題，例如「舞台組人員 Call Time」。Crew 和助理選了組別，下面會自動帶出你們組的技術頭是 TD、ME、PA 還是 SM。")}</label>
         <div class="tdh-chips" data-for="tdhTeam">${["舞台組", "燈光組", "音響組", "舞監組", "製作組"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="例如：舞台組">
-        <div id="tdhLeadBox" style="display:none"><label class="tdh-lab" for="tdhLead"><span id="tdhLeadL">你的技術頭</span>${T.help("帶你們組的技術負責人。會顯示在你的時段明細上，方便對帳。舞台組是 TD、燈光組是 ME、音響組是 PA、舞監組是 SM。")}</label>
+        <div id="tdhLeadBox" style="display:none"><label class="tdh-lab" for="tdhLead"><span id="tdhLeadL">你的技術頭</span>${T.help("帶你們組的技術負責人，會顯示在你的時段明細上，方便對帳。每個案子可以在案子裡另外填，這裡是沒填時用的預設。舞台組是 TD、燈光組是 ME、音響組是 PA、舞監組是 SM。")}</label>
         <input id="tdhLead" value="${esc(c.lead || "")}" placeholder="例如：王大明"></div>
         <button id="tdhSave" class="big">${force ? "儲存" : "開始使用"}</button></div>`;
 
@@ -1922,7 +1928,6 @@
     let body;
     if (force) {
       body = `${whoCard(c, true)}
-        <div class="tdh-st"><h2>使用模式${T.help("「完整版」給要管整組人的技術頭：TD、ME、PA、SM，有找人、打卡、結案和資料庫。「個人打卡」所有人都能用，包含 Crew 和助理：只留下打卡和你自己的時段明細，每天記上下班，結案時直接看到自己的段數和金額，可以截圖或複製文字傳出去。兩種模式隨時可以切換，資料不會不見。")}</h2><div class="tdh-seg">${[["", "完整版"], ["solo", "個人打卡"]].map(([v, t]) => `<button type="button" class="${(T.cfg.use || "") === v ? "on" : ""}" data-use-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>外觀</h2><div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>教學與測試資料${T.help("第一次使用時，劇場幫幫會放幾筆名字開頭是「【測試】」的劇團、Crew、場館和案子，讓你先試玩。確定會用了，就可以在這裡一次刪掉，不會動到你自己的資料。")}</h2>
           <button class="ghost" id="tdhTour">再看一次使用教學</button>
@@ -2083,7 +2088,6 @@
     if ($("tdhSave")) $("tdhSave").onclick = () => {
       const role = $("tdhRole").value.trim(), crewLike = /^(crew|助理)$/i.test(role);
       const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
-      if (crewLike && !force && !T.cfg.use) patch.use = "solo";   // Crew、助理第一次設定：預設用個人打卡
       T.setCfg(patch);
       if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {});
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
@@ -2502,7 +2506,7 @@
       if (sub) rows = rows.filter(r => sub === "__none" ? !r[key] : r[key] === sub);
     } else if (k === "cases") {   // 案子的顯示方式：清單／月份／還缺人／已完成
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
-      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${[["list", "清單"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]].map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${[["list", "清單"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]].filter(([v]) => !(v === "need" && T.solo && T.solo())).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
       $("mgSubTabs").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem("tdh.caseView", b.dataset.v); } catch (e) {} results(); const bd = $("mgList"); if (bd) { bd.classList.remove("mg-vin"); void bd.offsetWidth; bd.classList.add("mg-vin"); } });
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
@@ -2515,7 +2519,7 @@
       const item = (r) => {
         const d = r["進場日期"], v = (r["進場地點"] || []).map(id => nameOf("venue", id)).filter(Boolean).join("、");
         const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
-        const tags = (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
+        const tags = r["職位"] === "Crew" ? `<span class="tg">Crew</span>` : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
         return `<button class="mg-it" data-id="${r.id}"><b>${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
       };
       const wk = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return T.isoDay(d); })();
@@ -2529,11 +2533,11 @@
           const done = (r["Crew 狀態"] || []).includes("全部完成"), need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
           return `<button class="mg-mc" data-id="${r.id}"><span class="dot ${done ? "ok" : need.length ? "w" : ""}"></span><b>${esc(r["案名"] || "（未命名）")}</b>
             <small>${d ? md(d.start) + (d.end && d.end !== d.start ? " → " + md(d.end) : "") : "還沒填日期"}</small>${v ? `<small class="v">${esc(v)}</small>` : ""}
-            <span class="tgs">${done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
+            <span class="tgs">${r["職位"] === "Crew" ? `<span class="tg">Crew</span>` : done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
         };
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {
-        const need = recent.filter(r => !(r["Crew 狀態"] || []).includes("全部完成"));
+        const need = recent.filter(r => r["職位"] !== "Crew" && !(r["Crew 狀態"] || []).includes("全部完成"));
         h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r)}<button type="button" class="mg-gofind" data-find="${r.id}">去找人<i></i></button></div>`).join("") : empty("太好了，接下來的案子人都找齊了 🎉");
       } else if (cv === "done") {
         h += past.length ? years.map((y, yi) => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q || !yi ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("") : empty("還沒有結束的案子");
@@ -2932,6 +2936,7 @@
     const more = [[!r["負責人姓名"] && !isCrew, subRow, "代班"], [!r["巡演"], tourRow, "巡演"], [!loadMain, loadRow, "裝車"]].filter(q => q[0]);
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
+        ${isCrew ? ieRow("lead", `找我的技術頭${T.help("這一檔找你來幫忙的技術頭（TD、ME、PA、SM），會顯示在你的時段明細截圖上，方便對帳。")}`, r["找我的人"] ? esc(r["找我的人"]) : "", { editor: () => ieIn("ie_v", r["找我的人"], (T.cfg.lead ? "沒填就用設定裡的：" + T.cfg.lead : "例如：王大明")), read: (b) => ({ "找我的人": v(b, "#ie_v") }) }) : ""}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
         ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, bind: (b) => { const a = b.querySelector("#ie_s"), z = b.querySelector("#ie_e"); a.onchange = () => { if (!z.value || z.value < a.value) z.value = a.value; }; }, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; }, save: (x) => saveDates(x) })}
         ${loadMain ? loadRow : ""}
@@ -3156,7 +3161,10 @@
         const vals = { "我的出席": off.length || sub ? JSON.stringify({ off, sub }) : "" };
         if (off.length === keys.length && sub) vals["負責人姓名"] = sub;                       // 整檔代班
         else if (r["負責人姓名"] && r["負責人姓名"] === att.sub) vals["負責人姓名"] = null;     // 原本整檔代班，現在又回來了
-        try { await store().update("cases", id, vals); dirty = true; await loadKind("cases", true); shut(); if (T.toast) T.toast("已儲存"); keepScroll = true; caseBoard(id); }
+        try {
+          await store().update("cases", id, vals); dirty = true; await loadKind("cases", true); shut(); if (T.toast) T.toast("已儲存"); keepScroll = true; caseBoard(id);
+          if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, off, att.off).catch(() => {});   // 打卡：不在的那幾天標「沒上班」
+        }
         catch (e) { ok.disabled = false; ok.textContent = "儲存"; alert("沒存成功：" + ((e && e.message) || e)); }
       };
     };
@@ -3540,7 +3548,7 @@
 
   // ---------- 左側選單（D1、D2） ----------
   let drawer = null;
-  const SOLO = !!(T.cfg && T.cfg.use === "solo") && UI !== "C";
+  const SOLO = !!(T.solo && T.solo()) && UI !== "C";
   const DONATE_URL = "";   // 贊助連結：之後填上就會生效
   function buildDrawer() {
     drawer = document.createElement("div"); drawer.className = "tdh-drawer";
@@ -3647,14 +3655,18 @@
   // ---------- 往下拉重新整理、回到 app 時自動更新 ----------
   T.refreshNow = () => refreshNow();
   async function refreshNow() {
-    if (document.querySelector(".mg.embed")) {
-      try { const m = await window.claude.use("mcp"); await m.invalidate("Notion"); } catch (e) {}
+    try { const m = await window.claude.use("mcp"); await m.invalidate("Notion"); } catch (e) { if (T.gstore) T.gstore.invalidate(); }
+    // 找人、打卡在背景也要更新，切過去才不會是舊的
+    const bgRefresh = () => { const b = document.getElementById("refresh"); if (b) b.click(); if (window.__punch && window.__punch.refresh) window.__punch.refresh(); };
+    const mg = document.querySelector(".mg.embed");
+    if (mg && mg.offsetParent !== null) {
       if (T.manageRefresh) { await T.manageRefresh(); T.toast && T.toast("已更新"); }
-      return;
+      bgRefresh(); return;
     }
-    if (home) { if (T.gstore) T.gstore.invalidate(); openHome(); return; }
-    const m = document.querySelector(".mode.on"); const v = m ? m.dataset.m : "find";
-    const b = document.getElementById(v === "find" ? "refresh" : "pRefresh"); if (b) b.click();
+    if (home) { openHome(); bgRefresh(); return; }
+    // 找人、打卡兩邊都重新讀（打卡在背景也要更新，切過去才不會是舊的）
+    const b = document.getElementById("refresh"); if (b) b.click();
+    if (window.__punch && window.__punch.refresh) window.__punch.refresh();
   }
   T.refreshNow = refreshNow;
   function setupPull() {
@@ -3744,19 +3756,19 @@
     const t1 = await st.create("troupe", { "劇團名稱": TAG + "光點劇團", "抬頭": "光點劇團有限公司（測試）", "統編": "12345678", "寄送地址": "台北市中正區（測試地址）", "聯絡人": "王製作", "電話": "0900-000-001" });
     const t2 = await st.create("troupe", { "劇團名稱": TAG + "小島劇場", "聯絡人": "李舞監", "電話": "0900-000-002" });
     const names = ["王小明", "陳阿美", "林大偉"], homes = ["台北", "新北", "桃園"];
-    for (let i = 0; i < names.length; i++) await st.create("crew", { "姓名": TAG + names[i], "居住地區": homes[i], "電話": "0900-000-10" + i, "備註": "測試用，可以刪掉" });
+    if (!solo()) for (let i = 0; i < names.length; i++) await st.create("crew", { "姓名": TAG + names[i], "居住地區": homes[i], "電話": "0900-000-10" + i, "備註": "測試用，可以刪掉" });
     const vid = (vn[0] || {}).id ? [vn[0].id] : [];
     const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return T.isoDay(d); };
     const mon = (() => { const d = new Date(); return -((d.getDay() + 6) % 7); })();   // 這週一距離今天幾天
     const N = names.map(n => TAG + n), all3 = N.join("、"), two = N.slice(0, 2).join("、");
     const mk = async (title, s0, e0, l0, troupe, stat, fill) => {
-      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, fill ? (i === 0 || i === arr.length - 1 || i <= 2 ? all3 : two) : ""]);
-      await st.create("cases", { "案名": TAG + title, "職位": "負責人", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
+      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, fill && !solo() ? (i === 0 || i === arr.length - 1 || i <= 2 ? all3 : two) : ""]);
+      await st.create("cases", { "案名": TAG + title, "職位": solo() ? "Crew" : "負責人", "找我的人": solo() ? TAG + "李技術" : "", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
         "人力分配": "全程1帶2，裝2天+拆台1帶6", "Crew 狀態": stat }, { notes: ["抬頭：", "統編："], table: rows });
     };
     await mk("上個月的戲（已結束）", day(-35), day(-29), day(-36), t1, ["全部完成"], true);
     await mk("這週的戲（進場中）", day(mon), day(mon + 5), day(mon - 1), t1, ["全部完成"], true);
-    await mk("下個月的戲（還在找人）", day(30), day(36), day(29), t2, ["全程缺1", "裝拆缺2"], false);
+    if (!solo()) await mk("下個月的戲（還在找人）", day(30), day(36), day(29), t2, ["全程缺1", "裝拆缺2"], false);
     return true;
   }
   async function removeSamples(onStep) {
@@ -3775,16 +3787,16 @@
   const vis = (sel) => { if (!sel) return null; const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }); return els[0] || null; };
   const TOURS = {
     main: () => solo() ? [
-      [null, "歡迎使用劇場幫幫", "你選了「個人打卡」模式：每天記自己的上下班，結案時直接拿到自己的時段明細。我們帶你看一下畫面。"],
+      [null, "歡迎使用劇場幫幫", "你的職稱是 Crew／助理，畫面只留下你需要的：每天記自己的上下班，結案時直接拿到自己的時段明細。我們先放了兩筆名字有「【測試】」的案子讓你試玩，之後到「設定」可以一鍵刪掉。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「我的案子」：每一檔的資料。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
-      [null, "先把資料建進來", "有了自己的案子，打卡和明細才有東西可以用。", "todo"],
+      [null, "先把資料建進來", "接到案子就建一筆：案名、日期、找你的技術頭。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
-      ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
+      ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
       [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
     ],
@@ -4827,7 +4839,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     return rows;
   }
   const mapCase = (r) => ({
-    id: idOf(r.url), url: r.url, title: unesc(r["案名"] || ""), role: String(r["職位"] || ""),
+    id: idOf(r.url), url: r.url, title: unesc(r["案名"] || ""), role: String(r["職位"] || ""), lead: unesc(r["找我的人"] || ""),
     start: pd(r["date:進場日期:start"]), end: pd(r["date:進場日期:end"]) || pd(r["date:進場日期:start"]),
     load: pd(r["date:裝車時間:start"]),
     tdName: unesc(r["TD姓名"] || "").trim(), tour: String(r["巡演"] || "").trim(), tsFolder: String(r["時段表資料夾"] || "").trim(), tdRate: num(r["TD時段費"]), tdFlat: num(r["TD整筆費用"]), crewRate: num(r["Crew時段費"]),
@@ -5037,6 +5049,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       sm.onclick = () => { try { const sh = buildSheet(c, rec, tmap), me = sh.people.find(p => p.role === "TD"); if (me) showShot(crewShotCard(c, sh, me)); else toast("還沒有打卡紀錄"); } catch (e) { toast("明細還算不出來"); } }; }
     const tabs = c && c.role === "Crew" ? (phase === "close" ? [["mine", "我的時段明細"]] : [["punch", "每日打卡"]]) : PHASE_TABS[phase];
     if (!tabs.some(([k]) => k === ptab)) ptab = tabs[0][0];
+    document.documentElement.classList.toggle("tdh-crewcase", !!(c && c.role === "Crew"));
     let h = tabs.length < 2 ? "" : `<div class="ptabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${ptab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
 
     if (ptab === "punch") {
@@ -5101,7 +5114,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (ptab === "mine") {
         let mh = "";
         try { const sh = giveSheet(c, rec, tmap), me = sh.people.find(p => p.role === "TD"); mh = me && me.total ? crewShotCard(c, sh, me) : ""; } catch (e) {}
-        const LD = window.__tdh.cfg.lead, LT = window.__tdh.leadTitle ? window.__tdh.leadTitle() : "";
+        const LD = c.lead || window.__tdh.cfg.lead, LT = c.lead ? "" : window.__tdh.leadTitle ? window.__tdh.leadTitle() : "";
         if (LD) h += `<div class="mine-lead">技術頭${LT ? `（${LT}）` : ""}：<b>${esc(LD)}</b></div>`;
         h += `<div class="mine-card">${mh || `<div class="card note">還沒有打卡紀錄，先到「打卡」記上下班時間。</div>`}</div>
           ${mh ? `<div class="pvact"><button class="primary" id="mineShot">全螢幕看（方便截圖）</button><button class="ghost" id="mineCopy" style="margin-top:8px">複製文字明細</button></div>` : ""}`;
@@ -5176,7 +5189,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     }
     if (ptab === "crew" || ptab === "mine") {
       if ($("mineShot")) $("mineShot").onclick = () => { const sh = giveSheet(c, rec, tmap); showShot(crewShotCard(c, sh, sh.people.find(p => p.role === "TD"))); };
-      if ($("mineCopy")) $("mineCopy").onclick = () => { const m = crewMessages(c, rec, tmap, true)[0]; const LD = window.__tdh.cfg.lead, LT = window.__tdh.leadTitle ? window.__tdh.leadTitle() : ""; if (m) copyText(m.text + (LD ? `
+      if ($("mineCopy")) $("mineCopy").onclick = () => { const m = crewMessages(c, rec, tmap, true)[0]; const LD = c.lead || window.__tdh.cfg.lead, LT = c.lead ? "" : window.__tdh.leadTitle ? window.__tdh.leadTitle() : ""; if (m) copyText(m.text + (LD ? `
 技術頭${LT ? `（${LT}）` : ""}：${LD}` : ""), "已複製我的時段明細"); };
       if (document.querySelector(".pe")) bindPE(c, rec);
       if ($("tdRate")) $("tdRate").onchange = () => { c.tdRate = num($("tdRate").value); updateProps(c.id, { "TD時段費": c.tdRate }); render(); };
@@ -6201,6 +6214,18 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (!loaded && mcp) loadAll(); render();
     },
     refresh() { Object.keys(tables).forEach(k => delete tables[k]); loadAll(); },
+    async markOff(cid, off, prev) {
+      for (let i = 0; i < 60 && !mcp; i++) await new Promise(r => setTimeout(r, 100));
+      loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150));
+      const c = cases.find(x => x.id === cid); if (!c) return;
+      delete recs[c.id]; const rec = recOf(c); let n = 0;
+      rec.days.forEach(d => {
+        const k = d.stage === "裝車" ? "裝車" : `${d.date.getMonth() + 1}/${d.date.getDate()}`;
+        if (off.includes(k) && !d.off) { d.off = true; n++; }
+        else if (!off.includes(k) && prev.includes(k) && d.off) { d.off = false; n++; }
+      });
+      if (n) { saveRec(c); try { render(); } catch (e) {} }
+    },
     async shot(cid, kind) {
       for (let i = 0; i < 60 && !mcp; i++) await new Promise(r => setTimeout(r, 100));
       if (!loaded) { loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150)); }

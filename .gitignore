@@ -2,3 +2,5 @@ tests/out/
 __pycache__/
 node_modules/
 .wrangler/
+review_site/
+tests/review/
