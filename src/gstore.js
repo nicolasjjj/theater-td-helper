@@ -168,7 +168,7 @@
     }
     if (Object.keys(patch).length) await ops([{ op: "put", kind: rec.kind, id: rec.id, v: patch }]);
     T.snap.drop(k => k === SNAPK);
-    if (rec.kind === "cases" && T.cal && ["案名", "進場日期", "裝車時間", "進場地點", "劇團", "人力分配"].some(f => f in patch)) T.cal.changed(rec.id);
+    if (rec.kind === "cases" && T.cal && ["案名", "進場日期", "裝車時間", "進場地點", "劇團", "人力分配", "我的出席", "職位"].some(f => f in patch)) T.cal.changed(rec.id);
   }
   async function updateProps(pageId, props) {
     const rec = await recOf(pageId);

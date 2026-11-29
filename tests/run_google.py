@@ -34,7 +34,10 @@ async def main():
                 if path == "/calendars" and r.method == "POST": CAL["cal"] = {}; return await route.fulfill(json={"id": "cal1", "summary": body["summary"]})
                 if path.startswith("/calendars/cal1/events"):
                     evs = CAL.setdefault("cal", {}); rest = path[len("/calendars/cal1/events"):].strip("/")
-                    if not rest and r.method == "GET": return await route.fulfill(json={"items": list(evs.values())})
+                    if not rest and r.method == "GET":
+                        qs = urllib.parse.parse_qs(urllib.parse.urlparse(u).query); pe = (qs.get("privateExtendedProperty") or ["tdh=1"])[0]; kk, vv = pe.split("=", 1)
+                        return await route.fulfill(json={"items": [e for e in evs.values() if e["extendedProperties"]["private"].get(kk) == vv]})
+                    if rest and r.method == "GET": return await route.fulfill(json=evs[rest]) if rest in evs else await route.fulfill(status=404, json={"error": {"message": "Not Found"}})
                     if not rest and r.method == "POST": evs[body["id"]] = body; return await route.fulfill(json=body)
                     if r.method == "PUT":
                         if rest not in evs: return await route.fulfill(status=404, json={"error": {"message": "Not Found"}})
@@ -65,7 +68,7 @@ async def main():
             await quick(pg, tab, dict(vals))
             if await pg.locator('#mgHBack:visible').count(): await pg.click('#mgHBack'); await pg.wait_for_timeout(500)
         await add("venue", {"場館名稱": "水源劇場", "地區": "雙北地區", "地址": "台北市中正區思源街"})
-        await add("crew", {"姓名": "陳小米", "電話": "0912345678", "居住地區": "台北"})
+        await add("crew", {"姓名": "陳小米", "居住地區": "台北"})
         await add("crew", {"姓名": "林阿哲"})
         await add("troupe", {"劇團名稱": "光點劇場", "抬頭": "光點劇場有限公司", "統編": "12345678"}); await shot("g05_troupe")
         await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(600)
@@ -111,11 +114,20 @@ async def main():
         await pg.evaluate("window.__tdh.setCfg({gScope:'openid https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.app.created'})")
         await pg.evaluate("window.__tdh.openSettings()"); await pg.wait_for_timeout(800); await pg.click("#tdhCalOn"); await pg.wait_for_timeout(3000)
         await pg.evaluate("document.querySelector('#tdhCalMsg').scrollIntoView()"); await shot("g18_cal"); print("CALMSG", await pg.inner_text("#tdhCalMsg"))
-        ev = list(CAL["cal"].values())[0]; print("EVENT", ev["summary"], ev["start"], ev["end"], ev["location"], ev["extendedProperties"])
-        ev["start"] = {"date": "2026-12-15"}; ev["end"] = {"date": "2026-12-19"}   # 拖到後面 6 天、多一天
+        for e in CAL["cal"].values(): print("EVENT", e["id"][-2:], e["summary"], e["start"], e["end"], e["extendedProperties"]["private"].get("k"))
+        ev = [e for e in CAL["cal"].values() if e["extendedProperties"]["private"]["k"] == "main"][0]
+        ev["start"] = {"date": "2026-12-15"}; ev["end"] = {"date": "2026-12-19"}   # 進場拖到後面、多一天
         await pg.evaluate("localStorage.removeItem('tdh.calPull:u1')"); n = await pg.evaluate("window.__tdh.cal.pull()"); await pg.wait_for_timeout(1500)
         cs = [v["v"] for v in fc.recs["u1"].values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]
         print("PULLED", n, cs["進場日期"], cs["裝車時間"], json.loads(cs["內容"])["table"])
+        # 我自己：拿掉一天、找代班 → 日曆分成兩段
+        await pg.keyboard.press("Escape"); await pg.reload(); await pg.wait_for_timeout(3500)
+        await pg.evaluate("window.__tdh.store().list('cases').then(r=>window.__tdh.showTab('cases',{caseId:r.find(x=>x['案名']==='午後的信').id}))"); await pg.wait_for_timeout(2500)
+        await pg.locator(".mg-ct [data-me]").nth(2).click(); await pg.wait_for_timeout(600)
+        await pg.click('.cf-opt [data-v="some"]'); await pg.locator(".cf-row").nth(2).click(); await pg.fill("#meSub", "王代班"); await shot("g19_me"); await pg.click("#meOk"); await pg.wait_for_timeout(4000)
+        await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("g20_me_table")
+        cs = [v["v"] for v in fc.recs["u1"].values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]; print("ATT", cs["我的出席"], "SUB", cs["負責人姓名"])
+        for e in sorted(CAL["cal"].values(), key=lambda e: e["start"]["date"]): print("EVENT2", e["id"][-2:], e["summary"], e["start"], e["end"], e["extendedProperties"]["private"].get("k"))
         print("errors:", errs[:10])
         R = fc.recs["u1"]; print("KINDS", {k: sum(1 for v in R.values() if v["kind"] == k) for k in ["cases","crew","venue","troupe"]})
         cs = [v["v"] for v in R.values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]

@@ -71,3 +71,10 @@ h = h.replace(_a, _a + r"""
       if (kind === "tax") showShot(taxShotHtml(c)); else showShot(crewShotHtml(c, recOf(c), tableMap(c)), true);
     },""", 1)
 h = h.replace("</style>", "  #shotLayer{z-index:10050}\n</style>", 1)
+
+# 找人頁：拿掉「裝車」頁籤
+_a = '    <button class="tab" data-f="裝車">裝車</button>\n'
+assert h.count(_a) == 1; h = h.replace(_a, "", 1)
+# 抬頭統編截圖：不換行，字太長就自動縮小
+_a = "  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;word-break:break-all}"
+assert h.count(_a) == 1; h = h.replace(_a, "  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;white-space:nowrap}", 1)

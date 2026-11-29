@@ -23,23 +23,34 @@
     return c.id;
   }
 
-  // 案子 → 活動內容
-  function eventOf(r, names) {
+  // 案子 → 活動：裝車一個；進場照「我在的日子」連續的分成一段一段（表格裡拿掉自己的那幾天不會放進日曆）
+  function eventsOf(r, names) {
     const d = r["進場日期"] || {}, l = (r["裝車時間"] || {}).start || "";
-    if (!d.start) return null;
-    const s = d.start, e = d.end || d.start, first = l && l < s ? l : s;
-    const ttl = (names.troupe ? names.troupe + "《" + (r["案名"] || "") + "》" : r["案名"] || "（未命名）");
-    const lines = [`進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`];
-    if (l) lines.unshift(`裝車 ${md(l)}`);
-    if (names.venue) lines.push(`場館：${names.venue}`);
-    if (r["人力分配"]) lines.push(`人力：${r["人力分配"]}`);
-    lines.push("", "（劇場幫幫自動同步；在日曆上拖動日期，App 裡也會跟著改）");
-    return {
-      id: String(r.id).replace(/-/g, ""),
-      summary: ttl, location: names.venue || "", description: lines.join("\n"),
-      start: { date: first }, end: { date: plus(e, 1) }, status: "confirmed", transparency: "transparent",
-      extendedProperties: { private: { tdh: "1", s, e, l } },
-    };
+    if (!d.start) return [];
+    const s = d.start, e = d.end || d.start, cid = String(r.id).replace(/-/g, ""), att = T.attOf(r), crew = r["職位"] === "Crew";
+    const ttl = (crew ? "［Crew］" : "") + (names.troupe ? names.troupe + "《" + (r["案名"] || "") + "》" : r["案名"] || "（未命名）");
+    const base = (lines) => lines.concat(names.venue ? [`場館：${names.venue}`] : [], r["人力分配"] ? [`人力：${r["人力分配"]}`] : [], ["", "（劇場幫幫自動同步；在日曆上拖動日期，App 裡也會跟著改）"]).join("\n");
+    const out = [];
+    if (l && !att.off.includes("裝車")) out.push({
+      id: cid + "l0", summary: "裝車｜" + ttl, location: r["裝車地點"] || names.venue || "", description: base([`裝車 ${md(l)}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
+      start: { date: l }, end: { date: plus(l, 1) }, status: "confirmed", transparency: "transparent",
+      extendedProperties: { private: { tdh: "1", cid, k: "load", l } },
+    });
+    // 進場：我在的日子連成一段一段
+    const blocks = []; let cur = null;
+    for (let x = s, g = 0; x <= e && g < 120; x = plus(x, 1), g++) {
+      const k = T.ctKey(`${md(x)} (`);
+      if (att.off.includes(k)) { cur = null; continue; }
+      if (cur) cur.e = x; else blocks.push(cur = { s: x, e: x });
+    }
+    const whole = blocks.length === 1 && blocks[0].s === s && blocks[0].e === e;
+    blocks.forEach((bk, i) => out.push({
+      id: cid + "m" + i, summary: ttl, location: names.venue || "",
+      description: base([`進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`].concat(whole ? [] : [`我在：${md(bk.s)}${bk.e !== bk.s ? "–" + md(bk.e) : ""}${att.sub ? `（其他天 ${att.sub} 代班）` : ""}`])),
+      start: { date: bk.s }, end: { date: plus(bk.e, 1) }, status: "confirmed", transparency: "transparent",
+      extendedProperties: { private: { tdh: "1", cid, k: whole ? "main" : "part", s, e } },
+    }));
+    return out;
   }
   async function namesOf(r) {
     const st = T.store(), out = {};
@@ -50,12 +61,17 @@
     } catch (e) {}
     return out;
   }
-  async function pushOne(r, calId) {
-    const ev = eventOf(r, await namesOf(r)), id = String(r.id).replace(/-/g, "");
-    const url = `${API}/calendars/${encodeURIComponent(calId)}/events`;
-    if (!ev) { try { await T.google.api(`${url}/${id}`, { method: "DELETE" }); } catch (e) {} return; }
-    try { await T.google.api(`${url}/${id}`, { method: "PUT", body: ev }); }
-    catch (e) { if (e.code === "not_found") await T.google.api(url, { method: "POST", body: ev }); else throw e; }
+  async function pushOne(r, calId, gone) {
+    const cid = String(r.id || r).replace(/-/g, ""), url = `${API}/calendars/${encodeURIComponent(calId)}/events`;
+    const evs = gone ? [] : eventsOf(r, await namesOf(r)), want = new Set(evs.map(x => x.id));
+    for (const ev of evs) {
+      try { await T.google.api(`${url}/${ev.id}`, { method: "PUT", body: ev }); }
+      catch (e) { if (e.code === "not_found") await T.google.api(url, { method: "POST", body: ev }); else throw e; }
+    }
+    // 這個案子在日曆上多出來的活動（例如代班的日子、刪掉的裝車、舊版的單一活動）→ 刪掉
+    let old = []; try { old = (await T.google.api(`${url}?` + new URLSearchParams({ privateExtendedProperty: "cid=" + cid, maxResults: "50" }))).items || []; } catch (e) {}
+    try { const legacy = await T.google.api(`${url}/${cid}`); if (legacy && legacy.id && legacy.status !== "cancelled") old.push(legacy); } catch (e) {}
+    for (const ev of old) if (!want.has(ev.id)) { try { await T.google.api(`${url}/${ev.id}`, { method: "DELETE" }); } catch (e) {} }
   }
 
   // ---------- App → 日曆 ----------
@@ -71,8 +87,7 @@
       const all = await T.store().list("cases");
       for (const id of ids) {
         const r = all.find(x => x.id === id);
-        if (r) await pushOne(r, T.cfg.calId);
-        else { try { await T.google.api(`${API}/calendars/${encodeURIComponent(T.cfg.calId)}/events/${id}`, { method: "DELETE" }); } catch (e) {} }
+        await pushOne(r || id, T.cfg.calId, !r);
       }
     } catch (e) { console.warn("日曆同步失敗", e); }
   }
@@ -96,16 +111,28 @@
     if (since) q.set("updatedMin", since);
     let res; try { res = await T.google.api(`${API}/calendars/${encodeURIComponent(T.cfg.calId)}/events?` + q); }
     catch (e) { if (e.code === "not_found") T.setCfg({ calOn: false }); return 0; }
-    let n = 0;
+    let n = 0; const redo = new Set();
     for (const ev of res.items || []) {
       const p = (ev.extendedProperties || {}).private || {}, a = (ev.start || {}).date, z = (ev.end || {}).date;
-      if (!a || !z || !p.s) continue;
-      const first = p.l && p.l < p.s ? p.l : p.s, lastE = plus(z, -1);
-      if (a === first && lastE === p.e) continue;   // 沒動過
-      const shift = diff(a, first);
-      let s = plus(p.s, shift), l = p.l ? plus(p.l, shift) : "", e = lastE;
-      if (e < s) e = s;
-      try { await applyDates(ev.id, s, e, l, p.s); n++; } catch (x) { console.warn("日曆改回失敗", x); }
+      if (!a || !z || !p.cid) continue;
+      const lastE = plus(z, -1);
+      try {
+        if (p.k === "load") {
+          if (a === p.l) continue;
+          await applyLoad(p.cid, a); n++;
+        } else if (p.k === "main") {
+          if (a === p.s && lastE === p.e) continue;
+          const all = await T.store().list("cases"), r = all.find(x => x.id === p.cid);
+          await applyDates(p.cid, a, lastE < a ? a : lastE, (r && (r["裝車時間"] || {}).start) || "", p.s); n++;
+        } else {
+          // 有拿掉幾天（代班）的案子：日曆上拖動分不清要怎麼改 → 照 App 的資料放回去
+          redo.add(p.cid);
+        }
+      } catch (x) { console.warn("日曆改回失敗", x); }
+    }
+    if (redo.size) {
+      const all = await T.store().list("cases");
+      for (const cid of redo) { const r = all.find(x => x.id === cid); if (r) { const want = eventsOf(r, await namesOf(r)); const ev = (res.items || []).find(x => x.extendedProperties.private.cid === cid && x.extendedProperties.private.k === "part"); const w = want.find(x => ev && x.id === ev.id); if (!w || w.start.date !== ev.start.date || w.end.date !== ev.end.date) { await pushOne(r, T.cfg.calId); if (T.toast) T.toast("有排代班的案子，日期請在 App 裡改"); } } }
     }
     try { localStorage.setItem(key, started); } catch (e) {}
     return n;
@@ -135,6 +162,13 @@
     await st.update("cases", id, { "內容": { notes: ct.notes, table: rows } });
   }
 
+  async function applyLoad(id, l) {
+    const st = T.store(); if (!st.getContent) return;
+    await st.update("cases", id, { "裝車時間": { start: l } });
+    const ct = await st.getContent(id), d = day(l);
+    const table = (ct.table || []).map(q => T.ctKey(q[0]) === "裝車" ? [`裝車 ${d.getMonth() + 1}/${d.getDate()} (${"日一二三四五六"[d.getDay()]})`, q[1]] : q);
+    await st.update("cases", id, { "內容": { notes: ct.notes, table } });
+  }
   async function enable(onStep) {
     if (!T.google.hasCal()) { T.google.login("calendar", T.google.CAL_SCOPE); return -1; }
     T.setCfg({ calOn: true });
@@ -145,7 +179,7 @@
   }
   function disable() { T.setCfg({ calOn: false }); if (T.gstore && T.gstore.prefsSet) T.gstore.prefsSet(T.cfg).catch(() => {}); }
 
-  T.cal = { on, changed, pushAll, pull, enable, disable, eventOf };
+  T.cal = { on, changed, pushAll, pull, enable, disable, eventsOf };
   // 打開 App：看看日曆上有沒有被拖動過的活動
   setTimeout(() => { pull().then(n => { if (n) { if (T.toast) T.toast(`已照日曆更新 ${n} 個案子的日期`); if (T.refreshNow) T.refreshNow(); } }).catch(() => {}); }, 3500);
 })();
