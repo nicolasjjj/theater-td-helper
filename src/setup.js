@@ -174,6 +174,8 @@
           ${T.cal && T.cal.on() ? `<button class="ghost" id="tdhCalNow" style="margin-top:6px">現在全部重新同步</button><button class="ghost" id="tdhCalOff" style="margin-top:6px">關閉同步</button>` : `<button id="tdhCalOn" style="margin-top:6px">同步到 Google 日曆</button>`}
           <p style="margin-top:10px;font-size:14px;color:#6e685f">iPhone 用 Apple 行事曆的話：到 iPhone「設定 → App → 行事曆 → 行事曆帳號」加入同一個 Google 帳號，打開「劇場幫幫」日曆，兩邊就都看得到、都能改。</p>
           <div class="tdh-res" id="tdhCalMsg"></div></div>
+        <div class="tdh-st"><h2>回報問題・許願新功能</h2><p>用起來卡卡的、算錯了，或是想要什麼新功能，都歡迎到 Discord 社群告訴我；直接私訊我也可以。</p>
+          <button id="tdhComm" style="margin-top:8px">💬 加入劇場幫幫 Discord 社群</button></div>
         <div class="tdh-end"><button class="danger" id="tdhOut">登出</button></div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.cloudReady)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
@@ -340,6 +342,7 @@
       T.setCfg({ theme: b.dataset.themeV }); applyTheme();
       ov.querySelectorAll("[data-theme-v]").forEach(x => x.classList.toggle("on", x === b));
     });
+    if ($("tdhComm")) $("tdhComm").onclick = () => window.open(T.DISCORD_URL || "https://discord.gg/R6HhEq8rZn", "_blank", "noopener");
     if ($("tdhTour")) $("tdhTour").onclick = () => { ov.remove(); if (T.showTour) T.showTour(); };
     if ($("tdhDelSample")) $("tdhDelSample").onclick = async () => {
       const b = $("tdhDelSample");
