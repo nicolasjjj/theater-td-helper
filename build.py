@@ -183,32 +183,6 @@ for a, b in [
     ('<button class="tblBtn">看表格</button>', '<button class="tblBtn">目前人力</button>'),
     ('if (e.target.closest(".tblBtn")) { e.stopPropagation(); openTable(i); return; }', 'if (e.target.closest(".tblBtn")) { e.stopPropagation(); const T2 = window.__tdh, m = String(i.url || "").replace(/-/g, "").match(/[0-9a-f]{32}/i); if (T2 && T2.showTab && m) T2.showTab("cases", { caseId: m[0].toLowerCase(), scrollTo: "ct" }); else openTable(i); return; }'),
     ('${rest.slice(0, 120).map(p => chip(p, false)).join("")', '${rest.slice(0, q ? 120 : 20).map(p => chip(p, false)).join("")'),
-    ('body.querySelectorAll(".ask").forEach(b => b.onclick = () => openConfirm(i, crewDir[b.dataset.id], draw));',
-     '''if (!all.some(p => p.name === q)) { body.insertAdjacentHTML("beforeend", `<div class="bk-new"><button type="button" class="bk-newbtn" id="bkNew">＋ 新增${q ? `「${esc(q)}」為` : "全新的"} Crew</button></div>`);
-        body.querySelector("#bkNew").onclick = () => {
-          const srW = sheet.querySelector(".tdh-sx") || sheet.querySelector("#askSearch"); if (srW) srW.style.display = "none";
-          body.innerHTML = `<div class="bk-new"><div class="clabel">新增全新的 Crew</div><div class="bk-newrow"><input id="bkNewName" placeholder="新 Crew 的姓名" value="${esc(q)}" enterkeyhint="done"><button type="button" id="bkNewOk">新增</button></div>
-            <div class="note" style="margin-top:8px">其他資料之後可以到「資料庫 → Crew」補</div><button type="button" class="linkbtn" id="bkNewBack" style="margin-top:10px">← 回到名單</button></div>`;
-          body.scrollTop = 0;
-          const box = body.querySelector(".bk-new");
-          body.querySelector("#bkNewBack").onclick = () => { if (srW) srW.style.display = ""; draw(); };
-          const inp = box.querySelector("#bkNewName"); inp.focus();
-          const go = async () => {
-            const nm = inp.value.trim(); if (!nm) { inp.focus(); return; }
-            const ok = box.querySelector("#bkNewOk"); ok.disabled = true; ok.textContent = "新增中…";
-            try {
-              await window.__tdh.store().create("crew", { "姓名": nm });
-              crewDirState = null; await loadCrewDir();
-              const np = Object.values(crewDir).find(p => p.name === nm);
-              toast(`已新增 ${nm}`);
-              if (srW) srW.style.display = "";
-              if (np) openConfirm(i, np, draw); else draw();
-            } catch (e) { ok.disabled = false; ok.textContent = "新增"; toast("新增失敗：" + ((e && e.message) || e)); }
-          };
-          box.querySelector("#bkNewOk").onclick = go;
-          inp.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) go(); };
-        }; }
-      body.querySelectorAll(".ask").forEach(b => b.onclick = () => openConfirm(i, crewDir[b.dataset.id], draw));'''),
     ("    const tabs = PHASE_TABS[phase];\n", '''    { const sm = $("pSum").querySelector(".sum");
       const day = 864e5, t0 = new Date(c.start).setHours(0, 0, 0, 0), t1 = new Date(c.end || c.start).setHours(0, 0, 0, 0) + day, now = Date.now();
       const nD = Math.max(1, Math.round((t1 - t0) / day)), pct = Math.max(0, Math.min(1, (now - t0) / (t1 - t0)));
@@ -278,6 +252,36 @@ for a, b in [
 # 日間／夜間模式可以手動切換：<html data-theme="light|dark">；沒設定就跟著系統
 h, n = re.subn(r'@media \(prefers-color-scheme: dark\)\{\s*:root\{([^}]*)\}\s*\}', lambda m: "@media (prefers-color-scheme: dark){:root:not([data-theme=light]){" + m.group(1) + "}} :root[data-theme=dark]{" + m.group(1) + "}", h)
 print("theme blocks", n)
+# 找人頁 ＋Crew：TD 那列不用顯示（到案子看板改）；搜尋找不到 → 一鍵新增全新 Crew
+for a, b in [
+    ("""        <div class="clabel">已確定（${yes.length}）・點名字可修改或取消</div>${gHtml || `<div class="note">還沒有</div>`}
+        <div class="clabel" style="margin-top:12px">其他人・點名字確認可以</div><div class="plist">${rest.slice(0, q ? 120 : 20).map(p => chip(p, false)).join("") || `<span class="note">找不到</span>`}</div>`;
+      body.querySelectorAll(".ask").forEach(b => b.onclick = () => openConfirm(i, crewDir[b.dataset.id], draw));""",
+     """        ${q ? `<div class="clabel">搜尋「${esc(q)}」</div>${rest.length ? `<div class="plist">${rest.slice(0, 120).map(p => chip(p, false)).join("")}</div>` : ""}
+          ${!all.some(p => p.name === q) ? `<button class="bk-newbtn" id="bkNewCrew" style="margin-top:${rest.length ? 12 : 2}px">＋ 新增「${esc(q)}」為全新 Crew</button>` : ""}
+          ${yes.some(p => p.name.includes(q)) ? `<div class="clabel" style="margin-top:14px">已確定</div><div class="plist">${yes.filter(p => p.name.includes(q)).map(p => `<button class="pchip ask on" data-id="${p.id}">${esc(p.name)}</button>`).join("")}</div>` : ""}`
+        : `<div class="clabel">已確定（${yes.length}）・點名字可修改或取消</div>${gHtml || `<div class="note">還沒有</div>`}
+        <div class="clabel" style="margin-top:12px">其他人・點名字確認可以</div><div class="plist">${rest.slice(0, 20).map(p => chip(p, false)).join("") || `<span class="note">找不到</span>`}</div>
+        <div class="note" style="margin-top:10px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
+      body.querySelectorAll(".ask").forEach(b => b.onclick = () => openConfirm(i, crewDir[b.dataset.id], draw));
+      const nb = body.querySelector("#bkNewCrew");
+      if (nb) nb.onclick = async () => {
+        const nm = q; nb.disabled = true; nb.textContent = "加入 Crew 名單中…";
+        try {
+          await window.__tdh.store().create("crew", { "姓名": nm });
+          crewDirState = null; await loadCrewDir();
+          const np = Object.values(crewDir).find(p => p.name === nm);
+          toast(`已把「${nm}」加進 Crew 名單`);
+          if (np) openConfirm(i, np, draw); else draw();
+        } catch (e) { nb.disabled = false; nb.textContent = `＋ 新增「${nm}」為全新 Crew`; toast("新增失敗，請稍後再試"); }
+      };"""),
+    ("""  .cf-opt{margin:10px 0}""", """  .cf-opt{margin:10px 0}
+  #pSheet .tdrow{display:none}"""),
+    ("""    const srch = sheet.querySelector("#askSearch"); if (srch) srch.style.display = "none";
+    const goBack = () => { if (srch) srch.style.display = ""; back(); };""", """    const srch0 = sheet.querySelector("#askSearch"), srch = srch0 && (srch0.closest(".tdh-sx") || srch0); if (srch) srch.style.display = "none";
+    const goBack = () => { if (srch) srch.style.display = ""; back(); };"""),
+]:
+    assert h.count(a) == 1, (h.count(a), a[:60]); h = h.replace(a, b)
 # 找人頁「確認可以」：加一格 Crew 備註（存在案子裡，看板上也看得到）
 for a, b in [
     ("""    let opt = "all", picks = new Set(defaultRows(rows, i, "all"));
@@ -289,12 +293,12 @@ for a, b in [
       const mi = body.querySelector("#cfMemo"); if (mi) memoTxt = mi.value;
       body.innerHTML = `<div class="cf-h">"""),
     (""": `<div class="note">內文沒有找到 Call Time 表格，只會加到「摳的人」。</div>`}`;""", """: `<div class="note">內文沒有找到 Call Time 表格，只會加到「摳的人」。</div>`}
-        ${MEMO ? `<div class="clabel">備註${window.__tdh.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="cfMemo" class="cf-memo" rows="2" placeholder="例如：先留時間，扣打還沒確定，可能改裝拆">${esc(memoTxt)}</textarea>` : ""}`;"""),
+        ${MEMO ? `<div class="clabel cf-memo-l" style="margin-top:16px!important">備註${window.__tdh.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="cfMemo" class="cf-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea>` : ""}`;"""),
     ("""          const warn = await writeConfirm(i, person, rows, [...picks].sort((a, b) => a - b), text);""", """          const warn = await writeConfirm(i, person, rows, [...picks].sort((a, b) => a - b), text);
           if (MEMO && body.querySelector("#cfMemo")) { try { await window.__tdh.gstore.setMemo(i.cid, person.name, body.querySelector("#cfMemo").value); } catch (e) { console.warn(e); } }"""),
     ("""        try { await removeConfirm(i, person, rows, text);""", """        try { await removeConfirm(i, person, rows, text); if (MEMO) await window.__tdh.gstore.setMemo(i.cid, person.name, "").catch(() => {});"""),
     ("""  .cf-opt{margin:10px 0}""", """  .cf-opt{margin:10px 0}
-  .cf-memo{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:transparent;color:var(--ink);resize:vertical;min-height:58px;margin-bottom:6px}"""),
+  .cf-memo{display:block;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;background:transparent;color:var(--ink);resize:vertical;min-height:58px;margin-bottom:6px}"""),
 ]:
     assert h.count(a) == 1, (h.count(a), a[:60]); h = h.replace(a, b)
 (out / "index.html").write_text(h, encoding="utf-8")

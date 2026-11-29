@@ -143,7 +143,9 @@
   .mg-nm.memo::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 2px 0 5px;flex:none}
   .mg-hbtns{display:flex;gap:8px;align-items:center}
   .mg-edtbl{border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-  .mg-memo{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card,transparent);color:var(--ink);resize:vertical;min-height:58px}
+  .pk-memo{margin-top:18px}.pk-memo .clabel,.cf-memo-l{display:flex;align-items:center;gap:6px;margin:0 0 8px!important}
+  .pk-memo .tdh-q,.cf-memo-l .tdh-q{width:20px;height:20px;min-width:20px;font-size:12px;margin:0}
+  .mg-memo{display:block;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;background:var(--card,transparent);color:var(--ink);resize:vertical;min-height:58px}
   .mg-memos{padding:4px 14px}.mg-mm{display:flex;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:11px 0;cursor:pointer}.mg-mm:last-child{border-bottom:0}
   .mg-mm b{flex:none;min-width:4.5em}.mg-mm span{color:var(--muted);font-size:14px;line-height:1.5}
   .et-rows{display:flex;flex-direction:column;gap:8px}.et-row{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
@@ -969,9 +971,9 @@
         B.querySelector("#pkL").innerHTML =
           (has.length ? `<div class="clabel">已排進表格（${has.length}）・點名字改日期</div><div class="plist">${has.map(n => btn(n).replace('class="pchip', 'class="pchip on')).join("")}</div>` : "") +
           `<div class="clabel">${qq ? "搜尋結果" : "常合作的人"}・點名字選日期</div><div class="plist">${rest.slice(0, qq ? 120 : 20).map(btn).join("") || `<div class="mg-note">${crew.length ? "找不到這個名字" : "Crew 名單還是空的"}</div>`}</div>
-          <button type="button" class="bk-newbtn" id="pkNew" style="margin-top:12px">＋ ${qq && !crew.includes(qq) ? `加入「${esc(qq)}」（名單外）` : "加入名單外的名字"}</button>`;
+          ${qq && !crew.includes(qq) ? `<button type="button" class="bk-newbtn" id="pkNew" style="margin-top:12px">＋ 新增「${esc(qq)}」為全新 Crew</button>` : qq ? "" : `<div class="mg-note" style="margin-top:12px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
         B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step2(b.dataset.n));
-        B.querySelector("#pkNew").onclick = () => {
+        if (B.querySelector("#pkNew")) B.querySelector("#pkNew").onclick = () => {
           if (qq && !crew.includes(qq)) return step2(qq);
           B.innerHTML = `<div class="clabel">名單外的名字</div><div class="bk-newrow"><input id="pkNN" placeholder="輸入名字" enterkeyhint="done"><button type="button" id="pkNO">下一步</button></div>
             <div class="mg-note" style="margin-top:8px">名單外的名字會用虛線框標出來。常合作的人，建議到「資料庫 → Crew」新增。</div><button type="button" class="linkbtn" id="pkNB" style="margin-top:10px">← 回到名單</button>`;
@@ -999,7 +1001,7 @@
         B.innerHTML = `<div class="segc cf-opt">${[["all", "皆可"], ["noLoad", "無法裝車"], ["some", "只有某幾天可"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
           <div class="clabel">排進這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
           <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b><small>${esc(others.join("、"))}</small></button>`; }).join("")}</div>
-          ${memo ? `<div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，扣打還沒確定，可能改裝拆">${esc(memoTxt)}</textarea>` : ""}
+          ${memo ? `<div class="pk-memo"><div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea></div>` : ""}
           <div class="mg-pkf">${isIn ? `<button type="button" class="danger" id="pkRm">從表格移除</button>` : ""}<button type="button" class="ghost" id="pkBack">返回</button><button type="button" class="pri" id="pkGo">確定</button></div>`;
         B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
           opt = b.dataset.v;

@@ -89,7 +89,8 @@
   .cf-h{font-size:16px;margin-bottom:10px} .cf-h b{font-size:18px}
   .cf-rows{display:flex;flex-direction:column;gap:6px;margin-top:6px}
   .cf-opt{margin:10px 0}
-  .cf-memo{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:transparent;color:var(--ink);resize:vertical;min-height:58px;margin-bottom:6px}
+  .cf-memo{display:block;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;background:transparent;color:var(--ink);resize:vertical;min-height:58px;margin-bottom:6px}
+  #pSheet .tdrow{display:none}
   .cf-cancel{width:100%;margin-top:8px;padding:9px}
   .cf-h small{margin-left:6px;font-size:12px;color:var(--accent)}
   .planrow{font-size:13px;color:var(--muted);margin:2px 0 4px} .planrow b{color:var(--ink);font-weight:500}
@@ -399,7 +400,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.29-1530";</script>
+<script>window.TDH_VERSION="2026.11.29-1557";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -1727,7 +1728,6 @@
             <button id="tdhTokGo" style="display:block;width:100%">連線並開始搬</button></div>
           ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div></div>
-        ${googleCard(true)}
         <div class="tdh-end"><button class="danger" id="tdhOut">登出</button></div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.cloudReady)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
@@ -2064,7 +2064,9 @@
   .mg-nm.memo::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 2px 0 5px;flex:none}
   .mg-hbtns{display:flex;gap:8px;align-items:center}
   .mg-edtbl{border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-  .mg-memo{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card,transparent);color:var(--ink);resize:vertical;min-height:58px}
+  .pk-memo{margin-top:18px}.pk-memo .clabel,.cf-memo-l{display:flex;align-items:center;gap:6px;margin:0 0 8px!important}
+  .pk-memo .tdh-q,.cf-memo-l .tdh-q{width:20px;height:20px;min-width:20px;font-size:12px;margin:0}
+  .mg-memo{display:block;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;background:var(--card,transparent);color:var(--ink);resize:vertical;min-height:58px}
   .mg-memos{padding:4px 14px}.mg-mm{display:flex;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:11px 0;cursor:pointer}.mg-mm:last-child{border-bottom:0}
   .mg-mm b{flex:none;min-width:4.5em}.mg-mm span{color:var(--muted);font-size:14px;line-height:1.5}
   .et-rows{display:flex;flex-direction:column;gap:8px}.et-row{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px}
@@ -2890,9 +2892,9 @@
         B.querySelector("#pkL").innerHTML =
           (has.length ? `<div class="clabel">已排進表格（${has.length}）・點名字改日期</div><div class="plist">${has.map(n => btn(n).replace('class="pchip', 'class="pchip on')).join("")}</div>` : "") +
           `<div class="clabel">${qq ? "搜尋結果" : "常合作的人"}・點名字選日期</div><div class="plist">${rest.slice(0, qq ? 120 : 20).map(btn).join("") || `<div class="mg-note">${crew.length ? "找不到這個名字" : "Crew 名單還是空的"}</div>`}</div>
-          <button type="button" class="bk-newbtn" id="pkNew" style="margin-top:12px">＋ ${qq && !crew.includes(qq) ? `加入「${esc(qq)}」（名單外）` : "加入名單外的名字"}</button>`;
+          ${qq && !crew.includes(qq) ? `<button type="button" class="bk-newbtn" id="pkNew" style="margin-top:12px">＋ 新增「${esc(qq)}」為全新 Crew</button>` : qq ? "" : `<div class="mg-note" style="margin-top:12px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
         B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step2(b.dataset.n));
-        B.querySelector("#pkNew").onclick = () => {
+        if (B.querySelector("#pkNew")) B.querySelector("#pkNew").onclick = () => {
           if (qq && !crew.includes(qq)) return step2(qq);
           B.innerHTML = `<div class="clabel">名單外的名字</div><div class="bk-newrow"><input id="pkNN" placeholder="輸入名字" enterkeyhint="done"><button type="button" id="pkNO">下一步</button></div>
             <div class="mg-note" style="margin-top:8px">名單外的名字會用虛線框標出來。常合作的人，建議到「資料庫 → Crew」新增。</div><button type="button" class="linkbtn" id="pkNB" style="margin-top:10px">← 回到名單</button>`;
@@ -2920,7 +2922,7 @@
         B.innerHTML = `<div class="segc cf-opt">${[["all", "皆可"], ["noLoad", "無法裝車"], ["some", "只有某幾天可"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
           <div class="clabel">排進這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
           <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b><small>${esc(others.join("、"))}</small></button>`; }).join("")}</div>
-          ${memo ? `<div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，扣打還沒確定，可能改裝拆">${esc(memoTxt)}</textarea>` : ""}
+          ${memo ? `<div class="pk-memo"><div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea></div>` : ""}
           <div class="mg-pkf">${isIn ? `<button type="button" class="danger" id="pkRm">從表格移除</button>` : ""}<button type="button" class="ghost" id="pkBack">返回</button><button type="button" class="pri" id="pkGo">確定</button></div>`;
         B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
           opt = b.dataset.v;
@@ -4071,7 +4073,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   async function openConfirm(i, person, back) {
     const sheet = document.getElementById("pSheet");
     const body = sheet.querySelector(".sh-body");
-    const srch = sheet.querySelector("#askSearch"); if (srch) srch.style.display = "none";
+    const srch0 = sheet.querySelector("#askSearch"), srch = srch0 && (srch0.closest(".tdh-sx") || srch0); if (srch) srch.style.display = "none";
     const goBack = () => { if (srch) srch.style.display = ""; back(); };
     body.innerHTML = `<div class="note">讀取 ${esc(i.title)} 的 Call Time 表格…</div>`;
     let text, rows;
@@ -4091,7 +4093,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         <div class="cf-rows">${rows.map((r, k) => `<button class="cf-row ${picks.has(k) ? "on" : ""} ${r.names.includes(person.name) ? "has" : ""}" data-k="${k}" ${opt === "some" ? "" : "disabled"}>
           <span class="ck"></span><b>${esc(r.show)}</b><small>${r.names.includes(person.name) ? "已在表格裡" : esc(r.names.join("、") || r.plain || "")}</small></button>`).join("")}</div>`
         : `<div class="note">內文沒有找到 Call Time 表格，只會加到「摳的人」。</div>`}
-        ${MEMO ? `<div class="clabel">備註${window.__tdh.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="cfMemo" class="cf-memo" rows="2" placeholder="例如：先留時間，扣打還沒確定，可能改裝拆">${esc(memoTxt)}</textarea>` : ""}`;
+        ${MEMO ? `<div class="clabel cf-memo-l" style="margin-top:16px!important">備註${window.__tdh.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="cfMemo" class="cf-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea>` : ""}`;
       body.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
         opt = b.dataset.v; picks = opt === "some" ? new Set() : new Set(defaultRows(rows, i, opt)); draw();
       });
@@ -4204,33 +4206,24 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const gHtml = Object.entries(groups).filter(([, a]) => a.length).map(([g, a]) =>
         `<div class="bk-g"><span class="gt g-${g || "na"}">${g || "未排進表格"}</span><div class="plist">${a.map(p => `<button class="pchip ask on g-${g || "na"}" data-id="${p.id}">${esc(p.name)}</button>`).join("")}</div></div>`).join("");
       body.innerHTML = `<div class="tdrow"><span>${window.ROLE()}</span><input id="tdIn" value="${esc(i.td || window.TDN())}" enterkeyhint="done"><button id="tdSave">更換</button></div>
-        <div class="clabel">已確定（${yes.length}）・點名字可修改或取消</div>${gHtml || `<div class="note">還沒有</div>`}
-        <div class="clabel" style="margin-top:12px">其他人・點名字確認可以</div><div class="plist">${rest.slice(0, q ? 120 : 20).map(p => chip(p, false)).join("") || `<span class="note">找不到</span>`}</div>`;
-      if (!all.some(p => p.name === q)) { body.insertAdjacentHTML("beforeend", `<div class="bk-new"><button type="button" class="bk-newbtn" id="bkNew">＋ 新增${q ? `「${esc(q)}」為` : "全新的"} Crew</button></div>`);
-        body.querySelector("#bkNew").onclick = () => {
-          const srW = sheet.querySelector(".tdh-sx") || sheet.querySelector("#askSearch"); if (srW) srW.style.display = "none";
-          body.innerHTML = `<div class="bk-new"><div class="clabel">新增全新的 Crew</div><div class="bk-newrow"><input id="bkNewName" placeholder="新 Crew 的姓名" value="${esc(q)}" enterkeyhint="done"><button type="button" id="bkNewOk">新增</button></div>
-            <div class="note" style="margin-top:8px">其他資料之後可以到「資料庫 → Crew」補</div><button type="button" class="linkbtn" id="bkNewBack" style="margin-top:10px">← 回到名單</button></div>`;
-          body.scrollTop = 0;
-          const box = body.querySelector(".bk-new");
-          body.querySelector("#bkNewBack").onclick = () => { if (srW) srW.style.display = ""; draw(); };
-          const inp = box.querySelector("#bkNewName"); inp.focus();
-          const go = async () => {
-            const nm = inp.value.trim(); if (!nm) { inp.focus(); return; }
-            const ok = box.querySelector("#bkNewOk"); ok.disabled = true; ok.textContent = "新增中…";
-            try {
-              await window.__tdh.store().create("crew", { "姓名": nm });
-              crewDirState = null; await loadCrewDir();
-              const np = Object.values(crewDir).find(p => p.name === nm);
-              toast(`已新增 ${nm}`);
-              if (srW) srW.style.display = "";
-              if (np) openConfirm(i, np, draw); else draw();
-            } catch (e) { ok.disabled = false; ok.textContent = "新增"; toast("新增失敗：" + ((e && e.message) || e)); }
-          };
-          box.querySelector("#bkNewOk").onclick = go;
-          inp.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) go(); };
-        }; }
+        ${q ? `<div class="clabel">搜尋「${esc(q)}」</div>${rest.length ? `<div class="plist">${rest.slice(0, 120).map(p => chip(p, false)).join("")}</div>` : ""}
+          ${!all.some(p => p.name === q) ? `<button class="bk-newbtn" id="bkNewCrew" style="margin-top:${rest.length ? 12 : 2}px">＋ 新增「${esc(q)}」為全新 Crew</button>` : ""}
+          ${yes.some(p => p.name.includes(q)) ? `<div class="clabel" style="margin-top:14px">已確定</div><div class="plist">${yes.filter(p => p.name.includes(q)).map(p => `<button class="pchip ask on" data-id="${p.id}">${esc(p.name)}</button>`).join("")}</div>` : ""}`
+        : `<div class="clabel">已確定（${yes.length}）・點名字可修改或取消</div>${gHtml || `<div class="note">還沒有</div>`}
+        <div class="clabel" style="margin-top:12px">其他人・點名字確認可以</div><div class="plist">${rest.slice(0, 20).map(p => chip(p, false)).join("") || `<span class="note">找不到</span>`}</div>
+        <div class="note" style="margin-top:10px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
       body.querySelectorAll(".ask").forEach(b => b.onclick = () => openConfirm(i, crewDir[b.dataset.id], draw));
+      const nb = body.querySelector("#bkNewCrew");
+      if (nb) nb.onclick = async () => {
+        const nm = q; nb.disabled = true; nb.textContent = "加入 Crew 名單中…";
+        try {
+          await window.__tdh.store().create("crew", { "姓名": nm });
+          crewDirState = null; await loadCrewDir();
+          const np = Object.values(crewDir).find(p => p.name === nm);
+          toast(`已把「${nm}」加進 Crew 名單`);
+          if (np) openConfirm(i, np, draw); else draw();
+        } catch (e) { nb.disabled = false; nb.textContent = `＋ 新增「${nm}」為全新 Crew`; toast("新增失敗，請稍後再試"); }
+      };
       const tdIn = body.querySelector("#tdIn");
       tdIn.onkeydown = (e) => { if (e.key === "Enter") tdIn.blur(); };
       body.querySelector("#tdSave").onclick = async () => {

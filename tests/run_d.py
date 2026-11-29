@@ -62,7 +62,7 @@ async def main():
         await pg.click('[data-ie="need"]'); await pg.wait_for_timeout(500); await pg.click('[data-ied="need"] [data-tag="裝拆缺2"]'); await pg.click('[data-ied="need"] [data-ok]'); await pg.wait_for_timeout(1500)
         print("NEED", await pg.inner_text('[data-ie="need"]'))
         if await pg.locator("#bdAddCrew").count():
-            await pg.click("#bdAddCrew"); await pg.wait_for_timeout(500); await shot("d1_pick1"); await pg.click('.mg-pk #pkNew'); await pg.fill("#pkNN", "外援阿強"); await pg.click("#pkNO"); await pg.wait_for_timeout(300); await shot("d1_pick2")
+            await pg.click("#bdAddCrew"); await pg.wait_for_timeout(500); await shot("d1_pick1"); await pg.fill("#pkQ", "外援阿強"); await pg.wait_for_timeout(300); await shot("d1_pick_search"); await pg.click('.mg-pk #pkNew'); await pg.wait_for_timeout(300); await shot("d1_pick2")
             await pg.click('.mg-pk .cf-opt [data-v="noLoad"]'); await pg.click("#pkGo"); await pg.wait_for_timeout(1800); await shot("d1_board_ct")
             print("CT", await pg.inner_text("table.mg-ct"))
             print("CREWDB", await pg.evaluate("window.__tdh.store().list('crew',true).then(r=>r.map(x=>x['姓名']))"), await pg.evaluate("window.__tdh.store().list('cases',true).then(r=>r.map(x=>[x['案名'],(x['摳的人']||[]).length]))"))

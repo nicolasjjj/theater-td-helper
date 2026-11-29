@@ -169,7 +169,6 @@
             <button id="tdhTokGo" style="display:block;width:100%">連線並開始搬</button></div>
           ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div></div>
-        ${googleCard(true)}
         <div class="tdh-end"><button class="danger" id="tdhOut">登出</button></div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.cloudReady)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
