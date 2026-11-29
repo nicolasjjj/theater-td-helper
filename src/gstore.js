@@ -107,7 +107,8 @@
     let rows = c[kind].rows.slice();
     if (kind === "cases") {
       const today = isoDay(new Date()), wa = new Date(); wa.setDate(wa.getDate() - 7); const weekAgo = isoDay(wa);
-      rows = rows.filter(r => { const v = raw(r); return !v["封存"] && (!v["職位"] || T.LEAD.includes(v["職位"])) && v["進場日期"]; });
+      // 找人（NEED）只列我帶人的案子；打卡、結案連我當 Crew 的案子也列
+      rows = rows.filter(r => { const v = raw(r); return !v["封存"] && (key !== "NEED" || !v["職位"] || T.LEAD.includes(v["職位"])) && v["進場日期"]; });
       if (key === "DONE") rows = rows.filter(r => raw(r)["進場日期"].start <= today).sort((a, b) => raw(b)["進場日期"].start.localeCompare(raw(a)["進場日期"].start));
       else rows = rows.filter(r => raw(r)["進場日期"].start >= weekAgo).sort((a, b) => raw(a)["進場日期"].start.localeCompare(raw(b)["進場日期"].start));
       if (key === "NEED") rows = rows.filter(r => !raw(r)["Crew 狀態"].includes("全部完成"));

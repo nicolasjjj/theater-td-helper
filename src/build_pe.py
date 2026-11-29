@@ -78,3 +78,10 @@ assert h.count(_a) == 1; h = h.replace(_a, "", 1)
 # 抬頭統編截圖：不換行，字太長就自動縮小
 _a = "  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;word-break:break-all}"
 assert h.count(_a) == 1; h = h.replace(_a, "  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;white-space:nowrap}", 1)
+
+# 我當 Crew 的案子：打卡照常，結案只有「我的時段明細」（跟個人打卡一樣）
+_a = "    id: idOf(r.url), url: r.url, title: unesc(r[\"案名\"] || \"\"),"
+assert h.count(_a) == 1; h = h.replace(_a, _a + " role: String(r[\"職位\"] || \"\"),", 1)
+_a = "    const tabs = PHASE_TABS[phase];\n    if (!tabs.some(([k]) => k === ptab)) ptab = tabs[0][0];"
+assert h.count(_a) == 1
+h = h.replace(_a, "    const tabs = c && c.role === \"Crew\" ? (phase === \"close\" ? [[\"mine\", \"我的時段明細\"]] : [[\"punch\", \"每日打卡\"]]) : PHASE_TABS[phase];\n    if (!tabs.some(([k]) => k === ptab)) ptab = tabs[0][0];", 1)

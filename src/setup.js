@@ -98,6 +98,12 @@
   .tdh-seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:2px}
   .tdh-st .tdh-seg button{flex:1;margin:0;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:500;padding:8px 0;font-size:14px}
   .tdh-st .tdh-seg button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  /* 切換鈕：白色底塊滑過去 */
+  .tdh-seg.anim{position:relative}.tdh-seg.anim .tdh-pill{position:absolute;top:3px;bottom:3px;left:0;border-radius:9px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.14);transition:transform .42s cubic-bezier(.34,1.45,.5,1),width .42s cubic-bezier(.34,1.45,.5,1);pointer-events:none}
+  .tdh-st .tdh-seg.anim button{position:relative;z-index:1;transition:color .25s,transform .15s}.tdh-st .tdh-seg.anim button.on{background:transparent;box-shadow:none}
+  .tdh-st .tdh-seg.anim button:active{transform:scale(.94)}
+  .tdh-st .tdh-seg.anim button.on{animation:tdhSegPop .42s cubic-bezier(.34,1.45,.5,1)}
+  @keyframes tdhSegPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
   .tdh-toast{position:fixed;left:50%;bottom:calc(var(--tab-h,0px) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:10001;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;transition:all .2s;pointer-events:none;font-family:"Noto Sans TC",sans-serif}
   .tdh-q,.tdh-ov .tdh-q,.tdh-ov button.tdh-q{display:inline-flex!important;align-items:center;justify-content:center;width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;border-radius:50%!important;border:1.4px solid var(--muted)!important;background:transparent!important;color:var(--muted)!important;font:700 11px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 0 0 6px!important;vertical-align:2px;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important;transform:none!important}
   .tdh-pop{position:fixed;z-index:10050;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
@@ -155,10 +161,10 @@
     if (force) {
       body = `${whoCard(c, true)}
         <div class="tdh-st"><h2>使用模式${T.help("「完整版」給要管整組人的技術頭：TD、ME、PA、SM，有找人、打卡、結案和資料庫。「個人打卡」所有人都能用，包含 Crew 和助理：只留下打卡和你自己的時段明細，每天記上下班，結案時直接看到自己的段數和金額，可以截圖或複製文字傳出去。兩種模式隨時可以切換，資料不會不見。")}</h2><div class="tdh-seg">${[["", "完整版"], ["solo", "個人打卡"]].map(([v, t]) => `<button type="button" class="${(T.cfg.use || "") === v ? "on" : ""}" data-use-v="${v}">${t}</button>`).join("")}</div></div>
+        <div class="tdh-st"><h2>外觀</h2><div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>教學與測試資料${T.help("第一次使用時，劇場幫幫會放幾筆名字開頭是「【測試】」的劇團、Crew、場館和案子，讓你先試玩。確定會用了，就可以在這裡一次刪掉，不會動到你自己的資料。")}</h2>
           <button class="ghost" id="tdhTour">再看一次使用教學</button>
           <button class="ghost" id="tdhDelSample" style="margin-top:10px">刪除所有【測試】資料</button></div>
-        <div class="tdh-st"><h2>外觀</h2><div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div></div>
         <div class="tdh-st"><h2>資料放在${T.help(PRIVACY)}</h2><p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
           <p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Notion 或 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>
           <button class="ghost" data-imp="notion" style="margin-top:6px">從 Notion 搬資料過來</button>
@@ -325,6 +331,13 @@
     ov.querySelectorAll("[data-ui-v]").forEach(b => b.onclick = () => {
       T.setCfg({ ui: b.dataset.uiV }); try { localStorage.removeItem("tdh.tab"); } catch (e) {} changed = true;
       ov.querySelectorAll("[data-ui-v]").forEach(x => x.classList.toggle("on", x === b)); toast("返回後切換成 " + b.dataset.uiV);
+    });
+    // 切換鈕的滑動底塊
+    ov.querySelectorAll(".tdh-seg").forEach(seg => {
+      seg.classList.add("anim"); const pill = document.createElement("i"); pill.className = "tdh-pill"; seg.prepend(pill);
+      const move = (now) => { const b = seg.querySelector("button.on"); if (!b) { pill.style.opacity = 0; return; } pill.style.opacity = 1; if (now) { pill.style.transition = "none"; requestAnimationFrame(() => { pill.style.transition = ""; }); } pill.style.width = b.offsetWidth + "px"; pill.style.transform = `translateX(${b.offsetLeft}px)`; };
+      requestAnimationFrame(() => move(true));
+      new MutationObserver(() => move(false)).observe(seg, { subtree: true, attributes: true, attributeFilter: ["class"] });
     });
     ov.querySelectorAll("[data-use-v]").forEach(b => b.onclick = () => {
       T.setCfg({ use: b.dataset.useV }); if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {}); try { localStorage.removeItem("tdh.tab"); } catch (e) {} changed = true;

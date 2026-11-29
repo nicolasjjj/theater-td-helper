@@ -1,7 +1,7 @@
 """Google 模式：登入 → 自動建立資料試算表 → 管理畫面新增場館、人員、案子 → 主畫面看得到"""
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from qn import quick, ie
+from qn import quick, ie, new_case
 from fake_google import FakeGoogle, FakeCloud
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).parent.parent; OUT = ROOT / "tests" / "out"
@@ -81,6 +81,17 @@ async def main():
         await shot("d1_close_after"); print("CLOSE PE", (await pg.inner_text(".card.prep.pe")).replace("\n"," | "), "||", (await pg.inner_text(".card.rates.pe")).replace("\n"," | "))
         await pg.evaluate("window.__tdh.store().list('cases').then(r=>window.__tdh.showTab('cases',{caseId:r.find(x=>x['案名']==='午後的信').id}))"); await pg.wait_for_timeout(2500)
         await pg.click('[data-shot="crew"]'); await pg.wait_for_timeout(4000); await shot("d1_shot_crew"); print("SHOT", (await pg.inner_text("#shotLayer"))[:150].replace("\n"," | ")); await pg.click("#shotLayer"); await pg.wait_for_timeout(500)
+        # 我當 Crew 的案子
+        await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(1500)
+        await new_case(pg, {"案名": "幫忙的戲", "s": "2026-11-24", "e": "2026-11-26"})
+        await pg.locator('.kv.ie[data-ie="role"]').click(); await pg.wait_for_timeout(450); await pg.select_option(".ie-ed.open #ie_v", "Crew"); await pg.click(".ie-ed.open [data-ok]"); await pg.wait_for_timeout(2500)
+        await shot("d1_crewcase"); body = await pg.inner_text("#mgBody"); print("CREWCASE", "人力分配" in body, "截圖" in body, "我的出席" in body, await pg.locator("#bdAddCrew").count())
+        await pg.click("#mgHBack"); await pg.wait_for_timeout(800); await pg.click('.tdh-tabbar [data-t="live"]'); await pg.wait_for_timeout(3500)
+        await pg.evaluate("document.getElementById('caseSel') && [...document.getElementById('caseSel').options].forEach(o=>{ if(o.text.includes('幫忙的戲')){ document.getElementById('caseSel').value=o.value; document.getElementById('caseSel').dispatchEvent(new Event('change',{bubbles:true})); } })"); await pg.wait_for_timeout(1500)
+        print("CREW LIVE TABS", await pg.evaluate("[...document.querySelectorAll('#punchView .ptabs button')].map(b=>b.textContent)"), await pg.evaluate("[...document.getElementById('caseSel').options].map(o=>o.text)")); await shot("d1_crew_live")
+        await pg.click('.tdh-tabbar [data-t="close"]'); await pg.wait_for_timeout(2500)
+        await pg.evaluate("[...document.getElementById('caseSel').options].forEach(o=>{ if(o.text.includes('幫忙的戲')){ document.getElementById('caseSel').value=o.value; document.getElementById('caseSel').dispatchEvent(new Event('change',{bubbles:true})); } })"); await pg.wait_for_timeout(1500)
+        print("CREW CLOSE TABS", await pg.evaluate("[...document.querySelectorAll('#punchView .ptabs button')].map(b=>b.textContent)"), await pg.evaluate("!!document.querySelector('.mine-rate')")); await shot("d1_crew_close")
         # D2
         await pg.goto(U + "?ui=D2"); await pg.wait_for_timeout(4500); await shot("d2_home")
         await pg.click('.cd:has-text("午後的信") [data-go="live"]'); await pg.wait_for_timeout(4000); await shot("d2_live")
