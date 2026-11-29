@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>劇場幫幫｜使用者儀表板</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--g:#2f5d50;--g2:#e4ede8;--bg:#f3efe7;--card:#fff;--tx:#1d1b17;--mu:#7a746a;--ln:#e6e0d4;--ok:#2e9b5f;--wa:#d99a1e;--of:#b9b2a5}
+@media (prefers-color-scheme:dark){:root{--bg:#171a19;--card:#212524;--tx:#ece8e0;--mu:#9a958c;--ln:#323634;--g2:#24372f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased}
+header{background:var(--g);color:#fff;padding:22px 18px 18px}
+header h1{margin:0;font-size:20px;letter-spacing:.5px}
+header p{margin:4px 0 0;font-size:13px;opacity:.8}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:14px;padding:14px 16px;border:1px solid var(--ln)}
+.kpi small{display:block;color:var(--mu);font-size:12.5px}
+.kpi b{display:block;font-size:30px;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi em{font-style:normal;font-size:12px;color:var(--mu)}
+.row{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:10px}
+@media (max-width:760px){.row{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:14px;border:1px solid var(--ln);padding:14px 16px}
+.card h2{margin:0 0 10px;font-size:14.5px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px}
+.bars i{flex:1;background:var(--g);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);font-size:11px;padding:3px 6px;border-radius:6px;white-space:nowrap;font-style:normal;margin-bottom:4px}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);margin-top:5px}
+.split div{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13.5px}
+.split span{width:70px;flex:none;color:var(--mu)}
+.split s{display:block;height:10px;border-radius:5px;background:var(--g);text-decoration:none}
+.split u{text-decoration:none;font-variant-numeric:tabular-nums;color:var(--mu);font-size:12.5px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px;align-items:center}
+.tools input{flex:1;min-width:180px;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font-size:15px}
+.seg{display:flex;background:var(--g2);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:var(--tx);padding:7px 11px;border-radius:8px;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--card);font-weight:700;box-shadow:0 1px 3px #0002}
+.tbl{background:var(--card);border-radius:14px;border:1px solid var(--ln);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:600;color:var(--mu);font-size:12px;padding:10px 12px;border-bottom:1px solid var(--ln);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+th.on{color:var(--g)}
+td{padding:10px 12px;border-bottom:1px solid var(--ln);white-space:nowrap;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.who b{display:block;font-size:14.5px}
+.who small{color:var(--mu);font-size:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.tag{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:999px;background:var(--g2);color:var(--g);font-weight:600}
+@media (prefers-color-scheme:dark){.tag{color:#9fd3bb}}
+.msg{text-align:center;padding:60px 20px;color:var(--mu);line-height:1.8}
+.msg a{color:var(--g);font-weight:700}
+.foot{color:var(--mu);font-size:12px;text-align:center;margin:16px 0 30px}
+/* 手機：表格改卡片 */
+@media (max-width:640px){
+  table,tbody,tr,td{display:block}thead{display:none}
+  tr{padding:12px 14px;border-bottom:1px solid var(--ln);display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+  td{padding:0;border:0;white-space:normal}
+  td[data-l]{font-size:12.5px;color:var(--mu)}
+  td[data-l]::before{content:attr(data-l)"：";}
+  td.who{grid-column:1/-1;margin-bottom:4px}
+  td.n{text-align:left}
+}
+</style>
+</head>
+<body>
+<header><h1>劇場幫幫｜使用者儀表板</h1><p id="sub">載入中…</p></header>
+<main id="app"><div class="msg">載入中…</div></main>
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const DAY = 864e5;
+  let cfg = {}; try { cfg = JSON.parse(localStorage.getItem("tdh.settings.v1") || "{}"); } catch (e) {}
+  const app = $("app");
+  const fail = (h) => { app.innerHTML = `<div class="msg">${h}</div>`; $("sub").textContent = ""; };
+  if (!cfg.gSession) return fail(`這台裝置還沒用 Google 登入劇場幫幫。<br><a href="/">先打開劇場幫幫登入</a>，再回到這一頁。`);
+
+  function ago(t) {
+    if (!t) return "—";
+    const d = Date.now() - t;
+    if (d < 6e4) return "剛剛";
+    if (d < 36e5) return Math.floor(d / 6e4) + " 分鐘前";
+    if (d < DAY) return Math.floor(d / 36e5) + " 小時前";
+    if (d < 30 * DAY) return Math.floor(d / DAY) + " 天前";
+    return new Date(t).toLocaleDateString("zh-TW");
+  }
+  const fmt = (t) => t ? new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
+  const day = (t) => t ? new Date(t).toLocaleDateString("zh-TW", { year: "numeric", month: "numeric", day: "numeric" }) : "—";
+  const state = (u) => { const d = Date.now() - (u.last || 0); return !u.last ? ["未使用", "var(--of)"] : d < DAY ? ["今天", "var(--ok)"] : d < 7 * DAY ? ["本週", "var(--wa)"] : ["沉睡", "var(--of)"]; };
+  const mode = (u) => /^(crew|助理)$/i.test(u.role || "") ? "個人打卡" : u.role ? "完整版" : "—";
+  const nm = (u) => u.tdName || u.gname || (u.email || "").split("@")[0] || "（未命名）";
+
+  let users = [], sortK = "last", sortD = -1, filt = "all", q = "";
+
+  fetch("/api/admin/stats", { headers: { Authorization: "Bearer " + cfg.gSession } })
+    .then(r => r.json().then(j => [r.status, j]))
+    .then(([st, j]) => {
+      if (st === 401) return fail(`登入已過期。<a href="/">回劇場幫幫重新登入</a>`);
+      if (st === 403) return fail(j.error === "no_admins" ? "還沒設定管理者帳號（Cloudflare 的 ADMINS）。" : "這個 Google 帳號沒有管理者權限。");
+      if (st !== 200) return fail("讀不到資料（" + esc(j.error || st) + "）");
+      users = j.users || []; render(j.at);
+    })
+    .catch(() => fail("連線失敗，請稍後再試"));
+
+  function render(at) {
+    const now = Date.now();
+    const act = (n) => users.filter(u => u.last && now - u.last < n * DAY).length;
+    const sum = (k) => users.reduce((a, u) => a + (u.counts[k] || 0), 0);
+    const newW = users.filter(u => u.created && now - u.created < 7 * DAY).length;
+    $("sub").textContent = "更新於 " + fmt(at);
+
+    // 近 30 天每天有幾個人用過（以最後使用時間 + 加入時間粗估：每人只算最後一次）
+    const days = 30, buck = Array(days).fill(0), joins = Array(days).fill(0);
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    users.forEach(u => {
+      const i = days - 1 - Math.floor((t0.getTime() + DAY - 1 - (u.created || 0)) / DAY);
+      if (u.created && i >= 0 && i < days) joins[i]++;
+    });
+    let acc = users.filter(u => u.created && u.created < t0.getTime() - (days - 1) * DAY).length;
+    const cum = joins.map(n => (acc += n));
+    const mx = Math.max(1, ...cum);
+    const lab = (i) => { const d = new Date(t0.getTime() - (days - 1 - i) * DAY); return (d.getMonth() + 1) + "/" + d.getDate(); };
+
+    const cnt = (f) => users.filter(f).length;
+    const teams = {}; users.forEach(u => { const k = (u.team || "未填").trim(); teams[k] = (teams[k] || 0) + 1; });
+    const tl = Object.entries(teams).sort((a, b) => b[1] - a[1]).slice(0, 6), tmx = Math.max(1, ...tl.map(x => x[1]));
+    const roles = {}; users.forEach(u => { const k = (u.role || "未填").trim(); roles[k] = (roles[k] || 0) + 1; });
+    const rl = Object.entries(roles).sort((a, b) => b[1] - a[1]).slice(0, 6), rmx = Math.max(1, ...rl.map(x => x[1]));
+    const bar = (l, n, m) => `<div><span>${esc(l)}</span><s style="width:${Math.max(4, n / m * 100)}%"></s><u>${n}</u></div>`;
+
+    app.innerHTML = `
+      <div class="kpis">
+        <div class="kpi"><small>使用者</small><b>${users.length}</b><em>本週新加入 ${newW}</em></div>
+        <div class="kpi"><small>今天有用</small><b>${act(1)}</b><em>24 小時內</em></div>
+        <div class="kpi"><small>7 天內活躍</small><b>${act(7)}</b><em>${users.length ? Math.round(act(7) / users.length * 100) : 0}%</em></div>
+        <div class="kpi"><small>30 天內活躍</small><b>${act(30)}</b><em>${users.length ? Math.round(act(30) / users.length * 100) : 0}%</em></div>
+        <div class="kpi"><small>大家建的案子</small><b>${sum("cases")}</b><em>Crew ${sum("crew")} 人（不含測試）</em></div>
+        <div class="kpi"><small>開日曆同步</small><b>${cnt(u => u.calOn)}</b><em>人</em></div>
+      </div>
+      <div class="row">
+        <div class="card"><h2>累積使用者（近 30 天）</h2>
+          <div class="bars">${cum.map((n, i) => `<i style="height:${n / mx * 100}%" data-t="${lab(i)}：${n} 人${joins[i] ? "（+" + joins[i] + "）" : ""}"></i>`).join("")}</div>
+          <div class="axis"><span>${lab(0)}</span><span>${lab(15)}</span><span>今天</span></div>
+        </div>
+        <div class="card split"><h2>組別</h2>${tl.map(x => bar(x[0], x[1], tmx)).join("") || "—"}
+          <h2 style="margin-top:14px">職稱</h2>${rl.map(x => bar(x[0], x[1], rmx)).join("") || "—"}</div>
+      </div>
+      <div class="tools">
+        <input id="q" placeholder="搜尋名字、Email、組別…" value="${esc(q)}">
+        <div class="seg" id="seg">${[["all", "全部"], ["d1", "今天"], ["d7", "本週"], ["sleep", "沉睡"]].map(([k, l]) => `<button data-k="${k}" class="${filt === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      </div>
+      <div class="tbl"><table><thead><tr>${[["name", "使用者"], ["role", "職稱"], ["team", "組別"], ["mode", "模式"], ["cases", "案子"], ["crew", "Crew"], ["opens", "開啟次數"], ["created", "加入"], ["last", "最後使用"], ["dev", "裝置"]].map(([k, l]) => `<th data-k="${k}" class="${sortK === k ? "on" : ""}">${l}${sortK === k ? (sortD < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="foot">「最後使用」= 打開 App、改設定或改資料的最近一次。案子數不含【測試】資料。這一頁只有管理者看得到。</div>`;
+
+    $("q").oninput = (e) => { q = e.target.value; rows(); };
+    $("seg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; filt = b.dataset.k; render(at); };
+    app.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = ["name", "role", "team", "mode", "dev"].includes(k) ? 1 : -1; } render(at); });
+    rows();
+  }
+
+  function rows() {
+    const now = Date.now(), qq = q.trim().toLowerCase();
+    const val = (u) => ({ name: nm(u), role: u.role || "", team: u.team || "", mode: mode(u), cases: u.counts.cases || 0, crew: u.counts.crew || 0, opens: u.opens || 0, created: u.created || 0, last: u.last || 0, dev: u.dev || "" })[sortK];
+    const list = users.filter(u => {
+      const d = now - (u.last || 0);
+      if (filt === "d1" && !(u.last && d < DAY)) return false;
+      if (filt === "d7" && !(u.last && d < 7 * DAY)) return false;
+      if (filt === "sleep" && u.last && d < 7 * DAY) return false;
+      return !qq || [nm(u), u.gname, u.email, u.team, u.role].join(" ").toLowerCase().includes(qq);
+    }).sort((a, b) => { const x = val(a), y = val(b); return (typeof x === "number" ? x - y : String(x).localeCompare(String(y), "zh-Hant")) * sortD; });
+    $("tb").innerHTML = list.map(u => { const [sl, sc] = state(u); return `<tr>
+      <td class="who"><b><span class="dot" style="background:${sc}" title="${sl}"></span>${esc(nm(u))}</b><small>${esc(u.email)}${u.gname && u.gname !== nm(u) ? "・" + esc(u.gname) : ""}</small></td>
+      <td data-l="職稱">${esc(u.role || "—")}</td>
+      <td data-l="組別">${esc(u.team || "—")}</td>
+      <td data-l="模式"><span class="tag">${mode(u)}</span>${u.calOn ? ' <span class="tag">📅</span>' : ""}</td>
+      <td class="n" data-l="案子">${u.counts.cases || 0}</td>
+      <td class="n" data-l="Crew">${u.counts.crew || 0}</td>
+      <td class="n" data-l="開啟次數">${u.opens || 0}</td>
+      <td data-l="加入">${day(u.created)}</td>
+      <td data-l="最後使用" title="${fmt(u.last)}">${ago(u.last)}</td>
+      <td data-l="裝置">${esc(u.dev || "—")}</td></tr>`; }).join("") || `<tr><td colspan="10" style="text-align:center;color:var(--mu);padding:30px">沒有符合的使用者</td></tr>`;
+  }
+})();
+</script>
+</body>
+</html>
