@@ -107,3 +107,30 @@ h = h.replace(_a, r"""    async markOff(cid, off, prev) {
       if (n) { saveRec(c); try { render(); } catch (e) {} }
     },
 """ + _a, 1)
+
+# 人員名單截圖：我不在的那幾天，TD 那一格換成代班的人（不寫「代班」兩個字）
+_a = " role: String(r[\"職位\"] || \"\"),"
+assert h.count(_a) == 1
+h = h.replace(_a, _a + " att: window.__tdh.attOf({ \"我的出席\": unesc(r[\"我的出席\"] || \"\") }),", 1)
+_a = """        <td><span class="nm"><mark class="hl">${TD_NAME}</mark>${r.names.length ? "、" : ""}</span>${r.names.map((n, k) => `<span class="nm">${esc(n)}${k < r.names.length - 1 ? "、" : ""}</span>`).join("")}</td><td class="n"><b>${r.names.length + 1}</b>人</td></tr>`; }).join("")}</table>`;"""
+assert h.count(_a) == 1
+h = h.replace(_a, """        <td>${tdOf(r) ? `<span class="nm"><mark class="hl">${esc(tdOf(r))}</mark>${r.names.length ? "、" : ""}</span>` : ""}${r.names.filter(n => n !== tdOf(r)).map((n, k, a) => `<span class="nm">${esc(n)}${k < a.length - 1 ? "、" : ""}</span>`).join("")}</td><td class="n"><b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>人</td></tr>`; }).join("")}</table>`;""", 1)
+_a = "  function crewShotHtml(c, rec, tmap) {\n    const rows = crewRows(c, rec, tmap);"
+assert h.count(_a) == 1
+h = h.replace(_a, _a + """
+    const att = c.att || { off: [], sub: "" };
+    const keyOf = (r) => /裝車/.test(r.label || "") ? "裝車" : r.date ? `${r.date.getMonth() + 1}/${r.date.getDate()}` : window.__tdh.ctKey(r.label || r.when || "");
+    const tdOf = (r) => att.off.includes(keyOf(r)) ? att.sub : TD_NAME;
+    const tdAll = [...new Set(rows.map(tdOf).filter(Boolean))].map(esc).join("、") || TD_NAME;""", 1)
+_a = """・<mark class="hl">${window.ROLE()} ${TD_NAME}</mark>・人數含${window.ROLE()}</div>"""
+assert h.count(_a) == 1
+h = h.replace(_a, """・<mark class="hl">${window.ROLE()} ${tdAll}</mark>・人數含${window.ROLE()}</div>""", 1)
+# 截圖前把 TD 名字設成這個案子的
+_a = "      if (kind === \"tax\") showShot(taxShotHtml(c));"
+assert h.count(_a) == 1
+h = h.replace(_a, "      TD_NAME = c.tdName || DEFAULT_TD;\n" + _a, 1)
+# 抬頭統編沒填：提示到基本資料填
+_a = """      <div class="tax-l">統編</div><div class="tax-v num">${esc(inf.tax || "（未填）")}</div></div>`;"""
+assert h.count(_a) == 1
+h = h.replace(_a, """      <div class="tax-l">統編</div><div class="tax-v num">${esc(inf.tax || "（未填）")}</div>${!inf.head || !inf.tax ? `<div class="tax-hint">到案子看板的「基本資料」填好抬頭、統編，這裡就會出現</div>` : ""}</div>`;""", 1)
+h = h.replace("</style>", "  .tax-hint{margin-top:1.2em;font-size:.8em;color:#8a8378;line-height:1.5}\n</style>", 1)
