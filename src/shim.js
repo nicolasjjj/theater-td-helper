@@ -243,6 +243,7 @@
     throw Object.assign(new Error("unsupported " + tool), { code: "tool_error" });
   }
   const wrap = (value, at) => ({ payload: value, content: [{ type: "text", text: JSON.stringify(value) }], cache: { storedAt: at } });
+  const watches = new Set();
   const mcp = {
     async callTool(server, tool, input, opts = {}) {
       const k = ckey(tool, input), c = opts && opts.cache, write = tool === "notion-update-page";
@@ -265,17 +266,20 @@
       return wrap(value, Date.now());
     },
     watchTool(server, tool, input, handler, opts) {
-      let live = true;
-      mcp.callTool(server, tool, input, opts)
-        .then(result => { if (live) handler({ type: "data", result }); })
-        .catch(e => { if (live) handler({ type: "error", error: { code: e.code || "tool_error", message: e.message } }); });
-      return () => { live = false; };
+      const w = { server, tool, input, handler, opts, live: true };
+      const fire = (o) => mcp.callTool(server, tool, input, o)
+        .then(result => { if (w.live) handler({ type: "data", result }); })
+        .catch(e => { if (w.live) handler({ type: "error", error: { code: e.code || "tool_error", message: e.message } }); });
+      w.fire = fire; watches.add(w); fire(opts);
+      return () => { w.live = false; watches.delete(w); };
     },
+    // 作廢快取，正在看的畫面（watchTool）重新讀一次
     async invalidate(server, tool) {
       for (const k of [...cache.keys()]) if (!tool || k.startsWith(tool + "|")) cache.delete(k);
       T.snap.drop(k => !tool || k.startsWith("t:" + tool + "|") || k.startsWith("list:") || k.startsWith("schema:"));
       for (const d in schemas) delete schemas[d];
       if (T.gstore) T.gstore.invalidate();
+      await Promise.all([...watches].filter(w => !tool || w.tool === tool).map(w => w.fire(Object.assign({}, w.opts, { cache: { refresh: true } }))));
     },
   };
   window.claude = { use: async (kind) => (kind === "mcp" ? mcp : null) };

@@ -193,7 +193,7 @@
 
   // ---------- 左側選單（D1、D2） ----------
   let drawer = null;
-  const SOLO = !!(T.cfg && T.cfg.use === "solo") && UI !== "C";
+  const SOLO = !!(T.solo && T.solo()) && UI !== "C";
   const DONATE_URL = "";   // 贊助連結：之後填上就會生效
   function buildDrawer() {
     drawer = document.createElement("div"); drawer.className = "tdh-drawer";
@@ -300,14 +300,18 @@
   // ---------- 往下拉重新整理、回到 app 時自動更新 ----------
   T.refreshNow = () => refreshNow();
   async function refreshNow() {
-    if (document.querySelector(".mg.embed")) {
-      try { const m = await window.claude.use("mcp"); await m.invalidate("Notion"); } catch (e) {}
+    try { const m = await window.claude.use("mcp"); await m.invalidate("Notion"); } catch (e) { if (T.gstore) T.gstore.invalidate(); }
+    // 找人、打卡在背景也要更新，切過去才不會是舊的
+    const bgRefresh = () => { const b = document.getElementById("refresh"); if (b) b.click(); if (window.__punch && window.__punch.refresh) window.__punch.refresh(); };
+    const mg = document.querySelector(".mg.embed");
+    if (mg && mg.offsetParent !== null) {
       if (T.manageRefresh) { await T.manageRefresh(); T.toast && T.toast("已更新"); }
-      return;
+      bgRefresh(); return;
     }
-    if (home) { if (T.gstore) T.gstore.invalidate(); openHome(); return; }
-    const m = document.querySelector(".mode.on"); const v = m ? m.dataset.m : "find";
-    const b = document.getElementById(v === "find" ? "refresh" : "pRefresh"); if (b) b.click();
+    if (home) { openHome(); bgRefresh(); return; }
+    // 找人、打卡兩邊都重新讀（打卡在背景也要更新，切過去才不會是舊的）
+    const b = document.getElementById("refresh"); if (b) b.click();
+    if (window.__punch && window.__punch.refresh) window.__punch.refresh();
   }
   T.refreshNow = refreshNow;
   function setupPull() {

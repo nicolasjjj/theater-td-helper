@@ -99,7 +99,7 @@ async def main():
         await pg.click('.tdh-drawer [data-v="home"]'); await pg.wait_for_timeout(2500)
         await (pg.locator('.cd [data-go="find"]').first.click() if await pg.locator('.cd [data-go="find"]').count() else pg.wait_for_timeout(1)); await pg.wait_for_timeout(3500); await shot("d2_find")
         # 個人打卡模式
-        await pg.evaluate("window.__tdh.setCfg({use:'solo'})"); await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(4500)
+        await pg.evaluate("window.__tdh.setCfg({role:'Crew'})"); await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(4500)
         assert await pg.locator('.tdh-tabbar [data-t="find"]').count() == 0
         await pg.click('.tdh-tabbar [data-t="live"]'); await pg.wait_for_timeout(3000); await shot("s1_live")
         await pg.click(".sum.tap"); await pg.wait_for_timeout(900); await shot("s2_mine_pop"); await pg.click("#shotLayer"); await pg.wait_for_timeout(400)

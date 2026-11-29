@@ -341,7 +341,7 @@
       if (sub) rows = rows.filter(r => sub === "__none" ? !r[key] : r[key] === sub);
     } else if (k === "cases") {   // 案子的顯示方式：清單／月份／還缺人／已完成
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
-      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${[["list", "清單"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]].map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${[["list", "清單"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]].filter(([v]) => !(v === "need" && T.solo && T.solo())).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
       $("mgSubTabs").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem("tdh.caseView", b.dataset.v); } catch (e) {} results(); const bd = $("mgList"); if (bd) { bd.classList.remove("mg-vin"); void bd.offsetWidth; bd.classList.add("mg-vin"); } });
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
@@ -354,7 +354,7 @@
       const item = (r) => {
         const d = r["進場日期"], v = (r["進場地點"] || []).map(id => nameOf("venue", id)).filter(Boolean).join("、");
         const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
-        const tags = (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
+        const tags = r["職位"] === "Crew" ? `<span class="tg">Crew</span>` : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
         return `<button class="mg-it" data-id="${r.id}"><b>${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
       };
       const wk = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return T.isoDay(d); })();
@@ -368,11 +368,11 @@
           const done = (r["Crew 狀態"] || []).includes("全部完成"), need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
           return `<button class="mg-mc" data-id="${r.id}"><span class="dot ${done ? "ok" : need.length ? "w" : ""}"></span><b>${esc(r["案名"] || "（未命名）")}</b>
             <small>${d ? md(d.start) + (d.end && d.end !== d.start ? " → " + md(d.end) : "") : "還沒填日期"}</small>${v ? `<small class="v">${esc(v)}</small>` : ""}
-            <span class="tgs">${done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
+            <span class="tgs">${r["職位"] === "Crew" ? `<span class="tg">Crew</span>` : done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
         };
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {
-        const need = recent.filter(r => !(r["Crew 狀態"] || []).includes("全部完成"));
+        const need = recent.filter(r => r["職位"] !== "Crew" && !(r["Crew 狀態"] || []).includes("全部完成"));
         h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r)}<button type="button" class="mg-gofind" data-find="${r.id}">去找人<i></i></button></div>`).join("") : empty("太好了，接下來的案子人都找齊了 🎉");
       } else if (cv === "done") {
         h += past.length ? years.map((y, yi) => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q || !yi ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("") : empty("還沒有結束的案子");
@@ -771,6 +771,7 @@
     const more = [[!r["負責人姓名"] && !isCrew, subRow, "代班"], [!r["巡演"], tourRow, "巡演"], [!loadMain, loadRow, "裝車"]].filter(q => q[0]);
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
+        ${isCrew ? ieRow("lead", `找我的技術頭${T.help("這一檔找你來幫忙的技術頭（TD、ME、PA、SM），會顯示在你的時段明細截圖上，方便對帳。")}`, r["找我的人"] ? esc(r["找我的人"]) : "", { editor: () => ieIn("ie_v", r["找我的人"], (T.cfg.lead ? "沒填就用設定裡的：" + T.cfg.lead : "例如：王大明")), read: (b) => ({ "找我的人": v(b, "#ie_v") }) }) : ""}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
         ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, bind: (b) => { const a = b.querySelector("#ie_s"), z = b.querySelector("#ie_e"); a.onchange = () => { if (!z.value || z.value < a.value) z.value = a.value; }; }, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; }, save: (x) => saveDates(x) })}
         ${loadMain ? loadRow : ""}
@@ -995,7 +996,10 @@
         const vals = { "我的出席": off.length || sub ? JSON.stringify({ off, sub }) : "" };
         if (off.length === keys.length && sub) vals["負責人姓名"] = sub;                       // 整檔代班
         else if (r["負責人姓名"] && r["負責人姓名"] === att.sub) vals["負責人姓名"] = null;     // 原本整檔代班，現在又回來了
-        try { await store().update("cases", id, vals); dirty = true; await loadKind("cases", true); shut(); if (T.toast) T.toast("已儲存"); keepScroll = true; caseBoard(id); }
+        try {
+          await store().update("cases", id, vals); dirty = true; await loadKind("cases", true); shut(); if (T.toast) T.toast("已儲存"); keepScroll = true; caseBoard(id);
+          if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, off, att.off).catch(() => {});   // 打卡：不在的那幾天標「沒上班」
+        }
         catch (e) { ok.disabled = false; ok.textContent = "儲存"; alert("沒存成功：" + ((e && e.message) || e)); }
       };
     };

@@ -81,7 +81,29 @@ assert h.count(_a) == 1; h = h.replace(_a, "  .tax-v{font-size:1.45em;font-weigh
 
 # 我當 Crew 的案子：打卡照常，結案只有「我的時段明細」（跟個人打卡一樣）
 _a = "    id: idOf(r.url), url: r.url, title: unesc(r[\"案名\"] || \"\"),"
-assert h.count(_a) == 1; h = h.replace(_a, _a + " role: String(r[\"職位\"] || \"\"),", 1)
+assert h.count(_a) == 1; h = h.replace(_a, _a + " role: String(r[\"職位\"] || \"\"), lead: unesc(r[\"找我的人\"] || \"\"),", 1)
 _a = "    const tabs = PHASE_TABS[phase];\n    if (!tabs.some(([k]) => k === ptab)) ptab = tabs[0][0];"
 assert h.count(_a) == 1
 h = h.replace(_a, "    const tabs = c && c.role === \"Crew\" ? (phase === \"close\" ? [[\"mine\", \"我的時段明細\"]] : [[\"punch\", \"每日打卡\"]]) : PHASE_TABS[phase];\n    if (!tabs.some(([k]) => k === ptab)) ptab = tabs[0][0];", 1)
+
+# Crew 案子的打卡：不用幫別人記（藏起「特殊上下班時間・＋其他人」）
+_a = "    if (!tabs.some(([k]) => k === ptab)) ptab = tabs[0][0];"
+assert h.count(_a) == 1
+h = h.replace(_a, _a + "\n    document.documentElement.classList.toggle(\"tdh-crewcase\", !!(c && c.role === \"Crew\"));", 1)
+h = h.replace("</style>", "  .tdh-crewcase .day .crew,.tdh-crewcase .day .crewx{display:none!important}\n</style>", 1)
+# 我在 Call Time 拿掉的日子 → 打卡自動標「當天沒上班」；加回來的日子取消
+_a = "    async shot(cid, kind) {"
+assert h.count(_a) == 1
+h = h.replace(_a, r"""    async markOff(cid, off, prev) {
+      for (let i = 0; i < 60 && !mcp; i++) await new Promise(r => setTimeout(r, 100));
+      loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150));
+      const c = cases.find(x => x.id === cid); if (!c) return;
+      delete recs[c.id]; const rec = recOf(c); let n = 0;
+      rec.days.forEach(d => {
+        const k = d.stage === "裝車" ? "裝車" : `${d.date.getMonth() + 1}/${d.date.getDate()}`;
+        if (off.includes(k) && !d.off) { d.off = true; n++; }
+        else if (!off.includes(k) && prev.includes(k) && d.off) { d.off = false; n++; }
+      });
+      if (n) { saveRec(c); try { render(); } catch (e) {} }
+    },
+""" + _a, 1)

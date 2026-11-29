@@ -49,6 +49,9 @@ async def main():
         if await pg.locator(".tt-next").count():
             await pg.click(".tt-next"); await pg.wait_for_timeout(800); await shot("f3b_find2")
             if await pg.locator(".tt-skip").count(): await pg.click(".tt-skip"); await pg.wait_for_timeout(500)
+        for _ in range(8):
+            if await pg.locator(".tdh-tour .tt-skip:visible").count(): await pg.click(".tdh-tour .tt-skip"); await pg.wait_for_timeout(500)
+            else: break
         await pg.click('.tdh-tabbar [data-t="live"]'); await pg.wait_for_timeout(4000); await shot("t_live1")
         for k in range(3):
             if await pg.locator(".tt-next").count(): await pg.click(".tt-next"); await pg.wait_for_timeout(800); await shot(f"t_live{k+2}")
@@ -57,10 +60,13 @@ async def main():
         for k in range(2):
             if await pg.locator(".tt-next").count(): await pg.click(".tt-next"); await pg.wait_for_timeout(800); await shot(f"t_close{k+2}")
         if await pg.locator(".tt-skip").count(): await pg.click(".tt-skip"); await pg.wait_for_timeout(500)
+        if await pg.locator(".tdh-tour .tt-skip:visible").count(): await pg.click(".tdh-tour .tt-skip"); await pg.wait_for_timeout(500)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(1500)
         print("VENUES", await pg.evaluate("window.__tdh.store().list('venue',true).then(r=>r.length)"))
         print("LISTS", await pg.evaluate("Promise.all(['cases','crew','venue','troupe'].map(k=>window.__tdh.store().list(k,true).then(r=>k+':'+r.length+':'+r.map(x=>x['案名']||x['姓名']||'').join(','))))"), await pg.evaluate("localStorage.getItem('tdh.seeded')"))
         print("FIND", (await pg.inner_text("#findView"))[:300].replace("\n"," / "))
+        await pg.wait_for_timeout(1500)
+        if await pg.locator(".tdh-tour .tt-skip:visible").count(): await pg.click(".tdh-tour .tt-skip"); await pg.wait_for_timeout(500)
         await pg.locator(".tdh-menu:visible").first.click(); await pg.wait_for_timeout(500); await pg.click('.tdh-drawer [data-v="cases"]'); await pg.wait_for_timeout(2500); await shot("f4_cases")
         for v in ["month","need","done","list"]: await pg.click(f'.mg-views [data-v="{v}"]'); await pg.wait_for_timeout(500); await shot("f4_"+v)
         n0 = await pg.evaluate("window.__tdh.store().list('cases',true).then(r=>r.length)")

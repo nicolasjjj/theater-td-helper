@@ -15,19 +15,19 @@
     const t1 = await st.create("troupe", { "劇團名稱": TAG + "光點劇團", "抬頭": "光點劇團有限公司（測試）", "統編": "12345678", "寄送地址": "台北市中正區（測試地址）", "聯絡人": "王製作", "電話": "0900-000-001" });
     const t2 = await st.create("troupe", { "劇團名稱": TAG + "小島劇場", "聯絡人": "李舞監", "電話": "0900-000-002" });
     const names = ["王小明", "陳阿美", "林大偉"], homes = ["台北", "新北", "桃園"];
-    for (let i = 0; i < names.length; i++) await st.create("crew", { "姓名": TAG + names[i], "居住地區": homes[i], "電話": "0900-000-10" + i, "備註": "測試用，可以刪掉" });
+    if (!solo()) for (let i = 0; i < names.length; i++) await st.create("crew", { "姓名": TAG + names[i], "居住地區": homes[i], "電話": "0900-000-10" + i, "備註": "測試用，可以刪掉" });
     const vid = (vn[0] || {}).id ? [vn[0].id] : [];
     const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return T.isoDay(d); };
     const mon = (() => { const d = new Date(); return -((d.getDay() + 6) % 7); })();   // 這週一距離今天幾天
     const N = names.map(n => TAG + n), all3 = N.join("、"), two = N.slice(0, 2).join("、");
     const mk = async (title, s0, e0, l0, troupe, stat, fill) => {
-      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, fill ? (i === 0 || i === arr.length - 1 || i <= 2 ? all3 : two) : ""]);
-      await st.create("cases", { "案名": TAG + title, "職位": "負責人", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
+      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, fill && !solo() ? (i === 0 || i === arr.length - 1 || i <= 2 ? all3 : two) : ""]);
+      await st.create("cases", { "案名": TAG + title, "職位": solo() ? "Crew" : "負責人", "找我的人": solo() ? TAG + "李技術" : "", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
         "人力分配": "全程1帶2，裝2天+拆台1帶6", "Crew 狀態": stat }, { notes: ["抬頭：", "統編："], table: rows });
     };
     await mk("上個月的戲（已結束）", day(-35), day(-29), day(-36), t1, ["全部完成"], true);
     await mk("這週的戲（進場中）", day(mon), day(mon + 5), day(mon - 1), t1, ["全部完成"], true);
-    await mk("下個月的戲（還在找人）", day(30), day(36), day(29), t2, ["全程缺1", "裝拆缺2"], false);
+    if (!solo()) await mk("下個月的戲（還在找人）", day(30), day(36), day(29), t2, ["全程缺1", "裝拆缺2"], false);
     return true;
   }
   async function removeSamples(onStep) {
@@ -46,16 +46,16 @@
   const vis = (sel) => { if (!sel) return null; const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }); return els[0] || null; };
   const TOURS = {
     main: () => solo() ? [
-      [null, "歡迎使用劇場幫幫", "你選了「個人打卡」模式：每天記自己的上下班，結案時直接拿到自己的時段明細。我們帶你看一下畫面。"],
+      [null, "歡迎使用劇場幫幫", "你的職稱是 Crew／助理，畫面只留下你需要的：每天記自己的上下班，結案時直接拿到自己的時段明細。我們先放了兩筆名字有「【測試】」的案子讓你試玩，之後到「設定」可以一鍵刪掉。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「我的案子」：每一檔的資料。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
-      [null, "先把資料建進來", "有了自己的案子，打卡和明細才有東西可以用。", "todo"],
+      [null, "先把資料建進來", "接到案子就建一筆：案名、日期、找你的技術頭。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
-      ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、超時、沒上班也能記。"],
+      ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
       [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
     ],

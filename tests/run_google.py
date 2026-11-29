@@ -126,7 +126,7 @@ async def main():
         await pg.locator(".mg-ct [data-me]").nth(2).click(); await pg.wait_for_timeout(600)
         await pg.click('.cf-opt [data-v="some"]'); await pg.locator(".cf-row").nth(2).click(); await pg.fill("#meSub", "王代班"); await shot("g19_me"); await pg.click("#meOk"); await pg.wait_for_timeout(4000)
         await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("g20_me_table")
-        cs = [v["v"] for v in fc.recs["u1"].values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]; print("ATT", cs["我的出席"], "SUB", cs["負責人姓名"])
+        cs = [v["v"] for v in fc.recs["u1"].values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]; print("ATT", cs["我的出席"], "SUB", cs["負責人姓名"]); await pg.wait_for_timeout(5000); cs = [v["v"] for v in fc.recs["u1"].values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]; print("PUNCH", repr(cs["打卡"])[:300])
         for e in sorted(CAL["cal"].values(), key=lambda e: e["start"]["date"]): print("EVENT2", e["id"][-2:], e["summary"], e["start"], e["end"], e["extendedProperties"]["private"].get("k"))
         print("errors:", errs[:10])
         R = fc.recs["u1"]; print("KINDS", {k: sum(1 for v in R.values() if v["kind"] == k) for k in ["cases","crew","venue","troupe"]})
