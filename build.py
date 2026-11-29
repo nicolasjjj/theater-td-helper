@@ -313,5 +313,7 @@ for a, b in [
     "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}],
 }, ensure_ascii=False), encoding="utf-8")
 import shutil
-for f in (ROOT / "static").glob("*"): shutil.copy(f, out / f.name)
+for f in (ROOT / "static").glob("*"):
+    if f.is_dir(): shutil.copytree(f, out / f.name, dirs_exist_ok=True)
+    else: shutil.copy(f, out / f.name)
 print("built", VERSION, len(h), "bytes")
