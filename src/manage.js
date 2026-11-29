@@ -228,6 +228,8 @@
   .mg-act{display:flex;gap:8px;margin-top:12px}.mg-act button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
   .mg-act .pri{background:var(--accent);color:var(--accent-ink)}.mg-act .dan{background:transparent;border:1px solid var(--line);color:var(--tdh-dan);font-weight:500}
   .mg-err{color:var(--tdh-dan);font-size:13px;margin-top:8px}
+  .mg-rt{display:inline-block;vertical-align:2px;font-size:11px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;margin-right:7px;background:var(--accent);color:var(--accent-ink,#fff)}
+  .mg-rt.c{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
   .mg-sub{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
   .mg-sub button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
   .mg-sub button.on{background:var(--sel);border-color:var(--accent);color:var(--accent);font-weight:700}
@@ -353,11 +355,14 @@
       const live = rows.filter(r => !st(r) || st(r) >= t).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
       const past = rows.filter(r => st(r) && st(r) < t).sort((a, b) => st(b).localeCompare(st(a)));
       const years = [...new Set(past.map(r => st(r).slice(0, 4)))];
+      // 每個案子前面標我在這檔的職位（TD／Crew）；職稱本來就是 Crew 的人不用標
+      const LT0 = window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD";
+      const roleTag = (r) => T.solo && T.solo() ? "" : r["職位"] === "Crew" ? `<span class="mg-rt c">Crew</span>` : `<span class="mg-rt">${esc(LT0)}</span>`;
       const item = (r) => {
         const d = r["進場日期"], v = (r["進場地點"] || []).map(id => nameOf("venue", id)).filter(Boolean).join("、");
         const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
-        const tags = r["職位"] === "Crew" ? `<span class="tg">Crew</span>` : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
-        return `<button class="mg-it" data-id="${r.id}"><b>${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
+        const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
+        return `<button class="mg-it" data-id="${r.id}"><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
       };
       const wk = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return T.isoDay(d); })();
       const recent = rows.filter(r => !st(r) || st(r) >= wk).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
@@ -368,9 +373,9 @@
         const card = (r) => {
           const d = r["進場日期"], v = (r["進場地點"] || []).map(id => nameOf("venue", id)).filter(Boolean).join("、");
           const done = (r["Crew 狀態"] || []).includes("全部完成"), need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
-          return `<button class="mg-mc" data-id="${r.id}"><span class="dot ${done ? "ok" : need.length ? "w" : ""}"></span><b>${esc(r["案名"] || "（未命名）")}</b>
+          return `<button class="mg-mc" data-id="${r.id}"><span class="dot ${done ? "ok" : need.length ? "w" : ""}"></span><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b>
             <small>${d ? md(d.start) + (d.end && d.end !== d.start ? " → " + md(d.end) : "") : "還沒填日期"}</small>${v ? `<small class="v">${esc(v)}</small>` : ""}
-            <span class="tgs">${r["職位"] === "Crew" ? `<span class="tg">Crew</span>` : done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
+            <span class="tgs">${r["職位"] === "Crew" ? "" : done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
         };
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {
@@ -773,7 +778,7 @@
     const more = [[!r["負責人姓名"] && !isCrew, subRow, "代班"], [!r["巡演"], tourRow, "巡演"], [!loadMain, loadRow, "裝車"]].filter(q => q[0]);
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
-        ${isCrew ? ieRow("lead", `找我的技術頭${T.help("這一檔找你來幫忙的技術頭（TD、ME、PA、SM），會顯示在你的時段明細截圖上，方便對帳。")}`, r["找我的人"] ? esc(r["找我的人"]) : "", { editor: () => ieIn("ie_v", r["找我的人"], (T.cfg.lead ? "沒填就用設定裡的：" + T.cfg.lead : "例如：王大明")), read: (b) => ({ "找我的人": v(b, "#ie_v") }) }) : ""}
+        ${isCrew ? ieRow("lead", `Call你的人${T.help("這一檔 Call 你來幫忙的人（通常是那組的 TD、ME、PA、SM），會顯示在你的時段明細截圖上，方便對帳。")}`, r["找我的人"] ? esc(r["找我的人"]) : "", { editor: () => ieIn("ie_v", r["找我的人"], (T.cfg.lead ? "沒填就用設定裡的：" + T.cfg.lead : "例如：王大明")), read: (b) => ({ "找我的人": v(b, "#ie_v") }) }) : ""}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
         ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, bind: (b) => { const a = b.querySelector("#ie_s"), z = b.querySelector("#ie_e"); a.onchange = () => { if (!z.value || z.value < a.value) z.value = a.value; }; }, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; }, save: (x) => saveDates(x) })}
         ${loadMain ? loadRow : ""}
