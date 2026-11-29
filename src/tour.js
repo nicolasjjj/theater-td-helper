@@ -77,9 +77,9 @@
       ["#punchView .mine-card", "我的時段明細", "每天的段數和金額。按下面的按鈕可以全螢幕截圖，或複製文字傳給製作方。"],
     ] : [
       ["#caseSel", "選案子", "選要結案的那一檔。"],
-      ["#punchView .ptabs", "四個步驟", "時段費 → 時段表 → 給 Crew → 截圖，照順序點就好。"],
-      ["#punchView .card.rates", "Crew 時段費", "填每個人一段多少錢，時段表和給 Crew 的明細會自動算好金額。"],
-      ["#punchView .card.prep", "前置與我的時段費", "有前置工作（技協、開會）和你自己的時段費，填在這裡。"],
+      ["#punchView .ptabs", "三個步驟", "時段費 → 時段表 → 給 Crew，照順序點就好。"],
+      ["#punchView .card.rates", "Crew 時段費", "點名字填他一段多少錢；「全部套用」可以一次填給還沒填的人。時段表和給 Crew 的明細會自動算好金額。"],
+      ["#punchView .card.prep", "我的時段費 / 前置時段", "你自己的時段費，還有前置工作（技協、開會）的段數，點一下那一列就能填。"],
     ],
   };
   function runTour(name, onDone) {

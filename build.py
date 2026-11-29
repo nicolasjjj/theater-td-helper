@@ -159,6 +159,7 @@ head_extra = f"""<meta name="apple-mobile-web-app-capable" content="yes">
 <script>\n{(ROOT/'src/shim.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/google.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/gstore.js').read_text()}\n</script>
+<script>\n{(ROOT/'src/calendar.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/xlsx.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/setup.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/manage.js').read_text()}\n</script>
@@ -166,13 +167,15 @@ head_extra = f"""<meta name="apple-mobile-web-app-capable" content="yes">
 <script>\n{(ROOT/'src/tour.js').read_text()}\n</script>
 """
 rep("</head>", head_extra + "</head>", 1)
+# 畫面固定不縮放：點輸入框時 iPhone 不會自動放大
+rep('<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">', 1)
 
 out = ROOT / "dist"; out.mkdir(exist_ok=True)
 # 框架 D：截圖搬到結案、找人卡片標上案子網址
 for a, b in [
     ('c.className = "card" + (selected.has(i.key) ? " sel" : "");', 'c.className = "card" + (selected.has(i.key) ? " sel" : ""); c.dataset.url = i.url || "";'),
     ('const PHASE_TABS = { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] };',
-     'const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"], ["shot", "截圖"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] };'),
+     'const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] };'),
 ]:
     assert a in h, a[:40]; h = h.replace(a, b)
 # 找人頁：標題、卡片按鈕、只列 20 位常找的 Crew、「詳細資訊」跳到案子看板的 Call Time
@@ -252,6 +255,7 @@ for a, b in [
 # 日間／夜間模式可以手動切換：<html data-theme="light|dark">；沒設定就跟著系統
 h, n = re.subn(r'@media \(prefers-color-scheme: dark\)\{\s*:root\{([^}]*)\}\s*\}', lambda m: "@media (prefers-color-scheme: dark){:root:not([data-theme=light]){" + m.group(1) + "}} :root[data-theme=dark]{" + m.group(1) + "}", h)
 print("theme blocks", n)
+exec(open(ROOT / 'src' / 'build_pe.py', encoding='utf-8').read())
 # 找人頁 ＋Crew：TD 那列不用顯示（到案子看板改）；搜尋找不到 → 一鍵新增全新 Crew
 for a, b in [
     ("""        <div class="clabel">已確定（${yes.length}）・點名字可修改或取消</div>${gHtml || `<div class="note">還沒有</div>`}

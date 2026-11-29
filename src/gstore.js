@@ -168,6 +168,7 @@
     }
     if (Object.keys(patch).length) await ops([{ op: "put", kind: rec.kind, id: rec.id, v: patch }]);
     T.snap.drop(k => k === SNAPK);
+    if (rec.kind === "cases" && T.cal && ["案名", "進場日期", "裝車時間", "進場地點", "劇團", "人力分配"].some(f => f in patch)) T.cal.changed(rec.id);
   }
   async function updateProps(pageId, props) {
     const rec = await recOf(pageId);
@@ -187,6 +188,7 @@
     await ops([{ op: "set", kind, id, v }]);
     const rec = { id, kind, v };
     c[kind].rows.push(rec); c.byId[id] = rec; T.snap.drop(k => k === SNAPK);
+    if (kind === "cases" && T.cal) T.cal.changed(id);
     return id;
   }
   async function remove(kind, id) {
@@ -194,10 +196,11 @@
     await ops([{ op: "del", id: h }]);
     if (cache && cache.byId[h]) { const rec = cache.byId[h]; delete cache.byId[h]; cache[rec.kind].rows = cache[rec.kind].rows.filter(r => r !== rec); }
     T.snap.drop(k => k === SNAPK);
+    if (kind === "cases" && T.cal) T.cal.changed(h);
   }
 
   // ---------- 個人設定也存在雲端：換手機、刪了主畫面圖示，登入同一個 Google 帳號就回來 ----------
-  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme"];
+  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme", "calId", "calOn"];
   async function prefsGet() {
     try { const c = await load(true); const p = c.prefs; if (!p) return null; const o = {}; PREF_KEYS.forEach(k => { if (p[k] !== undefined) o[k] = p[k] || ""; }); return o; }
     catch (e) { return null; }

@@ -13,7 +13,7 @@ CLOCK = "try{localStorage.setItem('tdh.tour','1');localStorage.setItem('tdh.seed
 U = "http://127.0.0.1:8802/"
 
 async def main():
-    fg = FakeGoogle(); fc = FakeCloud()
+    fg = FakeGoogle(); fc = FakeCloud(); CAL = {}
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
@@ -29,6 +29,19 @@ async def main():
             if "accounts.google.com" in u:
                 st = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["state"][0]
                 return await route.fulfill(status=302, headers={"Location": U + "?code=abc&state=" + st})
+            if "/calendar/v3/" in u:
+                path = urllib.parse.urlparse(u).path.split("/calendar/v3")[1]; body = json.loads(r.post_data) if r.post_data else None
+                if path == "/calendars" and r.method == "POST": CAL["cal"] = {}; return await route.fulfill(json={"id": "cal1", "summary": body["summary"]})
+                if path.startswith("/calendars/cal1/events"):
+                    evs = CAL.setdefault("cal", {}); rest = path[len("/calendars/cal1/events"):].strip("/")
+                    if not rest and r.method == "GET": return await route.fulfill(json={"items": list(evs.values())})
+                    if not rest and r.method == "POST": evs[body["id"]] = body; return await route.fulfill(json=body)
+                    if r.method == "PUT":
+                        if rest not in evs: return await route.fulfill(status=404, json={"error": {"message": "Not Found"}})
+                        evs[rest] = body; return await route.fulfill(json=body)
+                    if r.method == "DELETE": evs.pop(rest, None); return await route.fulfill(status=204, body="")
+                if path == "/calendars/cal1": return await route.fulfill(json={"id": "cal1"}) if "cal" in CAL else await route.fulfill(status=404, json={})
+                return await route.fulfill(status=404, json={})
             if "/api/data" in u:
                 st, js = fc.handle(r.method, u, json.loads(r.post_data) if r.post_data else None, r.headers.get("authorization"))
                 if st != 200: print("CLOUD", st, r.method, u, js)
@@ -94,6 +107,15 @@ async def main():
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3000)
         await pg.click('.tdh-tabbar [data-t="lists"]'); await pg.wait_for_timeout(1200); await pg.click("#mgGear"); await pg.wait_for_timeout(1500); await shot("g16_settings_top_dark"); await pg.evaluate("document.querySelector('.tdh-ov').scrollTop=9999"); await shot("g15_settings_dark")
         await pg.emulate_media(color_scheme="light"); await pg.evaluate("document.querySelector('.tdh-ov').scrollTop=0"); await shot("g17_settings_light")
+        # Google 日曆：開啟同步 → 每個有日期的案子一個活動；在日曆上拖動 → 改回案子
+        await pg.evaluate("window.__tdh.setCfg({gScope:'openid https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.app.created'})")
+        await pg.evaluate("window.__tdh.openSettings()"); await pg.wait_for_timeout(800); await pg.click("#tdhCalOn"); await pg.wait_for_timeout(3000)
+        await pg.evaluate("document.querySelector('#tdhCalMsg').scrollIntoView()"); await shot("g18_cal"); print("CALMSG", await pg.inner_text("#tdhCalMsg"))
+        ev = list(CAL["cal"].values())[0]; print("EVENT", ev["summary"], ev["start"], ev["end"], ev["location"], ev["extendedProperties"])
+        ev["start"] = {"date": "2026-12-15"}; ev["end"] = {"date": "2026-12-19"}   # 拖到後面 6 天、多一天
+        await pg.evaluate("localStorage.removeItem('tdh.calPull:u1')"); n = await pg.evaluate("window.__tdh.cal.pull()"); await pg.wait_for_timeout(1500)
+        cs = [v["v"] for v in fc.recs["u1"].values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]
+        print("PULLED", n, cs["進場日期"], cs["裝車時間"], json.loads(cs["內容"])["table"])
         print("errors:", errs[:10])
         R = fc.recs["u1"]; print("KINDS", {k: sum(1 for v in R.values() if v["kind"] == k) for k in ["cases","crew","venue","troupe"]})
         cs = [v["v"] for v in R.values() if v["kind"] == "cases" and v["v"].get("案名") == "午後的信"][0]

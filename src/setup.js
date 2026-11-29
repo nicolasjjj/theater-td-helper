@@ -169,6 +169,11 @@
             <button id="tdhTokGo" style="display:block;width:100%">連線並開始搬</button></div>
           ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div></div>
+        <div class="tdh-st"><h2>Google 日曆${T.help("在你的 Google 日曆建一個「劇場幫幫」日曆，每個案子一個整天的活動（有裝車就從裝車那天開始，到進場最後一天）。App 裡改日期，日曆馬上跟著改；在日曆上拖動活動，下次打開 App 時案子也會改過來。劇場幫幫只動得到這個日曆，看不到你其他的日曆。")}</h2>
+          <p id="tdhCalSt">${T.cal && T.cal.on() ? "✓ 同步中：Google 日曆裡的「劇場幫幫」" : "還沒開啟"}</p>
+          ${T.cal && T.cal.on() ? `<button class="ghost" id="tdhCalNow" style="margin-top:6px">現在全部重新同步</button><button class="ghost" id="tdhCalOff" style="margin-top:6px">關閉同步</button>` : `<button id="tdhCalOn" style="margin-top:6px">同步到 Google 日曆</button>`}
+          <p style="margin-top:10px;font-size:14px;color:#6e685f">iPhone 用 Apple 行事曆的話：到 iPhone「設定 → App → 行事曆 → 行事曆帳號」加入同一個 Google 帳號，打開「劇場幫幫」日曆，兩邊就都看得到、都能改。</p>
+          <div class="tdh-res" id="tdhCalMsg"></div></div>
         <div class="tdh-end"><button class="danger" id="tdhOut">登出</button></div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.cloudReady)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
@@ -255,6 +260,15 @@
       }
     })();
     // 設定裡：再搬一次舊資料
+    // Google 日曆
+    const calRun = async (fn) => {
+      const msg = $("tdhCalMsg"); ov.querySelectorAll("#tdhCalOn,#tdhCalNow,#tdhCalOff").forEach(x => x.disabled = true);
+      try { const n = await fn((m) => { msg.textContent = m; }); if (n === -1) return; msg.innerHTML = `<div class="ok">✓ 已同步 ${n} 個案子到 Google 日曆</div>`; changed = true; }
+      catch (e) { msg.innerHTML = `<div class="no">同步失敗：${esc(e.message || e)}</div>`; ov.querySelectorAll("#tdhCalOn,#tdhCalNow,#tdhCalOff").forEach(x => x.disabled = false); }
+    };
+    if ($("tdhCalOn")) $("tdhCalOn").onclick = () => calRun((s) => T.cal.enable(s));
+    if ($("tdhCalNow")) $("tdhCalNow").onclick = () => calRun((s) => T.cal.pushAll(s));
+    if ($("tdhCalOff")) $("tdhCalOff").onclick = () => { if (!confirm("關閉後，App 裡的改動不會再同步到 Google 日曆（日曆上已經有的活動會留著）。")) return; T.cal.disable(); $("tdhCalSt").textContent = "已關閉"; changed = true; };
     const runImp = async (src, tmpTok) => {
       const msg = $("tdhImpMsg"); ov.querySelectorAll("[data-imp],#tdhTokGo").forEach(x => x.disabled = true);
       try { const n = await T.gstore.importFrom(src, (m) => { msg.textContent = m; }); msg.innerHTML = `<div class="ok">✓ 搬好了，共 ${n} 筆</div>`; changed = true; if ($("tdhNTok")) $("tdhNTok").style.display = "none"; }
@@ -349,6 +363,16 @@
     if (T.cfg.mode !== "google" && notionReady()) T.setCfg({ mode: "notion" });
     const r = await T.googleReturn;
     if (r && r.ok && r.after === "setup") { open(false, "google"); return; }
+    if (r && r.ok && r.after === "calendar") {
+      const b = document.createElement("div");
+      b.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:10000;background:#2f5d50;color:#fff;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;box-shadow:0 4px 16px rgba(0,0,0,.2)";
+      document.body.appendChild(b);
+      if (!T.google.hasCal()) { b.style.background = "#b3261e"; b.textContent = "Google 沒有給日曆權限：登入時「劇場幫幫」日曆那一項要打勾。"; setTimeout(() => b.remove(), 9000); return; }
+      b.textContent = "同步到 Google 日曆中…";
+      try { const n = await T.cal.enable((m) => { b.textContent = m; }); b.textContent = `✓ 已同步 ${n} 個案子到 Google 日曆的「劇場幫幫」`; }
+      catch (e) { b.style.background = "#b3261e"; b.textContent = "日曆同步失敗：" + (e.message || e); }
+      b.onclick = () => b.remove(); setTimeout(() => b.remove(), 9000); return;
+    }
     if (need()) open(false);
     if (!r) return;
     const b = document.createElement("div");

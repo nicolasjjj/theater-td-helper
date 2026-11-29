@@ -75,6 +75,12 @@ async def main():
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3000); await shot("d1_find2")
         await pg.click('.card:has-text("午後的信") .tblBtn'); await pg.wait_for_timeout(3000); await shot("d1_detail")
         await pg.click('.tdh-tabbar [data-t="close"]'); await pg.wait_for_timeout(4000); await shot("d1_close")
+        print("CLOSE TABS", await pg.inner_text("#punchView .ptabs"))
+        await pg.click('.pe [data-pe="tdRate"]'); await pg.wait_for_timeout(450); await pg.fill(".pe .ie-ed.open input", "1400"); await shot("d1_close_edit"); await pg.click(".pe .ie-ed.open [data-ok]"); await pg.wait_for_timeout(1500)
+        await pg.click('.pe [data-pe="rateAll"]'); await pg.wait_for_timeout(450); await pg.fill(".pe .ie-ed.open input", "900"); await pg.click(".pe .ie-ed.open [data-ok]"); await pg.wait_for_timeout(1500)
+        await shot("d1_close_after"); print("CLOSE PE", (await pg.inner_text(".card.prep.pe")).replace("\n"," | "), "||", (await pg.inner_text(".card.rates.pe")).replace("\n"," | "))
+        await pg.evaluate("window.__tdh.store().list('cases').then(r=>window.__tdh.showTab('cases',{caseId:r.find(x=>x['案名']==='午後的信').id}))"); await pg.wait_for_timeout(2500)
+        await pg.click('[data-shot="crew"]'); await pg.wait_for_timeout(4000); await shot("d1_shot_crew"); print("SHOT", (await pg.inner_text("#shotLayer"))[:150].replace("\n"," | ")); await pg.click("#shotLayer"); await pg.wait_for_timeout(500)
         # D2
         await pg.goto(U + "?ui=D2"); await pg.wait_for_timeout(4500); await shot("d2_home")
         await pg.click('.cd:has-text("午後的信") [data-go="live"]'); await pg.wait_for_timeout(4000); await shot("d2_live")

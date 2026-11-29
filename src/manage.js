@@ -177,6 +177,8 @@
   #mgBody.a-fade{animation:mgFade .3s cubic-bezier(.2,.8,.2,1) both}
   #mgBody.a-list .mg-it,#mgBody.a-list .mg-card,#mgBody.a-list .mg-h,#mgBody.a-list details{animation:mgItem .38s cubic-bezier(.2,.8,.2,1) both}
   #mgBody.a-list .mg-it:nth-of-type(2){animation-delay:.03s}#mgBody.a-list .mg-it:nth-of-type(3){animation-delay:.06s}#mgBody.a-list .mg-it:nth-of-type(4){animation-delay:.09s}#mgBody.a-list .mg-it:nth-of-type(5){animation-delay:.12s}#mgBody.a-list .mg-it:nth-of-type(n+6){animation-delay:.15s}
+  .mg-shots{display:flex;flex-direction:column;gap:8px}.mg-shot{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:13px 16px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+  .mg-shot b{font-size:16px}.mg-shot span{font-size:13px;color:var(--muted)}.mg-shot:active{transform:scale(.98)}
   .mg-more{border-top:1px solid var(--line,#e6e1d8)}.mg-more>summary{list-style:none;cursor:pointer;padding:12px 2px;font-size:14px;color:var(--muted,#7a746a);display:flex;align-items:center;gap:8px}
   .mg-more>summary::-webkit-details-marker{display:none}.mg-in details.mg-more>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s;margin:0 4px 0 2px}
   .mg-in details.mg-more[open]>summary::before{transform:rotate(45deg)}.mg-more>summary small{margin-left:auto;font-size:12px;opacity:.7}
@@ -749,7 +751,7 @@
       const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
       await store().update("cases", id, x);
       if (!dd.start || ct.err || (ct.mode !== "google" && T.cfg.mode !== "google")) return;
-      const lab = (a) => String(a || "").replace(/\s*\(.*$/, "").trim(), keep = {};
+      const lab = T.ctKey, keep = {};
       ct.rows.forEach(q => { if (q.b) keep[lab(q.a)] = q.b; });
       const rows = T.callRows(dd.start, dd.end || dd.start, ll.start).map(q => ({ key: "", a: q[0], b: keep[lab(q[0])] || "" }));
       const have = new Set(rows.map(q => lab(q.a)));
@@ -778,10 +780,18 @@
       </div>
       <div class="mg-h mg-hrow" id="ctSec"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `<table class="mg-ct ro"><tbody>${ct.rows.map(x => `<tr><td>${esc(x.a)}</td><td><div class="mg-names">${splitNames(x.b).map(n => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}</span>`).join("") || `<span class="mg-none">—</span>`}</div></td></tr>`).join("")}</tbody></table><div class="mg-note">點名字可以改他排哪幾天、寫備註</div>${Object.keys(memo).length ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
+    h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。")}</div>
+      <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>舞台組人員名單</b><span>給製作：每天預計的人員（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
+      <button type="button" class="mg-shot" data-shot="tax"><b>抬頭・統編</b><span>${tr && (tr["抬頭"] || tr["統編"]) ? esc(tr["抬頭"] || "") + (tr["統編"] ? "・" + esc(tr["統編"]) : "") : "在上面的劇團資料填抬頭、統編"}</span></button></div>`;
     h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>` + delBtn("cases", id, r["案名"]);
     $("mgBody").innerHTML = h;
     if (keep) $("mgScroll").scrollTop = sy; else { $("mgScroll").scrollTop = 0; reveal("item"); }
     $("mgGoClose").onclick = () => T.showTab && T.showTab("close", { caseId: id });
+    $("mgBody").querySelectorAll("[data-shot]").forEach(b => b.onclick = async () => {
+      if (!window.__punch || !window.__punch.shot) return;
+      const t = b.querySelector("span").textContent; b.disabled = true; b.querySelector("span").textContent = "準備中…";
+      try { await window.__punch.shot(id, b.dataset.shot); } finally { b.disabled = false; b.querySelector("span").textContent = t; }
+    });
     bindIE("cases", id); bindDel("cases", id, r["案名"]);
     if (openIE) { const k0 = openIE; openIE = null; const row = $("mgBody").querySelector(`.kv.ie[data-ie="${k0}"]`); if (row) setTimeout(() => row.click(), 350); }
     const after = async (n, set, mt) => {
@@ -930,7 +940,7 @@
       B.querySelector("#etAdd").onclick = () => { read(); rows.push({ a: "", b: "" }); draw(); const ins = B.querySelectorAll("[data-i] input"); ins[ins.length - 1].focus(); };
       if (B.querySelector("#etRe")) B.querySelector("#etRe").onclick = () => {
         read();
-        const lab = (a) => String(a || "").replace(/\s*\(.*$/, "").trim(), keep = {};
+        const lab = T.ctKey, keep = {};
         rows.forEach(q => { if (q.b) keep[lab(q.a)] = q.b; });
         const nr = T.callRows(d.start, d.end || d.start, ld.start).map(q => ({ a: q[0], b: keep[lab(q[0])] || "" }));
         const have = new Set(nr.map(q => lab(q.a)));

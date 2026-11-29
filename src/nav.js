@@ -278,7 +278,7 @@
           const pill = stage === "find" ? (done ? `<span class="pill p-ok">人找齊了</span>` : `<span class="pill p-find">找人中</span>`) : stage === "live" ? `<span class="pill p-live">進場中</span>` : `<span class="pill p-close">等結案</span>`;
           const btn = stage === "find" ? `${done ? "" : `<button class="pri" data-go="find">找人</button>`}<button data-go="case">排班表</button>`
             : stage === "live" ? `<button class="pri" data-go="live">今天收工，打卡</button><button data-go="case">排班表</button>`
-            : `<button class="pri" data-go="sheet">時段表</button><button data-go="give">對帳卡</button><button data-go="shot">截圖</button>`;
+            : `<button class="pri" data-go="sheet">時段表</button><button data-go="give">對帳卡</button>`;
           return `<div class="cd" data-id="${c.id}"><div class="t"><b>${esc(tr ? `${tr}《${c["案名"]}》` : c["案名"])}</b>${pill}</div>
             <small>${l < s ? md(l) + " 裝車・" : ""}${md(s)}${e !== s ? " – " + md(e) : ""}${vn ? "　@" + esc(vn) : ""}</small>
             ${stage === "find" && !done ? need.map(x => `<span class="tg">${esc(x)}</span>`).join("") : ""}

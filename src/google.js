@@ -21,20 +21,22 @@
   const G = {
     get email() { return T.cfg.gEmail || ""; },
     get signedIn() { return !!T.cfg.gRefresh; },
+    CAL_SCOPE: "https://www.googleapis.com/auth/calendar.app.created",
+    hasCal() { return /calendar/.test(T.cfg.gScope || ""); },
     async ready() { return (await config()).ready; },
     // 導到 Google 登入；回來後頁面會重新載入。after：回來後要自動做的事（例如 "sheet"）
-    async login(after) {
+    async login(after, extra) {
       const c = await config();
       if (!c.ready) throw err("not_configured", "Google 登入還沒設定好");
       const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
       try { localStorage.setItem("tdh.gstate", JSON.stringify({ state, after: after || "", hash: location.hash })); } catch (e) {}
-      const q = new URLSearchParams({ client_id: c.clientId, redirect_uri: redirect(), response_type: "code", scope: SCOPE, access_type: "offline", prompt: "consent", include_granted_scopes: "true", state });
+      const q = new URLSearchParams({ client_id: c.clientId, redirect_uri: redirect(), response_type: "code", scope: SCOPE + (extra ? " " + extra : "") + (!extra && /calendar/.test(T.cfg.gScope || "") ? " " + G.CAL_SCOPE : ""), access_type: "offline", prompt: "consent", include_granted_scopes: "true", state });
       if (T.cfg.gEmail) q.set("login_hint", T.cfg.gEmail);
       location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + q;
       await new Promise(() => {});
     },
     logout() {
-      T.setCfg({ gRefresh: "", gEmail: "", gRoot: "", gSheetDir: "", gSession: "", gSessionExp: 0, cloud: "" });
+      T.setCfg({ gRefresh: "", gEmail: "", gRoot: "", gSheetDir: "", gSession: "", gSessionExp: 0, cloud: "", gScope: "" });
       access = null; try { localStorage.removeItem(AT); } catch (e) {}
     },
     async token() {
@@ -45,6 +47,7 @@
       if (!r.ok) { if (r.status === 401) G.logout(); throw err(r.status === 401 ? "google_login" : "tool_error", r.status === 401 ? "Google 登入過期了，請重新登入" : "Google 暫時沒有回應"); }
       saveAccess(j.access_token, j.expires_in || 3600);
       if (j.session) T.setCfg({ gSession: j.session, gSessionExp: j.session_exp || 0, cloud: j.uid || T.cfg.cloud || "" });
+      if (j.scope) T.setCfg({ gScope: j.scope });
       return access.t;
     },
     // 劇場幫幫雲端資料庫的登入憑證（30 天）：快過期就用 Google 換一張新的
@@ -123,6 +126,7 @@
     if (j.session) T.setCfg({ gSession: j.session, gSessionExp: j.session_exp || 0, cloud: j.uid || "" });
     T.setCfg(Object.assign({ gEmail: j.email || T.cfg.gEmail || "", gName: j.name || T.cfg.gName || "", gPic: j.picture || T.cfg.gPic || "" }, j.refresh_token ? { gRefresh: j.refresh_token } : {}));
     // 登入畫面上「雲端硬碟」那一項沒打勾：Google 不給存取檔案的權限
+    if (j.scope) T.setCfg({ gScope: j.scope });
     if (j.scope && !/drive\.file|auth\/drive\b/.test(j.scope)) { try { sessionStorage.setItem("tdh.noScope", "1"); } catch (e) {} }
     else { try { sessionStorage.removeItem("tdh.noScope"); } catch (e) {} }
     return { ok: true, after: saved.after || "" };

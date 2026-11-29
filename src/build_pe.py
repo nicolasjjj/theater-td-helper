@@ -1,0 +1,73 @@
+# 結案 → 時段費：改成跟看板一樣「點一下就能改」
+_h0 = h
+_a = h.index(': `<details class="card prep" ${prepOpen ? "open" : ""}><summary><b>前置與我的時段費</b>')
+_b = h.index('placeholder="例如 45000"></label></details>`;', _a) + len('placeholder="例如 45000"></label></details>`;')
+h = h[:_a] + r""": `<div class="card prep pe"><div class="pe-h"><b>我的時段費 / 前置時段</b><span>${c.tdFlat ? "整筆 $" + money(c.tdFlat) : c.tdRate ? "$" + money(c.tdRate) + " / 段" : "未填"}</span></div><div class="mg-kvs">
+        ${peRow("tdRate", "我的時段費", c.tdRate ? "$" + money(c.tdRate) + " / 段" : "")}
+        ${peRow("prepSeg", "前置時段", c.prepSeg ? fmtSeg(c.prepSeg) + " 段" : "")}
+        ${peRow("prepText", "前置內容", c.prep ? esc(c.prep).replace(/\n/g, "<br>") : "")}
+        ${c.tdName ? peRow("tdName", "這一檔的" + window.ROLE() + window.__tdh.help("這一檔請人代班時，時段表和明細上「" + window.ROLE() + "」那一列會用他的名字。在案子看板的「代班」也能改。"), esc(c.tdName)) : ""}
+        ${peRow("tdFlat", "整筆費用" + window.__tdh.help("已經跟製作談好整個案子的總價才填。填了以後，你自己的金額就用這個數字，不照段數 × 時段費計算。"), c.tdFlat ? "$" + money(c.tdFlat) : "")}
+      </div></div>`;""" + h[_b:]
+_a = h.index('      h += `<details class="card rates" ${ratesOpen ? "open" : ""}><summary><b>Crew 時段費</b>')
+_b = h.index('「時段費紀錄」。</div></details>`;', _a) + len('「時段費紀錄」。</div></details>`;')
+h = h[:_a] + r"""      h += `<div class="card rates pe"><div class="pe-h"><b>Crew 時段費</b><span>${names.filter(n => rec.rates[n]).length}/${names.length} 人已填</span></div><div class="mg-kvs">
+        ${names.length ? peRow("rateAll", "全部套用", "", "一次填給還沒填的人") : ""}
+        ${names.map(n => { const last = lastRate(crewByName[n]); return peRow("rate:" + n, esc(n), rec.rates[n] ? "$" + money(rec.rates[n]) : "", last ? "上次 " + last : ""); }).join("") || `<div class="note">還沒有 Crew</div>`}
+      </div><div class="note">填好的時段費也會記在這個人的 Crew 資料裡，下次會提示「上次」多少。</div></div>`;""" + h[_b:]
+_a = h.index('      if (document.querySelector(".rates")) \n      document.querySelector(".rates").ontoggle')
+_b = h.index('    document.querySelectorAll(".rateIn").forEach(inp => inp.onchange = () => { setRate(c, rec, inp.dataset.name, num(inp.value)); saveRec(c); render(); });', _a) + len('    document.querySelectorAll(".rateIn").forEach(inp => inp.onchange = () => { setRate(c, rec, inp.dataset.name, num(inp.value)); saveRec(c); render(); });')
+h = h[:_a] + r"""      if (document.querySelector(".pe")) bindPE(c, rec);
+      if ($("tdRate")) $("tdRate").onchange = () => { c.tdRate = num($("tdRate").value); updateProps(c.id, { "TD時段費": c.tdRate }); render(); };""" + h[_b:]
+_fn = r"""  // ---------- 結案 → 時段費：一列一列，點一下展開來改 ----------
+  const peRow = (k, label, show, ph) => `<div class="kv ie" data-pe="${esc(k)}"><span>${label}</span><b>${show || `<i class="ph">${ph || "點一下填寫"}</i>`}</b><em class="pen"></em></div><div class="ie-ed" data-ped="${esc(k)}"><div></div></div>`;
+  function bindPE(c, rec) {
+    const val = (k) => k === "tdRate" ? c.tdRate : k === "prepSeg" ? c.prepSeg : k === "prepText" ? c.prep : k === "tdName" ? c.tdName : k === "tdFlat" ? c.tdFlat : k.startsWith("rate:") ? rec.rates[k.slice(5)] : "";
+    const ph = (k) => k === "tdRate" ? "每一段多少，例如 1400" : k === "prepSeg" ? "例如 2" : k === "tdFlat" ? "例如 45000；沒有就空白" : k === "rateAll" ? "例如 900" : k.startsWith("rate:") ? (lastRate(crewByName[k.slice(5)]) ? "上次 " + lastRate(crewByName[k.slice(5)]) : "每一段多少") : "";
+    const closeAll = () => document.querySelectorAll(".pe .ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); });
+    document.querySelectorAll(".pe .kv.ie").forEach(row => row.onclick = (e) => {
+      if (e.target.closest(".tdh-q")) return;
+      const k = row.dataset.pe, box = [...document.querySelectorAll(".pe [data-ped]")].find(x => x.dataset.ped === k);
+      if (box.classList.contains("open")) { closeAll(); return; }
+      closeAll();
+      const v = val(k) ?? "", isNum = k !== "prepText" && k !== "tdName";
+      box.firstElementChild.innerHTML = `<div class="ie-in">${k === "prepText" ? `<textarea rows="3" placeholder="一行一項，例如：&#10;技協 1 段&#10;開會 1 段">${esc(v || "")}</textarea>` : `<input ${isNum ? 'inputmode="decimal"' : ""} value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off">`}</div>
+        <div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>${k === "rateAll" ? "套用到還沒填的人" : "儲存"}</button></div>`;
+      row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
+      const f = box.querySelector("input,textarea"); setTimeout(() => f.focus(), 280);
+      box.querySelector("[data-x]").onclick = closeAll;
+      if (f.tagName === "INPUT") f.onkeydown = (ev) => { if (ev.key === "Enter" && !ev.isComposing) box.querySelector("[data-ok]").click(); };
+      box.querySelector("[data-ok]").onclick = () => {
+        const raw = f.value.trim(), n = num(raw);
+        if (k === "tdRate") { c.tdRate = n; updateProps(c.id, { "TD時段費": n }); }
+        else if (k === "prepSeg") { c.prepSeg = n; updateProps(c.id, { "前置段數": n }); }
+        else if (k === "prepText") { c.prep = raw; updateProps(c.id, { "前置": raw || null }); }
+        else if (k === "tdName") { c.tdName = raw; updateProps(c.id, { "TD姓名": raw || null }); }
+        else if (k === "tdFlat") { c.tdFlat = n; updateProps(c.id, { "TD整筆費用": n }); }
+        else if (k === "rateAll") { if (!n) return; let m = 0; crewOrder(c, rec, tableMap(c)).forEach(nm => { if (!rec.rates[nm]) { setRate(c, rec, nm, n); m++; } }); saveRec(c); toast(m ? `已套用到 ${m} 個人` : "每個人都已經填了"); }
+        else if (k.startsWith("rate:")) { setRate(c, rec, k.slice(5), n); saveRec(c); }
+        render();
+      };
+    });
+  }
+"""
+assert h.count("  function crewOrder(c, rec, tmap) {") == 1
+h = h.replace("  function crewOrder(c, rec, tmap) {", _fn + "  function crewOrder(c, rec, tmap) {", 1)
+h = h.replace("</style>", "  .pe .pe-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.pe .pe-h span{color:var(--muted);font-size:14px}\n  .pe .mg-kvs .kv>span{flex:0 0 92px;display:flex;align-items:center;gap:4px}.pe .mg-kvs .kv>span .tdh-q{width:18px;height:18px;min-width:18px;font-size:11px;margin:0}\n</style>", 1)
+assert h != _h0
+
+# 截圖（抬頭統編、給製作的人員名單）搬到案子看板：看板呼叫 window.__punch.shot(案子id, "tax" | "crew")
+_a = "    refresh() { Object.keys(tables).forEach(k => delete tables[k]); loadAll(); },"
+assert h.count(_a) == 1
+h = h.replace(_a, _a + r"""
+    async shot(cid, kind) {
+      for (let i = 0; i < 60 && !mcp; i++) await new Promise(r => setTimeout(r, 100));
+      if (!loaded) { loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150)); }
+      let c = cases.find(x => x.id === cid);
+      if (!c) { loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150)); c = cases.find(x => x.id === cid); }
+      if (!c) { toast("先填好進場日期，才能產生截圖"); return; }
+      delete tables[c.id]; delete recs[c.id]; loadTable(c);
+      for (let i = 0; i < 100 && tables[c.id] === "loading"; i++) await new Promise(r => setTimeout(r, 100));
+      if (kind === "tax") showShot(taxShotHtml(c)); else showShot(crewShotHtml(c, recOf(c), tableMap(c)), true);
+    },""", 1)
+h = h.replace("</style>", "  #shotLayer{z-index:10050}\n</style>", 1)
