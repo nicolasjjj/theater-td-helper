@@ -74,6 +74,7 @@
   .mg-tagrow>span{flex:0 0 34px;font-size:13px;color:var(--muted);padding-top:9px}.mg-tagrow>div{flex:1;display:flex;flex-wrap:wrap;gap:6px}
   .mg-tag{border:1.5px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;background:var(--card);color:var(--muted);cursor:pointer}
   .mg-tag.on{color:var(--accent-ink);font-weight:700}
+  .mg-tag.dis{opacity:.35;cursor:default;text-decoration:line-through}
   .mg-tag.on.c-blue{background:#4a86c5;border-color:#4a86c5}.mg-tag.on.c-yellow{background:#c99412;border-color:#c99412}
   .mg-tag.on.c-green{background:#3f9a5a;border-color:#3f9a5a}.mg-tag.on.c-orange{background:#d9662b;border-color:#d9662b}
   .mg-tag.on.c-gray{background:#7a746b;border-color:#7a746b}.mg-tag.on.c-purple{background:#7a5aa8;border-color:#7a5aa8}
@@ -725,6 +726,17 @@
       save: async (vals) => { const nid = await comboVal(vals.__cb, "ie_cb", kind); await store().update("cases", caseId, { [field]: nid ? [nid] : [] }); },
     };
   }
+  // 還缺幾人：同一列（全程、裝拆…）只能選一個；「人都找齊了」選了，上面的缺人就清掉、不能選；「人數尚未確認」不受影響
+  function bindNeed(root) {
+    const btns = [...root.querySelectorAll(".mg-tag")], done = btns.find(b => b.dataset.tag === "全部完成");
+    const sync = () => { const on = !!(done && done.classList.contains("on")); btns.forEach(b => { if (!/缺/.test(b.dataset.tag)) return; if (on) b.classList.remove("on"); b.classList.toggle("dis", on); b.disabled = on; }); };
+    btns.forEach(b => b.onclick = () => {
+      const was = b.classList.contains("on");
+      if (/缺/.test(b.dataset.tag) && !was) b.closest(".mg-tagrow").querySelectorAll(".mg-tag.on").forEach(x => x.classList.remove("on"));
+      b.classList.toggle("on", !was); sync();
+    });
+    sync();
+  }
   function needEditor(stt) {
     return T.NEED_KINDS.map(([kd, max, color]) => `<div class="mg-tagrow"><span>${kd}</span><div>${Array.from({ length: Math.min(max, 6) }, (_, n) => `${kd}缺${n + 1}`).map(t => `<button type="button" class="mg-tag c-${color} ${stt.includes(t) ? "on" : ""}" data-tag="${t}">${t}</button>`).join("")}</div></div>`).join("")
       + `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
@@ -792,7 +804,7 @@
       </div>
       ${isCrew ? "" : `<div class="mg-h">人力分配</div><div class="mg-card mg-kvs">
         ${ieRow("plan", `筆記${T.help("建議用「1 帶幾」的方式寫，一眼就知道每天要幾個人。例如「全程1帶2，裝2天+拆台1帶6」：全程是你帶 2 個人；裝台前 2 天和最後一天拆台是你帶 6 個人（其中 4 個人只來裝台和拆台，2 個人全程都在）。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
-        ${ieRow("need", "還缺", needShow, { editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => b.querySelectorAll(".mg-tag").forEach(t => t.onclick = () => t.classList.toggle("on")), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
+        ${ieRow("need", "還缺", needShow, { editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `<table class="mg-ct ro"><tbody>${ct.rows.map(x => `<tr><td>${esc(x.a)}</td><td><div class="mg-names">${meChip(x.a)}${splitNames(isCrew ? "" : x.b).filter(n => n !== ME).map(n => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}</span>`).join("") || `<span class="mg-none">—</span>`}</div></td></tr>`).join("")}</tbody></table><div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
@@ -900,7 +912,7 @@
       </div>
       <div class="mg-h">人力分配填寫</div><div class="mg-card">
       ${has("cases", "人力分配") ? inp("c_plan", "人力分配（寫給自己看的筆記）", r["人力分配"], 'placeholder="例如：全程1帶2 / 裝2天+拆台1帶4"') : ""}
-      <label>目前還缺幾人？（可複選）</label>
+      <label>目前還缺幾人？（每一類選一個）</label>
       <div id="c_need">${T.NEED_KINDS.map(([kind, n, col]) => `<div class="mg-tagrow"><span>${kind}</span><div>${Array.from({ length: n }, (_, i) => `${kind}缺${i + 1}`).map(tg => `<button type="button" class="mg-tag c-${col} ${st.includes(tg) ? "on" : ""}" data-tag="${tg}">${tg}</button>`).join("")}</div></div>`).join("")}
         <div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${st.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag c-gray ${st.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div></div>
       <div class="mg-cardfoot"><button type="button" class="mg-clr2" data-clear="need">清除資料</button></div>
@@ -916,6 +928,7 @@
     card.querySelectorAll("input:not([type=checkbox]),select,textarea").forEach(x => { x.value = ""; });
     card.querySelectorAll("input[type=checkbox]").forEach(x => { x.checked = false; x.dispatchEvent(new Event("change")); });
     card.querySelectorAll(".mg-tag.on").forEach(x => x.classList.remove("on"));
+    card.querySelectorAll(".mg-tag.dis").forEach(x => { x.classList.remove("dis"); x.disabled = false; });
     card.querySelectorAll(".mg-newrow").forEach(x => { x.style.display = "none"; });
     if (which === "basic" && $("c_e") && $("c_e").onchange) $("c_e").onchange();
   }
@@ -1104,7 +1117,7 @@
       else if (who) pickCrew(who.dataset.who);
       else if (add) pickCrew();
     };
-    ov.querySelectorAll("#c_need .mg-tag").forEach(b => b.onclick = () => b.classList.toggle("on"));
+    if ($("c_need")) bindNeed($("c_need"));
     [["c_subOn", "c_subBox", "c_td"], ["c_tourOn", "c_tourBox", "c_tour"]].forEach(([ck, box, input]) => { if ($(ck)) $(ck).onchange = () => { $(box).style.display = $(ck).checked ? "" : "none"; if ($(ck).checked) $(input).focus(); }; });
     const regen = () => {   // 新增時：日期改了就重新產生表格（已經填的名字照日期保留）
       if (ct.mode !== "new") return;
