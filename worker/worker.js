@@ -2,6 +2,7 @@
 // /api/data*    → 劇場幫幫雲端資料庫（Cloudflare D1）。用 Google 登入辨識身分，每個人只讀寫得到自己的資料。
 // /api/google/* → Google 登入換取權杖（用戶端密碼只存在 Cloudflare 的 Secret，不會出現在網頁裡）
 // /api/v1/*     → 轉送到 Notion 官方 API（只剩「從 Notion 搬資料過來」會用到）
+// /api/form     → 讀 Google 表單的題目（只讀公開的題目，不會經手任何填寫內容）
 // /api/receipt  → 拍發票／收據，用 AI 讀出日期、廠商、金額…（只開放給 RECEIPT_USERS 或 ADMINS 裡的帳號）
 // 其他路徑      → 網頁檔案（dist/）
 export default {
@@ -11,6 +12,7 @@ export default {
       if (url.pathname.startsWith("/api/data")) return await data(url, request, env);
       if (url.pathname.startsWith("/api/admin/")) return await admin(url, request, env);
       if (url.pathname.startsWith("/api/receipt")) return await receipt(url, request, env);
+      if (url.pathname === "/api/form") return await formInfo(url);
       if (url.pathname.startsWith("/api/google/")) return await google(url, request, env);
       if (url.pathname.startsWith("/api/v1/")) return await notion(url, request);
     } catch (e) {
@@ -239,4 +241,23 @@ async function receipt(url, request, env) {
   const mm = text.match(/\{[\s\S]*\}/);
   let out = {}; try { out = mm ? JSON.parse(mm[0]) : {}; } catch (e) { return J({ error: "ai_parse", detail: "AI 回傳的格式讀不懂", raw: text.slice(0, 300) }, 502); }
   return J({ ok: true, r: out });
+}
+
+// ---------- 讀 Google 表單的題目（給「一鍵填好製作的表單」用；只讀題目，不經手任何個資） ----------
+const FORM_TYPES = { 0: "short", 1: "para", 2: "radio", 3: "select", 4: "check", 5: "scale", 7: "grid", 9: "date", 10: "time", 13: "file" };
+async function formInfo(url) {
+  const u = String(url.searchParams.get("u") || "");
+  if (!/^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/.test(u)) return J({ error: "bad_url", detail: "這不是 Google 表單的連結" }, 400);
+  const res = await fetch(u, { redirect: "follow", headers: { "accept-language": "zh-TW,zh;q=0.9", "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" } });
+  const final = res.url || u;
+  if (/accounts\.google\.com|ServiceLogin/.test(final)) return J({ ok: false, login: true, url: final.replace(/[?#].*$/, ""), detail: "這份表單要先登入 Google 才能看" });
+  const html = await res.text();
+  const m = html.match(/FB_PUBLIC_LOAD_DATA_\s*=\s*(\[[\s\S]*?\]);\s*<\/script>/);
+  if (!m) return J({ ok: false, status: res.status, url: final.replace(/[?#].*$/, ""), detail: /ServiceLogin|accounts\.google/.test(html) ? "這份表單要先登入 Google 才能看" : "讀不到表單題目" , login: /ServiceLogin|accounts\.google\.com\/v3\/signin/.test(html) });
+  let d; try { d = JSON.parse(m[1]); } catch (e) { return J({ ok: false, detail: "表單格式讀不懂" }); }
+  const items = ((d[1] || [])[1] || []).map(it => {
+    const t = it[3], ent = (it[4] || [])[0] || [];
+    return { title: it[1] || "", desc: it[2] || "", type: FORM_TYPES[t] || ("t" + t), entry: ent[0] || null, required: !!ent[2], options: (ent[1] || []).map(o => o[0]).filter(x => x !== "" && x !== null), section: t === 8 };
+  }).filter(x => x.entry || x.section);
+  return J({ ok: true, url: final.replace(/[?#].*$/, "").replace(/\/formResponse$/, "/viewform"), title: (d[1] || [])[8] || d[3] || "", needsLogin: !!(d[1] && d[1][10] && d[1][10][1]), items });
 }
