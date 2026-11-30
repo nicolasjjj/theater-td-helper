@@ -268,8 +268,9 @@ async function formInfo(url) {
 async function formTpl(url, request, env) {
   if (!env.DB) return J({ error: "no_database" }, 503);
   const m = /^Bearer (.+)$/.exec(request.headers.get("authorization") || "");
-  const who = m && await verify(env, m[1]);
-  if (!who) return J({ error: "login" }, 401);
+  const who = (m && await verify(env, m[1])) || null;
+  // 讀範本要登入；存範本可以不登入（捷徑跳到 Safari 時通常沒登入；內容只有題目）
+  if (!who && request.method === "GET") return J({ error: "login" }, 401);
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS forms (id TEXT PRIMARY KEY, v TEXT NOT NULL, uid TEXT, updated INTEGER NOT NULL)").run();
   const id = decodeURIComponent(url.pathname.replace(/^\/api\/forms\/?/, "").replace(/\/+$/, ""));
   if (request.method === "GET") {
@@ -287,6 +288,6 @@ async function formTpl(url, request, env) {
   if (!/^[\w-]{20,120}$/.test(String(t.i || ""))) return J({ error: "bad_id" }, 400);
   // 只留題目、類型、代號、選項、是否必填
   const clean = { i: t.i, t: String(t.t || "").slice(0, 200), q: (Array.isArray(t.q) ? t.q : []).slice(0, 200).map(x => [String(x[0] || "").slice(0, 300), String(x[1] || "").slice(0, 10), Number(x[2]) || 0, (Array.isArray(x[3]) ? x[3] : []).slice(0, 60).map(o => String(o).slice(0, 120)), x[4] ? 1 : 0]).filter(x => x[2]) };
-  await env.DB.prepare("INSERT INTO forms(id,v,uid,updated) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET v=?2, uid=?3, updated=?4").bind(clean.i, JSON.stringify(clean), who.sub || "", Date.now()).run();
+  await env.DB.prepare("INSERT INTO forms(id,v,uid,updated) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET v=?2, uid=?3, updated=?4").bind(clean.i, JSON.stringify(clean), (who && who.sub) || "", Date.now()).run();
   return J({ ok: true, t: clean });
 }
