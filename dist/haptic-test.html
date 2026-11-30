@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>震動測試</title>
+<style>body{font:16px -apple-system,"Noto Sans TC",sans-serif;margin:0;padding:20px;background:#f5f3ef;color:#222}h1{font-size:20px}
+.b{display:block;width:100%;margin:12px 0;padding:18px;border:0;border-radius:14px;background:#2f5d50;color:#fff;font:inherit;font-weight:700}
+.z{margin:12px 0;height:150px;border-radius:14px;border:2px dashed #2f5d50;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:none;color:#2f5d50;font-weight:700}
+#log{font-size:13px;color:#666;white-space:pre-line}</style></head><body>
+<h1>震動測試</h1><p>每一個試一次，告訴我哪幾個有震。</p>
+<button class="b" id="t1">① 點一下按鈕</button>
+<div class="z" id="t2">② 在框裡按住往下拖，再放開<br>（放開時震）</div>
+<div class="z" id="t3">③ 手指一碰到框就震</div>
+<div class="z" id="t4">④ 往下拖，放開後由「click」震</div>
+<div id="log"></div>
+<script>
+const log = (s) => document.getElementById("log").textContent += s + "\n";
+function haptic() { const lb = document.createElement("label"), i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); lb.style.display = "none"; lb.appendChild(i); document.head.appendChild(lb); lb.click(); lb.remove(); }
+t1.onclick = () => { haptic(); log("① 已觸發"); };
+t2.addEventListener("touchend", () => { haptic(); log("② 已觸發"); });
+t3.addEventListener("touchstart", () => { haptic(); log("③ 已觸發"); });
+t4.addEventListener("click", () => { haptic(); log("④ 已觸發（click）"); });
+t4.addEventListener("touchend", () => log("④ touchend"));
+log("standalone: " + (navigator.standalone ? "主畫面 App" : "Safari"));
+</script></body></html>
