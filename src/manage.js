@@ -220,6 +220,13 @@
   .mg-kvs .kv>span{flex:0 0 64px;color:var(--muted);font-size:13px}.mg-kvs .kv>b{flex:1;font-weight:500;line-height:1.6}.mg-kvs .kv i{color:var(--muted);font-style:normal}
   .mg-kvs .mg-tag{cursor:default;font-size:12px;padding:2px 8px;margin:2px 4px 2px 0}
   .mg-ct.ro td{padding:0}.mg-ct.ro td:first-child{padding:9px 10px;font-weight:700;font-size:14px}
+  .mg-ctw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--card);overscroll-behavior-x:contain}
+  .mg-ct.ro.wide{table-layout:auto;width:100%;border:0}
+  .mg-ct.ro.wide td{border:0;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+  .mg-ct.ro.wide tr:last-child td{border-bottom:0}
+  .mg-ct.ro.wide td.d{position:sticky;left:0;z-index:1;width:1%;background:var(--card);border-right:1px solid var(--line);padding:9px 10px;box-shadow:4px 0 8px -6px rgba(0,0,0,.25)}
+  .mg-ct.ro.wide td.c{width:1%;padding:6px 0 6px 6px}.mg-ct.ro.wide td.c:empty{padding:0}
+  .mg-ct.ro.wide td.fill{width:auto;padding:0 3px 0 0}
   .mg-none{color:var(--muted);padding:2px 4px}
   .mg-act .ghost2{background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:500}
   .mg-act .red{background:#b3261e;color:#fff}
@@ -807,9 +814,9 @@
         ${ieRow("need", "還缺", needShow, { editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
-      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `<table class="mg-ct ro"><tbody>${ct.rows.map(x => `<tr><td>${esc(x.a)}</td><td><div class="mg-names">${meChip(x.a)}${splitNames(isCrew ? "" : x.b).filter(n => n !== ME).map(n => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}</span>`).join("") || `<span class="mg-none">—</span>`}</div></td></tr>`).join("")}</tbody></table><div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
+      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n) => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}</span>`)}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
     if (!isCrew) h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。")}</div>
-      <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>舞台組人員名單</b><span>給製作：每天預計的人員（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
+      <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>舞台組人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
       <button type="button" class="mg-shot" data-shot="tax"><b>抬頭・統編</b><span>${tr && (tr["抬頭"] || tr["統編"]) ? esc(tr["抬頭"] || "") + (tr["統編"] ? "・" + esc(tr["統編"]) : "") : "在基本資料填抬頭、統編"}</span></button></div>`;
     h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>` + delBtn("cases", id, r["案名"]);
     $("mgBody").innerHTML = h;
@@ -933,6 +940,20 @@
     if (which === "basic" && $("c_e") && $("c_e").onchange) $("c_e").onchange();
   }
   let ct = null;
+  // Call Time 唯讀表：一個名字一格、不換行，左右滑看；左邊日期欄固定。
+  // 出現最多天的人（全程）排在前面、每列順序一樣，名字才會上下對齊
+  function ctGrid(rows, namesOf, meChip, chip) {
+    const st = new Map();
+    rows.forEach((x, ri) => namesOf(x).forEach((n, j) => { const o = st.get(n) || { c: 0, f: ri * 1000 + j }; o.c++; st.set(n, o); }));
+    const ord = (a, b) => (st.get(b).c - st.get(a).c) || (st.get(a).f - st.get(b).f);
+    const lines = rows.map(x => [...new Set(namesOf(x))].sort(ord));
+    const w = Math.max(0, ...lines.map(l => l.length));
+    return `<div class="mg-ctw"><table class="mg-ct ro wide"><tbody>${rows.map((x, i) => {
+      const l = lines[i], me = meChip(x.a);
+      const cells = l.map(n => `<td class="c">${chip(n)}</td>`).join("") + `<td class="c"></td>`.repeat(w - l.length);
+      return `<tr><td class="d">${esc(x.a)}</td><td class="c me">${me || (l.length ? "" : `<span class="mg-none">—</span>`)}</td>${cells}<td class="fill"></td></tr>`;
+    }).join("")}</tbody></table></div>`;
+  }
   const splitNames = (t) => String(t || "").split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean);
   const crewNames = () => (data.crew || []).map(c => c["姓名"]).filter(Boolean);
   function ctTable() {

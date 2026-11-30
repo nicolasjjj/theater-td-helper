@@ -401,7 +401,7 @@
       ["lists", "名單", I('<path d="M16 19v-1.2a3.8 3.8 0 0 0-3.8-3.8H7.8A3.8 3.8 0 0 0 4 17.8V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.2a3.8 3.8 0 0 0-2.8-3.6M15.5 4.2a3.6 3.6 0 0 1 0 6.6"/>')],
     ] : UI === "D1" ? (() => {
       const CASE = ["cases", "我的案子", I('<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r=".9"/><circle cx="4.75" cy="12" r=".9"/><circle cx="4.75" cy="17.5" r=".9"/>')];
-      const FIND = ["find", "找人", I('<rect x="8.5" y="8.5" width="12" height="12" rx="2.2"/><path d="M15.5 8.5V5.7a2.2 2.2 0 0 0-2.2-2.2H5.7a2.2 2.2 0 0 0-2.2 2.2v7.6a2.2 2.2 0 0 0 2.2 2.2h2.8"/><path d="M11.5 12.5h6M11.5 16h4"/>')];
+      const FIND = ["find", "找人", I('<rect x="9.5" y="7" width="9" height="14" rx="2"/><path d="M14.5 7V5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>')];
       const LIVE = ["live", "打卡", I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')];
       const CLOSE = ["close", SOLO ? "我的明細" : "結案", SOLO ? I('<path d="M6.5 3.5h11v17l-2.2-1.4-1.9 1.4-1.4-1.1-1.4 1.1-1.9-1.4-2.2 1.4z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/>') : I('<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M9 14.2l2.1 2.1 4-4.2"/>')];
       return SOLO ? [CASE, LIVE, CLOSE] : [CASE, FIND, LIVE, CLOSE];
