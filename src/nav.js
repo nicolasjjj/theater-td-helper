@@ -381,6 +381,16 @@
     if (window.__punch && window.__punch.refresh) window.__punch.refresh();
   }
   T.refreshNow = refreshNow;
+  // 輕微震動：Android 用 vibrate；iPhone（iOS 17.4 以後）借用「開關」元件被點時的系統觸覺回饋
+  function haptic() {
+    try { if (navigator.vibrate) { navigator.vibrate(8); return; } } catch (e) {}
+    try {
+      const lb = document.createElement("label"), inp = document.createElement("input");
+      inp.type = "checkbox"; inp.setAttribute("switch", ""); lb.setAttribute("aria-hidden", "true"); lb.style.display = "none";
+      lb.appendChild(inp); document.head.appendChild(lb); lb.click(); lb.remove();
+    } catch (e) {}
+  }
+  T.haptic = haptic;
   function setupPull() {
     const tip = document.createElement("div"); tip.className = "tdh-ptr";
     tip.innerHTML = `<svg viewBox="0 0 30 30" class="ring"><circle class="trk" cx="15" cy="15" r="12"/><circle class="arc" cx="15" cy="15" r="12"/><path class="arw" d="M15 9.5v11M10.8 16.3l4.2 4.2 4.2-4.2"/></svg><svg viewBox="0 0 30 30"><path class="chk" d="M9.5 15.5l3.8 3.8 7.2-7.6"/></svg>`;
@@ -416,13 +426,14 @@
       arc.style.strokeDashoffset = 75.4 * (1 - p);
       arw.style.transform = `rotate(${p >= 1 ? 180 : 0}deg)`;   // 到門檻才翻成往上：放開就更新
       arw.style.transition = p >= 1 ? "transform .25s cubic-bezier(.3,1.5,.5,1)" : "none";
-      if (p >= 1 && !ready) { ready = true; tip.classList.add("ready"); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} }
+      if (p >= 1 && !ready) { ready = true; tip.classList.add("ready"); haptic(); }
       else if (p < 1 && ready) { ready = false; tip.classList.remove("ready"); }
     }, { passive: true });
     document.addEventListener("touchend", async () => {
       if (y0 === null) return;
       const go = dy >= TH; y0 = null; dy = 0;
       if (!go) { reset(); return; }
+      if (!ready) haptic();   // 有些 iPhone 只在放開手指時才肯震
       busy = true; tip.classList.add("spring", "loading"); arc.style.strokeDashoffset = ""; place(REST, 1, 1); move(REST, true);
       const t0 = Date.now();
       try { await Promise.race([refreshNow(), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
