@@ -143,7 +143,9 @@
   .mg-nm[data-who],.mg-nm[data-me]{cursor:pointer}
   .mg-nm.me{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.mg-nm.me small{font-size:11px;font-weight:700;margin-left:5px;padding:1px 5px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff)}
   .mg-nm.me.off{background:transparent;border:1px dashed var(--line);color:var(--muted);font-weight:500}.mg-nm.me.off small{background:var(--line);color:var(--muted)}
-  .mg-nm.me.sub{background:transparent;border:1.5px solid var(--accent);font-weight:600}
+  .mg-nm.me.sub{background:transparent;border:1.5px solid var(--accent);font-weight:600;padding:0 9px 0 0;overflow:hidden;align-items:center;color:var(--ink)}
+  .mg-nm.me.sub small{margin:0 8px 0 0;padding:3px 7px;align-self:stretch;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);display:flex;align-items:center;font-size:12px}
+  .mg-nm.me.sub{line-height:1.3}
   .mg-nm .mg-sl{font-size:11px;font-weight:700;margin-left:4px;padding:0 5px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff);line-height:1.5}
   .cf-row{position:relative;align-items:center!important}
   .cf-tg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;cursor:pointer;pointer-events:auto}
@@ -781,7 +783,7 @@
     const slots = (() => { try { return JSON.parse(r["Crew 時段"] || "{}") || {}; } catch (e) { return {}; } })();
     const att = T.attOf(r), ME = (T.cfg.tdName || "").trim() || "我";
     const isCrew = r["職位"] === "Crew", LT = (window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD");
-    const meChip = (a) => { const k = T.ctKey(a); return att.off.includes(k) ? (att.sub ? `<span class="mg-nm me sub" data-me="1">${esc(att.sub)}<small>代班</small></span>` : `<span class="mg-nm me off" data-me="1">${esc(ME)}<small>不在</small></span>`) : `<span class="mg-nm me" data-me="1">${esc(ME)}</span>`; };
+    const meChip = (a) => { const k = T.ctKey(a); return att.off.includes(k) ? (att.sub ? `<span class="mg-nm me sub" data-me="1"><small>代班</small>${esc(att.sub)}</span>` : `<span class="mg-nm me off" data-me="1">${esc(ME)}<small>不在</small></span>`) : `<span class="mg-nm me" data-me="1">${esc(ME)}</span>`; };
     const ttl = tr ? `${tr["劇團名稱"]}《${r["案名"]}》` : r["案名"] || "（未命名）";
     const blank = (x) => x && !String(x["案名"] || "").trim() && !(x["進場日期"] || {}).start && !(x["進場地點"] || []).length && !(x["劇團"] || []).length && !String(x["人力分配"] || "").trim();
     head(ttl, async () => {
