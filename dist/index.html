@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1601";</script>
+<script>window.TDH_VERSION="2026.11.30-1603";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -5148,6 +5148,7 @@
   .fm-ok h2{color:var(--accent)}.fm-file h2{color:#3B6EA5}.fm-self h2{color:#c0803a}
   .fm-go{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;margin:6px 0 8px;text-align:center;text-decoration:none}
   .fm-go.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .tdh-ov a.fm-go{color:var(--accent-ink,#fff)}.tdh-ov a.fm-go.ghost{color:var(--ink)}
   .fm-small{font-size:12.5px;color:var(--muted);line-height:1.65;margin:4px 2px 12px}
   .fm-code{display:block;width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);height:96px;margin:6px 0 8px;resize:none}
   .fm-steps{margin:0;padding-left:20px;font-size:14px;line-height:1.8}.fm-steps b{color:var(--accent)}
@@ -5168,17 +5169,20 @@
     b.innerHTML = `<div class="fm-small">每份製作表單只要讀一次題目，之後大家點同一個連結就能一鍵填好。讀到的只有題目，沒有任何人的資料。</div>
       <div class="fm-sec"><h2>iPhone：建立「讀表單」捷徑（只要做一次）</h2>
         <ol class="fm-steps">
-          <li>打開「捷徑」App，按右上角 <b>＋</b>。</li>
-          <li>名稱取作 <b>劇場幫幫讀表單</b>。點最下面的 ⓘ（或「捷徑詳細資訊」），打開 <b>在分享表單中顯示</b>，類型只留「Safari 網頁」。</li>
-          <li>加入動作 <b>在網頁上執行 JavaScript</b>，把裡面的內容全部刪掉，貼上下面這段。</li>
-          <li>再加入動作 <b>打開 URL</b>（輸入選上一步的「JavaScript 結果」）。</li>
+          <li>先到 iPhone 的 <b>設定 › App › 捷徑 › 進階</b>，打開 <b>允許執行腳本</b>（舊版 iOS 在 設定 › 捷徑 › 進階）。</li>
+          <li>打開「捷徑」App，按右上角 <b>＋</b>，名稱取作 <b>劇場幫幫讀表單</b>。</li>
+          <li>搜尋並加入動作 <b>在網頁上執行 JavaScript</b>。點開它裡面的程式，<b>全部刪掉</b>，貼上下面複製的這段。</li>
+          <li>再搜尋並加入動作 <b>打開 URL</b>，網址那格會自動帶「JavaScript 結果」。</li>
+          <li>點最上面名稱旁的 <b>⌄</b> → <b>詳細資訊</b>，打開 <b>在分享表單中顯示</b>，按完成。</li>
+          <li>回到捷徑，最上面會出現「接收 <b>任何</b> 輸入，來自 分享表單」，點「任何」，只勾 <b>Safari 網頁</b>。</li>
         </ol>
         <textarea class="fm-code" readonly id="fmSc">${esc(SHORTCUT_JS)}</textarea>
         <button class="fm-go ghost" data-copy="fmSc">複製這段程式</button></div>
       <div class="fm-sec"><h2>每次收到製作的表單</h2>
         <ol class="fm-steps">
-          <li>在 <b>Safari</b> 打開表單（Messenger、LINE 裡要先點「用 Safari 開啟」），確認已經登入 Google、看得到題目。</li>
-          <li>按分享 → <b>劇場幫幫讀表單</b>，第一次會問要不要允許，按允許。</li>
+          <li>一定要在 <b>Safari</b> 打開表單。在 Messenger、LINE 裡點開的是它們內建的瀏覽器，捷徑不會出現：要按右下角或右上角的 <b>⋯／指南針</b>，選「<b>在 Safari 中打開</b>」。</li>
+          <li>確認已經登入 Google、看得到題目。</li>
+          <li>按 Safari 下方的分享 → 滑到最下面 → <b>劇場幫幫讀表單</b>。找不到的話按最下面的「編輯動作…」把它加進來。第一次會問要不要允許，按允許。</li>
           <li>會跳回劇場幫幫，選這份表單是哪個案子，就會產生給 Crew 的訊息。</li>
         </ol></div>
       <div class="fm-sec"><h2>用電腦的話</h2>
