@@ -236,7 +236,7 @@
   document.head.appendChild(css);
 
   // 卡片欄位：跟案子看板一樣，一列一個欄位、實線分隔，點一下展開編輯
-  const FIELDS = [["type", "單據類型"], ["date", "發票日期"], ["amount", "金額"], ["vendor", "廠商"], ["content", "內容"], ["number", "發票號碼"], ["note", "備註"]];
+  const FIELDS = [["type", "單據類型"], ["date", "發票日期"], ["vendor", "廠商"], ["content", "內容"], ["number", "發票號碼"], ["amount", "金額"], ["note", "備註"]];   // 卡片上的順序；寫進試算表的欄位順序看 sheetRow
   const showOf = (k, v) => {
     if (v === "" || v === null || v === undefined) return `<i class="ph">點一下填寫</i>`;
     if (k === "date") return esc(String(v).replace(/-/g, "/"));
