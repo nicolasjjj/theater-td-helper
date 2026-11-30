@@ -410,7 +410,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1940";</script>
+<script>window.TDH_VERSION="2026.11.30-2005";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -3663,7 +3663,7 @@
     if (["troupe", "crew", "venue"].includes(cur)) { drawer.querySelector("#dbWrap").classList.add("open"); drawer.querySelector("#dbTog").classList.add("open"); }
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
-    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = !T.expOn);   // 資料卡、一鍵填表：先只開放測試帳號
+    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = false);   // 自動填寫製作表單：開放給所有人
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
@@ -4641,6 +4641,16 @@
 
   function mount(box, c) {
     if (!box) return;
+    if (!T.expOn) {   // 還沒開放的帳號：顯示「準備中」
+      box.innerHTML = `<div class="ex-empty">讀取中…</div>`;
+      T.expenseAllowed().then(a => { if (!box.isConnected) return; if (a.ok) { T.expOn = true; mount(box, c); } else box.innerHTML = `<div style="background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:22px 18px;text-align:center;margin:6px 0">
+        <div style="width:52px;height:52px;margin:0 auto 10px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <div style="font-size:17px;font-weight:700">支出・準備中</div>
+        <div style="display:inline-block;margin:8px 0 12px;padding:2px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700">新功能・即將解鎖</div>
+        <div style="font-size:14px;line-height:1.7;text-align:left">拍下發票、收據，自動讀出日期、廠商、金額，整理成可以修改的卡片，再依日期寫進時段表試算表的「支出明細表」，結案報帳更快。</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:10px;text-align:left">這個功能還在準備中。正式推出後，可能需要訂閱或付費才能使用。</div></div>`; });
+      return;
+    }
     const caseId = idOf(c.id || c.url);
     let list = [], rec = null, pending = 0;
     box.innerHTML = `<div class="ex-top"><div class="s">支出合計<b id="exTot">—</b></div><div class="s" id="exN"></div></div>
@@ -4726,7 +4736,7 @@
   const toast = (m) => T.toast && T.toast(m);
 
   const DIET = ["葷食", "方便素", "鍋邊素", "海鮮素", "蛋奶素", "五辛素", "全素（嚴格素）"];
-  const NOEAT = ["牛", "豬", "羊", "海鮮", "辣", "牛奶", "咖啡因", "炸物"];
+  const NOEAT = ["都吃", "牛", "豬", "羊", "海鮮", "辣", "牛奶", "咖啡因", "炸物"];
   // [key, 標籤, 類型, 說明, 選項]
   const SECTIONS = [
     ["基本資料", [
@@ -4750,8 +4760,8 @@
     ]],
     ["飲食", [
       ["diet", "葷素", "select", "", DIET],
-      ["noEat", "不吃的", "chips", "可以複選，也可以在下面自己加", NOEAT],
-      ["allergy", "過敏或其他", "text", "例如 對花生過敏、不吃香菜"],
+      ["noEat", "不吃的", "chips", "沒有不吃的就選「都吃」。有的話可以複選，也可以在下面自己加", NOEAT],
+      ["allergy", "過敏或其他", "text", "沒有的話寫「無」。有的話例如：對花生過敏、不吃香菜"],
     ]],
     ["保險受益人", [
       ["benName", "姓名", "text", "意外險的受益人，請先徵得對方同意"],
@@ -4833,6 +4843,7 @@
   };
   const showOf = (f, v, reveal) => {
     const [k, , type] = f;
+    if (k === "allergy" && (v === undefined || v === null || v === "")) return "無";
     if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return `<i class="ph">${k === "mailAddr" ? "同戶籍地址" : "點一下填寫"}</i>`;
     if (type === "secret" && !reveal) return `<span class="me-mask">${esc(mask(k, v))}</span>`;
     if (type === "date") return esc(String(v).replace(/-/g, "/"));
@@ -4849,7 +4860,7 @@
     }
     if (type === "para") return `<textarea data-v rows="5">${esc(v || "")}</textarea>`;
     const it = { date: 'type="date"', tel: 'type="tel" inputmode="tel"', email: 'type="email" inputmode="email" autocapitalize="off"', num: 'inputmode="numeric"', secret: 'autocomplete="off" autocapitalize="characters"' }[type] || 'autocomplete="off"';
-    return `<input data-v ${it} value="${esc(v || "")}">`;
+    return `<input data-v ${it} value="${esc(v || (k === "allergy" ? "無" : ""))}">`;
   }
 
   const css = document.createElement("style");
@@ -4946,17 +4957,19 @@
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const chips = box.querySelector("[data-chips]");
       if (chips) {
-        chips.querySelectorAll("button").forEach(b => b.onclick = () => b.classList.toggle("on"));
+        // 「都吃」跟其他不吃的互斥
+        const tog = (b) => { b.classList.toggle("on"); if (!b.classList.contains("on")) return; chips.querySelectorAll("button").forEach(x => { if (x !== b && (b.dataset.o === "都吃" || x.dataset.o === "都吃")) x.classList.remove("on"); }); };
+        chips.querySelectorAll("button").forEach(b => b.onclick = () => tog(b));
         const add = box.querySelector("[data-add]");
-        if (add) add.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing && add.value.trim()) { ev.preventDefault(); const b = document.createElement("button"); b.type = "button"; b.className = "on"; b.dataset.o = b.textContent = add.value.trim(); b.onclick = () => b.classList.toggle("on"); chips.appendChild(b); add.value = ""; } });
+        if (add) add.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing && add.value.trim()) { ev.preventDefault(); const b = document.createElement("button"); b.type = "button"; b.dataset.o = b.textContent = add.value.trim(); b.onclick = () => tog(b); chips.appendChild(b); tog(b); add.value = ""; } });
       }
       const inp = box.querySelector("[data-v]");
-      if (inp && inp.tagName !== "SELECT" && inp.type !== "date") setTimeout(() => { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {} }, 280);
+      if (inp && inp.tagName !== "SELECT" && inp.type !== "date") setTimeout(() => { inp.focus(); try { if (inp.value === "無") inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {} }, 280);
       box.querySelector("[data-x]").onclick = closeAll;
       const ok = () => {
         const m = load() || {};
         let v;
-        if (chips) { const add = box.querySelector("[data-add]"); v = [...chips.querySelectorAll("button.on")].map(b => b.dataset.o); if (add && add.value.trim()) v.push(add.value.trim()); }
+        if (chips) { const add = box.querySelector("[data-add]"); v = [...chips.querySelectorAll("button.on")].map(b => b.dataset.o); if (add && add.value.trim()) v.push(add.value.trim()); if (v.length > 1) v = v.filter(x => x !== "都吃"); }
         else { v = inp.value.trim(); if (f[2] === "secret" || k === "enName") v = v.toUpperCase(); if (k === "idNo" && v && !/^[A-Z][0-9]{9}$|^[A-Z][A-D8-9][0-9]{8}$/.test(v)) { box.querySelector(".ie-err").textContent = "身分證字號格式看起來不對（1 個英文字母＋9 碼數字）"; return; } }
         m[k] = v; save(m); backupSoon(m);
         const reveal = body.dataset.reveal === row.closest(".me-sec").querySelector("h2").firstChild.textContent;
@@ -5062,6 +5075,8 @@
   const normBank = (x) => String(x || "").replace(/臺/g, "台").replace(/股份有限公司|商業|（.*?）|\(.*?\)|\s/g, "");
   function mapForm(tpl, me) {
     me = me || {};
+    const rawAllergy = String(me.allergy || "").trim();
+    me = Object.assign({}, me, { noEat: (me.noEat || []).filter(x => x !== "都吃"), allergy: rawAllergy && rawAllergy !== "無" ? rawAllergy : "" });   // 「都吃」「無」＝沒有限制
     const role = (T.cfg && T.cfg.role) || "";
     const bank = () => [me.bankCode ? `(${me.bankCode})` : "", me.bankName || "", me.branch || ""].filter(Boolean).join(" ").trim();
     const dietTxt = () => [me.diet, (me.noEat || []).length ? "不吃" + me.noEat.join("、") : "", me.allergy].filter(Boolean).join("；");
@@ -5126,6 +5141,7 @@
       if (has(/手機|電話|聯絡方式/)) return set(me.phone, "phone");
       if (has(/職稱|職務|職位|擔任/)) return set(role, "role");
       if (has(/姓名|名字/)) return set(me.name, "name");
+      if (has(/過敏/) && !has(/飲食|葷|素|餐/) && !["check", "radio", "select"].includes(type)) return set(me.allergy || "無", "allergy");
       if (has(/飲食|吃|素|葷|餐|過敏/)) {
         if (["check", "radio", "select"].includes(type)) {
           const d = String(me.diet || ""), cat = [], no = [];
@@ -5136,6 +5152,7 @@
           // 單選：先對葷素；複選：葷素和不吃的都勾
           const p = type === "check" ? pick(cat.concat(no)) : (pick(cat) || pick(no));
           if (p && type !== "check" && (me.noEat || []).length && !p.some(v => /不/.test(v))) out.note = `選項裡沒有「不吃${me.noEat.join("、")}」，需要的話另外跟製作說`;
+          if (!p && type === "check" && !no.length && !me.allergy && d) { out.st = "same"; out.note = "你都吃，這題不用勾"; return out; }
           if (!p) { out.st = d || (me.noEat || []).length ? "self" : "missing"; out.need = "diet"; out.note = d ? "選項對不上，請自己勾" : ""; return out; }
           out.vals = p; out.st = "auto"; out.key = "diet";
           if (me.allergy) out.note = (out.note ? out.note + "；" : "") + `記得補上：${me.allergy}`;
@@ -6527,7 +6544,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const bar = sm.querySelector(".prog-b i"); requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = pct * 100 + "%"; }));
       window.__progW = pct;
       sm.onclick = () => { try { const sh = buildSheet(c, rec, tmap), me = sh.people.find(p => p.role === "TD"); if (me) showShot(crewShotCard(c, sh, me)); else toast("還沒有打卡紀錄"); } catch (e) { toast("明細還算不出來"); } }; }
-    const tabs = c && c.role === "Crew" ? (phase === "close" ? [["mine", "我的時段明細"]] : [["punch", "每日打卡"]]) : (phase === "close" && window.__tdh.expOn ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);
+    const tabs = c && c.role === "Crew" ? (phase === "close" ? [["mine", "我的時段明細"]] : [["punch", "每日打卡"]]) : (phase === "close" ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);
     document.documentElement.classList.toggle("tdh-close-ph", phase === "close");   // 「我目前累積」只在每日打卡顯示
     if (!tabs.some(([k]) => k === ptab)) ptab = tabs[0][0];
     document.documentElement.classList.toggle("tdh-crewcase", !!(c && c.role === "Crew"));

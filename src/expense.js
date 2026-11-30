@@ -273,6 +273,16 @@
 
   function mount(box, c) {
     if (!box) return;
+    if (!T.expOn) {   // 還沒開放的帳號：顯示「準備中」
+      box.innerHTML = `<div class="ex-empty">讀取中…</div>`;
+      T.expenseAllowed().then(a => { if (!box.isConnected) return; if (a.ok) { T.expOn = true; mount(box, c); } else box.innerHTML = `<div style="background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:22px 18px;text-align:center;margin:6px 0">
+        <div style="width:52px;height:52px;margin:0 auto 10px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <div style="font-size:17px;font-weight:700">支出・準備中</div>
+        <div style="display:inline-block;margin:8px 0 12px;padding:2px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700">新功能・即將解鎖</div>
+        <div style="font-size:14px;line-height:1.7;text-align:left">拍下發票、收據，自動讀出日期、廠商、金額，整理成可以修改的卡片，再依日期寫進時段表試算表的「支出明細表」，結案報帳更快。</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:10px;text-align:left">這個功能還在準備中。正式推出後，可能需要訂閱或付費才能使用。</div></div>`; });
+      return;
+    }
     const caseId = idOf(c.id || c.url);
     let list = [], rec = null, pending = 0;
     box.innerHTML = `<div class="ex-top"><div class="s">支出合計<b id="exTot">—</b></div><div class="s" id="exN"></div></div>

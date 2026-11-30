@@ -52,6 +52,8 @@
   const normBank = (x) => String(x || "").replace(/臺/g, "台").replace(/股份有限公司|商業|（.*?）|\(.*?\)|\s/g, "");
   function mapForm(tpl, me) {
     me = me || {};
+    const rawAllergy = String(me.allergy || "").trim();
+    me = Object.assign({}, me, { noEat: (me.noEat || []).filter(x => x !== "都吃"), allergy: rawAllergy && rawAllergy !== "無" ? rawAllergy : "" });   // 「都吃」「無」＝沒有限制
     const role = (T.cfg && T.cfg.role) || "";
     const bank = () => [me.bankCode ? `(${me.bankCode})` : "", me.bankName || "", me.branch || ""].filter(Boolean).join(" ").trim();
     const dietTxt = () => [me.diet, (me.noEat || []).length ? "不吃" + me.noEat.join("、") : "", me.allergy].filter(Boolean).join("；");
@@ -116,6 +118,7 @@
       if (has(/手機|電話|聯絡方式/)) return set(me.phone, "phone");
       if (has(/職稱|職務|職位|擔任/)) return set(role, "role");
       if (has(/姓名|名字/)) return set(me.name, "name");
+      if (has(/過敏/) && !has(/飲食|葷|素|餐/) && !["check", "radio", "select"].includes(type)) return set(me.allergy || "無", "allergy");
       if (has(/飲食|吃|素|葷|餐|過敏/)) {
         if (["check", "radio", "select"].includes(type)) {
           const d = String(me.diet || ""), cat = [], no = [];
@@ -126,6 +129,7 @@
           // 單選：先對葷素；複選：葷素和不吃的都勾
           const p = type === "check" ? pick(cat.concat(no)) : (pick(cat) || pick(no));
           if (p && type !== "check" && (me.noEat || []).length && !p.some(v => /不/.test(v))) out.note = `選項裡沒有「不吃${me.noEat.join("、")}」，需要的話另外跟製作說`;
+          if (!p && type === "check" && !no.length && !me.allergy && d) { out.st = "same"; out.note = "你都吃，這題不用勾"; return out; }
           if (!p) { out.st = d || (me.noEat || []).length ? "self" : "missing"; out.need = "diet"; out.note = d ? "選項對不上，請自己勾" : ""; return out; }
           out.vals = p; out.st = "auto"; out.key = "diet";
           if (me.allergy) out.note = (out.note ? out.note + "；" : "") + `記得補上：${me.allergy}`;

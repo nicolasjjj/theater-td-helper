@@ -8,7 +8,7 @@
   const toast = (m) => T.toast && T.toast(m);
 
   const DIET = ["葷食", "方便素", "鍋邊素", "海鮮素", "蛋奶素", "五辛素", "全素（嚴格素）"];
-  const NOEAT = ["牛", "豬", "羊", "海鮮", "辣", "牛奶", "咖啡因", "炸物"];
+  const NOEAT = ["都吃", "牛", "豬", "羊", "海鮮", "辣", "牛奶", "咖啡因", "炸物"];
   // [key, 標籤, 類型, 說明, 選項]
   const SECTIONS = [
     ["基本資料", [
@@ -32,8 +32,8 @@
     ]],
     ["飲食", [
       ["diet", "葷素", "select", "", DIET],
-      ["noEat", "不吃的", "chips", "可以複選，也可以在下面自己加", NOEAT],
-      ["allergy", "過敏或其他", "text", "例如 對花生過敏、不吃香菜"],
+      ["noEat", "不吃的", "chips", "沒有不吃的就選「都吃」。有的話可以複選，也可以在下面自己加", NOEAT],
+      ["allergy", "過敏或其他", "text", "沒有的話寫「無」。有的話例如：對花生過敏、不吃香菜"],
     ]],
     ["保險受益人", [
       ["benName", "姓名", "text", "意外險的受益人，請先徵得對方同意"],
@@ -115,6 +115,7 @@
   };
   const showOf = (f, v, reveal) => {
     const [k, , type] = f;
+    if (k === "allergy" && (v === undefined || v === null || v === "")) return "無";
     if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return `<i class="ph">${k === "mailAddr" ? "同戶籍地址" : "點一下填寫"}</i>`;
     if (type === "secret" && !reveal) return `<span class="me-mask">${esc(mask(k, v))}</span>`;
     if (type === "date") return esc(String(v).replace(/-/g, "/"));
@@ -131,7 +132,7 @@
     }
     if (type === "para") return `<textarea data-v rows="5">${esc(v || "")}</textarea>`;
     const it = { date: 'type="date"', tel: 'type="tel" inputmode="tel"', email: 'type="email" inputmode="email" autocapitalize="off"', num: 'inputmode="numeric"', secret: 'autocomplete="off" autocapitalize="characters"' }[type] || 'autocomplete="off"';
-    return `<input data-v ${it} value="${esc(v || "")}">`;
+    return `<input data-v ${it} value="${esc(v || (k === "allergy" ? "無" : ""))}">`;
   }
 
   const css = document.createElement("style");
@@ -228,17 +229,19 @@
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const chips = box.querySelector("[data-chips]");
       if (chips) {
-        chips.querySelectorAll("button").forEach(b => b.onclick = () => b.classList.toggle("on"));
+        // 「都吃」跟其他不吃的互斥
+        const tog = (b) => { b.classList.toggle("on"); if (!b.classList.contains("on")) return; chips.querySelectorAll("button").forEach(x => { if (x !== b && (b.dataset.o === "都吃" || x.dataset.o === "都吃")) x.classList.remove("on"); }); };
+        chips.querySelectorAll("button").forEach(b => b.onclick = () => tog(b));
         const add = box.querySelector("[data-add]");
-        if (add) add.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing && add.value.trim()) { ev.preventDefault(); const b = document.createElement("button"); b.type = "button"; b.className = "on"; b.dataset.o = b.textContent = add.value.trim(); b.onclick = () => b.classList.toggle("on"); chips.appendChild(b); add.value = ""; } });
+        if (add) add.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing && add.value.trim()) { ev.preventDefault(); const b = document.createElement("button"); b.type = "button"; b.dataset.o = b.textContent = add.value.trim(); b.onclick = () => tog(b); chips.appendChild(b); tog(b); add.value = ""; } });
       }
       const inp = box.querySelector("[data-v]");
-      if (inp && inp.tagName !== "SELECT" && inp.type !== "date") setTimeout(() => { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {} }, 280);
+      if (inp && inp.tagName !== "SELECT" && inp.type !== "date") setTimeout(() => { inp.focus(); try { if (inp.value === "無") inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {} }, 280);
       box.querySelector("[data-x]").onclick = closeAll;
       const ok = () => {
         const m = load() || {};
         let v;
-        if (chips) { const add = box.querySelector("[data-add]"); v = [...chips.querySelectorAll("button.on")].map(b => b.dataset.o); if (add && add.value.trim()) v.push(add.value.trim()); }
+        if (chips) { const add = box.querySelector("[data-add]"); v = [...chips.querySelectorAll("button.on")].map(b => b.dataset.o); if (add && add.value.trim()) v.push(add.value.trim()); if (v.length > 1) v = v.filter(x => x !== "都吃"); }
         else { v = inp.value.trim(); if (f[2] === "secret" || k === "enName") v = v.toUpperCase(); if (k === "idNo" && v && !/^[A-Z][0-9]{9}$|^[A-Z][A-D8-9][0-9]{8}$/.test(v)) { box.querySelector(".ie-err").textContent = "身分證字號格式看起來不對（1 個英文字母＋9 碼數字）"; return; } }
         m[k] = v; save(m); backupSoon(m);
         const reveal = body.dataset.reveal === row.closest(".me-sec").querySelector("h2").firstChild.textContent;

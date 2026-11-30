@@ -261,7 +261,7 @@
     if (["troupe", "crew", "venue"].includes(cur)) { drawer.querySelector("#dbWrap").classList.add("open"); drawer.querySelector("#dbTog").classList.add("open"); }
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
-    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = !T.expOn);   // 資料卡、一鍵填表：先只開放測試帳號
+    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = false);   // 自動填寫製作表單：開放給所有人
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }

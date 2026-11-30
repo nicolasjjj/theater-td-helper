@@ -196,3 +196,8 @@ h = h.replace(_a, '  .tag{font-size:12px;font-weight:700;padding:2px 8px;border-
 _a = '${i.tags.map(t => `<span class="tag ${i.kind === "全程" ? "w" : i.kind === "裝車" ? "l" : "s"}">${t}</span>`).join("")}'
 assert _a in h
 h = h.replace(_a, '${i.tags.map(t => `<span class="tag c-${(((window.__tdh.NEED_KINDS || []).find(n => t.startsWith(n[0] + "缺")) || [])[2]) || "gray"}">${t}</span>`).join("")}', 1)
+
+# 支出分頁：大家都看得到；沒開放的帳號顯示「準備中」
+_a = '(phase === "close" && window.__tdh.expOn ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);'
+assert _a in h
+h = h.replace(_a, '(phase === "close" ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);', 1)

@@ -1,3 +1,4 @@
+import os
 """Google 模式：登入 → 自動建立資料試算表 → 管理畫面新增場館、人員、案子 → 主畫面看得到"""
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -42,7 +43,7 @@ async def main():
         async def extra(route):
             u = route.request.url
             if "jsqr" in u: return await route.fulfill(content_type="application/javascript", body="window.jsQR=function(d,w,h){return window.__qrOff?null:{data:" + json.dumps(QR) + ",binaryData:null}};")
-            if "/api/receipt/check" in u: return await route.fulfill(json={"ok": True, "ai": True})
+            if "/api/receipt/check" in u: return await route.fulfill(json={"ok": not os.environ.get("LOCK"), "ai": True})
             if "/api/receipt" in u:
                 b = json.loads(route.request.post_data); AI.append(b.get("qr"))
                 if b.get("qr"): return await route.fulfill(json={"ok": True, "r": {"type": "電子發票證明聯", "vendor": "特力屋", "content": "電工膠帶、束帶"}})
