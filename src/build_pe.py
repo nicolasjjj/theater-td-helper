@@ -236,3 +236,32 @@ h = h.replace(_a, '  function status(t, bad) {\n    const el = $("pStatus"); if 
 _a = '$("fresh").textContent = "重新讀取中…";'
 assert _a in h
 h = h.replace(_a, 'if (!document.documentElement.classList.contains("tdh-ptr-on")) $("fresh").textContent = "重新讀取中…";', 1)
+
+# Call Time：只來某幾段（早／早午…）——打卡自動帶時間、人員名單標註並算午餐晚餐
+_a = '    punch: r["打卡"] || "",'
+assert _a in h
+h = h.replace(_a, '    punch: r["打卡"] || "",\n    slots: (() => { try { return JSON.parse(r["Crew 時段"] || "{}") || {}; } catch (e) { return {}; } })(),', 1)
+_a = '      if (target) row.names.forEach(n => { if (n !== TD_NAME) out.get(target).add(n); });\n    }\n    return out;\n  }'
+assert _a in h
+h = h.replace(_a, '      if (target) row.names.forEach(n => { if (n !== TD_NAME) out.get(target).add(n); });\n      // 只來某幾段（早／早午…）：記在那一天上，打卡自動帶時間\n      if (target && c.slots) { const k = window.__tdh.ctKey(row.label), m = daySlot.get(target) || {}; row.names.forEach(n => { const s = (c.slots[n] || {})[k]; if (s) m[n] = s; }); daySlot.set(target, m); }\n    }\n    return out;\n  }\n  const daySlot = new WeakMap();\n  const SLOT_T = { "早": ["0900", "1200"], "午": ["1300", "1700"], "晚": ["1800", "2200"] };', 1)
+_a = '    const tin = (p && p.tin) || d.tin, tout = (p && p.tout) || d.tout;\n    const lunch = p && p.lunch !== null ? p.lunch : d.lunch;\n    const dinner = p && p.dinner !== null ? p.dinner : d.dinner;'
+assert _a in h
+h = h.replace(_a, '    // 只來某幾段：沒另外改過的話，上下班照時段帶（早 0900–1200、午 1300–1700、晚 1800–2200；含早／含晚就跟當天一樣）\n    const sl = (daySlot.get(d) || {})[name] || "", hasE = sl.includes("早"), hasA = sl.includes("午"), hasN = sl.includes("晚");\n    const sIn = sl ? (hasE ? d.tin : SLOT_T[hasA ? "午" : "晚"][0]) : "", sOut = sl ? (hasN ? d.tout : SLOT_T[hasA ? "午" : "早"][1]) : "";\n    const tin = (p && p.tin) || sIn || d.tin, tout = (p && p.tout) || sOut || d.tout;\n    const lunch = p && p.lunch !== null ? p.lunch : (sl && !(hasE && hasA) ? 0 : d.lunch);\n    const dinner = p && p.dinner !== null ? p.dinner : (sl && !(hasA && hasN) ? 0 : d.dinner);', 1)
+_a = '        return { when: d ? dw(d.date) : "", date: d ? d.date : null, label, names: row.names.filter(n => n !== TD_NAME) };'
+assert _a in h
+h = h.replace(_a, '        return { when: d ? dw(d.date) : "", date: d ? d.date : null, label, key: window.__tdh.ctKey(row.label), names: row.names.filter(n => n !== TD_NAME) };', 1)
+_a = '    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td></tr>'
+assert _a in h
+h = h.replace(_a, '    // 只來某幾段的人：名字後面標（早午），另外算午餐、晚餐各幾位\n    const slotOf = (r, n) => r.key && c.slots ? (c.slots[n] || {})[r.key] || "" : "";\n    const anySlot = rows.some(r => r.names.some(n => slotOf(r, n)));\n    const mealN = (r, a, b) => (tdOf(r) ? 1 : 0) + r.names.filter(n => n !== tdOf(r)).filter(n => { const s = slotOf(r, n); return !s || (s.includes(a) && s.includes(b)); }).length;\n    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td>${anySlot ? `<td class="n">午餐</td><td class="n">晚餐</td>` : ""}</tr>', 1)
+_a = '.map((n, k, a) => `<span class="nm">${esc(n)}${k < a.length - 1 ? "、" : ""}</span>`).join("")}</td>'
+assert _a in h
+h = h.replace(_a, '.map((n, k, a) => `<span class="nm">${esc(n)}${slotOf(r, n) ? `（${esc(slotOf(r, n))}）` : ""}${k < a.length - 1 ? "、" : ""}</span>`).join("")}</td>', 1)
+_a = '(tdOf(r) ? 1 : 0)}</b>位</td></tr>`; }).join("")}</table>`;'
+assert _a in h
+h = h.replace(_a, '(tdOf(r) ? 1 : 0)}</b>位</td>${anySlot ? `<td class="n"><b>${mealN(r, "早", "午")}</b>位</td><td class="n"><b>${mealN(r, "午", "晚")}</b>位</td>` : ""}</tr>`; }).join("")}</table>`;', 1)
+_a = '      if (!loaded) { loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150)); }\n      let c = cases.find(x => x.id === cid);'
+assert _a in h
+h = h.replace(_a, '      loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150));   // 每次都讀最新的（案子頁剛改過時段、名單）\n      let c = cases.find(x => x.id === cid);', 1)
+_a = '      loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150));   // 每次都讀最新的（案子頁剛改過時段、名單）'
+assert _a in h
+h = h.replace(_a, '      try { await mcp.invalidate("Notion"); } catch (e) {}   // 每次都讀最新的（案子頁剛改過時段、名單）\n      loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150));', 1)

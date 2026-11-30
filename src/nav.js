@@ -406,6 +406,7 @@
     ".mg-tabs button", ".mg-sub button",          // 上方頁籤：案子、資料庫、篩選
     ".tabs button", ".ptabs button",              // 找人（全部／全程／裝拆）、時段費／時段表…
     ".tdh-chips button", ".tdh-seg button", "#tdhSave", ".tdh-st button",   // 設定：職稱／組別選項、外觀切換、儲存
+    ".cf-slot button", ".ak-c", ".ak-st button",  // 只來某幾段、問人
   ].join(",");
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(HAPTIC_SEL); if (b && !b.disabled) haptic(); }, true);
   function setupPull() {
