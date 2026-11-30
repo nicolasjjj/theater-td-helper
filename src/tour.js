@@ -47,17 +47,26 @@
   const TOURS = {
     main: () => solo() ? [
       [null, "歡迎使用劇場幫幫", "你的職稱是 Crew／助理，畫面只留下你需要的：每天記自己的上下班，結案時直接拿到自己的時段明細。我們先放了兩筆名字有「【測試】」的案子讓你試玩，之後到「設定」可以一鍵刪掉。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「我的案子」：每一檔的資料。\n最下面是「設定」。"],
+      ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的日期、地點、Call你的人，點一下就到。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「即將到來」：接下來一個月的案子，點了直接打開。\n最下面是「設定」。"],
+      [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
       [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「我的案子」：每一檔的資料和 Call Time。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
+      ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的資料和 Call Time，點一下就到。"],
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「即將到來」：接下來一個月的案子，點了直接打開。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
+      [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
       [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
+    ],
+    news: () => [
+      ['.tdh-tabbar [data-t="cases"]', "「我的案子」搬到這裡", "最常點的放到最下面最左邊，一個按鍵就到。"],
+      [".tdh-menu", "「即將到來」", "左上角 ☰ 選單裡，原本的「最近項目」改成接下來一個月的案子，點了直接打開。"],
+      [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
     ],
     find: () => [
       ["#findView .tabs", "篩選", "只看全程或裝拆缺人的案子。"],
@@ -84,7 +93,7 @@
   };
   function runTour(name, onDone) {
     if (document.querySelector(".tdh-tour")) return;
-    const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || name === "main");
+    const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || name === "main" || name === "news");
     if (!S.length) { if (onDone) onDone(); return; }
     let i = 0;
     const el = document.createElement("div"); el.className = "tdh-tour";
@@ -106,6 +115,8 @@
       const [sel, h, p, kind] = S[i];
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
+      const dm = el.querySelector(".tt-demo"); if (dm) dm.remove();
+      if (kind === "swipe") el.querySelector("p").insertAdjacentHTML("beforebegin", `<div class="tt-demo" aria-hidden="true"><div class="tt-ph"><div class="tt-pg back"><i></i><i></i><i></i></div><div class="tt-pg front"><b></b><i></i><i></i><i></i><i></i></div><span class="tt-fg"></span></div></div>`);
       if (kind === "todo") {
         const items = [["cases", "建立你的第一個案子", "填案名和進場日期就好；劇團、場館打字搜尋，沒有的當場新增"]];
         el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-todo">${items.map(([k, a, b], n) => `<button type="button" data-go="${k}"><i>${n + 1}</i><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`);
@@ -125,7 +136,7 @@
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
-    const done = () => { ls("tdh.tour." + name, "1"); if (name === "main") ls("tdh.tour", "1"); window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    const done = () => { ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else done(); };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     el.querySelector(".tt-skip").onclick = done;
@@ -169,6 +180,16 @@
   .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  .tt-demo{display:flex;justify-content:center;margin:2px 0 14px}
+  .tt-ph{position:relative;width:132px;height:150px;border-radius:18px;border:2px solid var(--line,#ddd);overflow:hidden;background:var(--bg,#f4f1ea)}
+  .tt-pg{position:absolute;inset:0;padding:22px 12px;display:flex;flex-direction:column;gap:9px}
+  .tt-pg i{display:block;height:9px;border-radius:5px;background:var(--line,#ddd)}.tt-pg i:nth-child(2){width:70%}.tt-pg i:nth-child(3){width:85%}
+  .tt-pg.back{opacity:.55}
+  .tt-pg.front{background:var(--card,#fff);box-shadow:-8px 0 20px rgba(0,0,0,.18);animation:ttPage 2.8s cubic-bezier(.45,0,.2,1) infinite}
+  .tt-pg.front b{display:block;height:12px;width:55%;border-radius:6px;background:var(--accent,#2f5d50);opacity:.8;margin-bottom:4px}
+  .tt-fg{position:absolute;left:4px;top:72px;width:26px;height:26px;margin:-13px 0 0 -5px;border-radius:50%;background:color-mix(in srgb,var(--accent,#2f5d50) 35%,transparent);border:2px solid var(--accent,#2f5d50);animation:ttFinger 2.8s cubic-bezier(.45,0,.2,1) infinite}
+  @keyframes ttPage{0%,12%{transform:none}62%{transform:translateX(100%)}63%,82%{transform:translateX(100%);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes ttFinger{0%{transform:scale(1.3);opacity:0}10%{transform:scale(1);opacity:1}62%{transform:translateX(110px);opacity:1}72%,100%{transform:translateX(110px);opacity:0}}
   .tt-todo{display:flex;flex-direction:column;gap:8px;margin-top:14px}
   .tt-todo button{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:14px;padding:11px 14px;font:inherit;cursor:pointer;transition:transform .12s,border-color .2s}
   .tt-todo button:active{transform:scale(.98);border-color:var(--accent,#2f5d50)}
@@ -184,6 +205,7 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); }); else after();
+    if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); });
+    else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
   }, 900));
 })();

@@ -27,6 +27,11 @@
   .tdh-tabbar.text button::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--accent);transform:scaleX(0);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
   .tdh-tabbar.text button.on::after{transform:scaleX(1)}
   .tdh-tabbar button:active{transform:scale(.94)}
+  .tdh-tabbar.cl{background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:.5px solid var(--line)}
+  .tdh-tabbar.cl button{gap:4px;padding-top:2px;color:color-mix(in srgb,var(--muted) 85%,transparent);font-size:10.5px;font-weight:500;letter-spacing:.02em;transition:color .2s ease,transform .12s}
+  .tdh-tabbar.cl button svg{width:25px;height:25px;stroke-width:1.6;transition:stroke-width .2s}
+  .tdh-tabbar.cl button.on{color:var(--ink);font-weight:600}
+  .tdh-tabbar.cl button.on svg{stroke-width:1.9}
   @keyframes tdhViewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .tdh-vin{animation:tdhViewIn .32s cubic-bezier(.2,.8,.2,1) backwards}
   .mg.embed{animation:tdhViewIn .3s cubic-bezier(.2,.8,.2,1) backwards}
@@ -119,7 +124,9 @@
   .tdh-drawer .it,.tdh-drawer .it.sub{font-weight:700}
   .tdh-drawer .sync{font-size:11.5px;color:var(--muted);margin:6px 10px 8px;line-height:1.5}
   .tdh-drawer .it.sub{font-size:14.5px;padding:6px 10px 6px 22px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.tdh-drawer .it.sub.on{color:var(--accent);font-weight:700}
-  .tdh-drawer .dbl>div{padding-bottom:2px}.tdh-drawer .none{font-size:13px;color:var(--muted);padding:4px 22px 6px}
+  .tdh-drawer .dbl>div{padding-bottom:2px}
+  .tdh-drawer .it.sub.up{display:flex;align-items:baseline;gap:8px}.tdh-drawer .it.sub.up .dt{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--muted);min-width:44px}.tdh-drawer .it.sub.up .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .tdh-drawer .it.sub.up .lv{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:0 6px}.tdh-drawer .none{font-size:13px;color:var(--muted);padding:4px 22px 6px}
   .tdh-drawer .ic{display:inline-flex;margin-right:10px;color:var(--muted)}
   .tdh-drawer .foot{border-top:1px solid var(--line);padding-top:8px}
   .tdh-drawer .ver{font-size:11px;color:var(--muted);margin:6px 10px 0}
@@ -144,7 +151,7 @@
   @keyframes tdhFlash{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}18%{transform:scale(1.035);box-shadow:0 0 0 4px var(--accent),0 14px 30px -12px rgba(0,0,0,.35)}36%{transform:scale(.99)}52%{transform:scale(1.015);box-shadow:0 0 0 4px var(--accent)}75%{transform:scale(1)}100%{box-shadow:0 0 0 0 transparent}}
   `;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-  document.documentElement.style.setProperty("--tab-h", UI === "C" ? "58px" : UI === "D1" ? "52px" : "0px");
+  document.documentElement.style.setProperty("--tab-h", UI === "C" ? "58px" : UI === "D1" ? "56px" : "0px");
 
   // ---------- 切換畫面 ----------
   let cur = null;
@@ -204,11 +211,11 @@
       <button class="new" data-new="1">＋ 新增案子</button>
       <div class="dv"></div>
       ${main.map(([v, t]) => `<button class="it" data-v="${v}">${t}</button>`).join("")}
-      <button class="it" data-v="cases">我的案子</button>
+      ${UI === "D1" ? "" : `<button class="it" data-v="cases">我的案子</button>`}
       <button class="it db" id="dbTog" ${SOLO ? "hidden" : ""}><span style="flex:1">資料庫</span><span class="car">${CHEV}</span></button>
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
-      <button class="it db" id="rcTog"><span style="flex:1">最近項目</span><span class="car">${CHEV}</span></button>
-      <div class="dbl" id="rcWrap"><div id="rcList"></div></div>
+      <button class="it db open" id="rcTog"><span style="flex:1">即將到來</span><span class="car">${CHEV}</span></button>
+      <div class="dbl open" id="rcWrap"><div id="rcList"></div></div>
       </div>
       <div class="sync" id="drSync"></div>
       <button class="donate comm" id="drComm"><span>💬</span><b>回報問題・許願新功能</b><small>加入劇場幫幫 Discord 社群，跟我說</small></button>
@@ -229,9 +236,22 @@
     if (drawer.querySelector("#drDonate")) drawer.querySelector("#drDonate").onclick = () => { if (DONATE_URL) window.open(DONATE_URL, "_blank", "noopener"); else if (T.toast) T.toast("贊助連結準備中，謝謝你！"); };
     [["#dbTog", "#dbWrap"], ["#rcTog", "#rcWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
     drawer.querySelector("[data-set]").onclick = () => { T.openSettings && T.openSettings(() => openDrawer()); setTimeout(() => drawer.classList.remove("open"), 250); };
-    let x0 = null;   // 往左滑關閉
-    drawer.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
-    drawer.addEventListener("touchend", e => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) closeDrawer(); x0 = null; });
+    let x0 = null, y0 = 0, lk = null, dx = 0, w = 300, h = [];   // 往左滑關閉：選單跟著手指
+    drawer.addEventListener("touchstart", e => { if (!drawer.classList.contains("open")) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; lk = null; dx = 0; h = []; }, { passive: true });
+    drawer.addEventListener("touchmove", e => {
+      if (x0 === null) return;
+      const t = e.touches[0]; dx = Math.min(0, t.clientX - x0);
+      if (lk === null && (Math.abs(t.clientX - x0) > 8 || Math.abs(t.clientY - y0) > 8)) { lk = (x0 - t.clientX) > Math.abs(t.clientY - y0) ? "x" : "y"; if (lk === "x") { w = T.drawerDrag.width(); T.drawerDrag.begin(); } }
+      if (lk !== "x") return;
+      if (e.cancelable) e.preventDefault();
+      h.push([t.clientX, e.timeStamp]); if (h.length > 5) h.shift();
+      T.drawerDrag.move(Math.max(0, 1 + dx / w));
+    }, { passive: false });
+    const dEnd = () => {
+      if (x0 !== null && lk === "x") { let v = 0; if (h.length > 1) v = (h[h.length - 1][0] - h[0][0]) / Math.max(1, h[h.length - 1][1] - h[0][1]); T.drawerDrag.end(!(dx < -w * 0.35 || (v < -0.45 && dx < -24))); }
+      x0 = null; lk = null;
+    };
+    drawer.addEventListener("touchend", dEnd); drawer.addEventListener("touchcancel", dEnd);
   }
   function openDrawer() {
     if (!drawer) buildDrawer();
@@ -239,13 +259,38 @@
     if (["troupe", "crew", "venue"].includes(cur)) { drawer.querySelector("#dbWrap").classList.add("open"); drawer.querySelector("#dbTog").classList.add("open"); }
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
-    let rc = []; try { rc = JSON.parse(localStorage.getItem("tdh.recent") || "[]"); } catch (e) {}   // 最近看過的案子
-    const rl = drawer.querySelector("#rcList");
-    rl.innerHTML = rc.length ? rc.map(x => `<button class="it sub" data-rc="${esc(x.id)}">${esc(x.title)}</button>`).join("") : `<div class="none">還沒有看過的案子</div>`;
-    rl.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => show("cases", { caseId: b.dataset.rc }));
+    fillUpcoming(drawer.querySelector("#rcList"));
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
+  // 即將到來：今天起一個月內會有的案子（進場中的也算），依日期排
+  async function fillUpcoming(rl) {
+    if (!rl.children.length) rl.innerHTML = `<div class="none">讀取中…</div>`;
+    let cases = [];
+    try { cases = await T.store().list("cases"); } catch (e) { rl.innerHTML = `<div class="none">讀取失敗</div>`; return; }
+    const today = T.isoDay(new Date()), lim = new Date(); lim.setDate(lim.getDate() + 30); const til = T.isoDay(lim);
+    const sd = (iso) => { const d = new Date(iso + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
+    const rows = cases.filter(c => !c["封存"] && c["進場日期"] && c["進場日期"].start).map(c => {
+      const s = c["進場日期"].start, e = c["進場日期"].end || s, l = (c["裝車時間"] || {}).start || s;
+      return { c, first: l < s ? l : s, e };
+    }).filter(r => r.e >= today && r.first <= til).sort((a, b) => a.first.localeCompare(b.first));
+    rl.innerHTML = rows.length ? rows.map(({ c, first, e }) => `<button class="it sub up" data-rc="${esc(c.id)}"><span class="dt">${sd(first)}</span><span class="nm">${esc(c["案名"] || "（沒有案名）")}</span>${first <= today ? `<span class="lv">進場中</span>` : ""}</button>`).join("")
+      : `<div class="none">接下來一個月沒有案子</div>`;
+    rl.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => show("cases", { caseId: b.dataset.rc }));
+  }
+  // 選單跟著手指：從左邊拉出來（swipe.js 用）、往左推回去
+  T.drawerDrag = {
+    start() { if (UI === "C" || !document.querySelector(".tdh-menu")) return false; openDrawer(); this.begin(); return true; },
+    begin() { const pn = drawer.querySelector(".pn"), sh = drawer.querySelector(".sh"); drawer.classList.add("open"); pn.style.transition = sh.style.transition = "none"; },
+    width() { return drawer ? drawer.querySelector(".pn").offsetWidth || 300 : 300; },
+    move(p) { const pn = drawer.querySelector(".pn"), sh = drawer.querySelector(".sh"); pn.style.transform = `translateX(${(p - 1) * 100}%)`; sh.style.background = `rgba(0,0,0,${(0.38 * p).toFixed(3)})`; },
+    end(open) {
+      const pn = drawer.querySelector(".pn"), sh = drawer.querySelector(".sh");
+      pn.style.transition = sh.style.transition = "";
+      pn.style.transform = ""; sh.style.background = "";
+      if (!open) closeDrawer();
+    },
+  };
   T.openDrawer = () => { if (UI !== "C" && document.querySelector(".tdh-menu")) openDrawer(); };
   T.menuButton = () => { const b = document.createElement("button"); b.className = "tdh-menu"; b.type = "button"; b.setAttribute("aria-label", "選單"); b.innerHTML = MENU; b.onclick = openDrawer; return b; };
 
@@ -354,9 +399,15 @@
       ["live", "打卡", I('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>')],
       ["close", "結案", I('<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 9v11"/>')],
       ["lists", "名單", I('<path d="M16 19v-1.2a3.8 3.8 0 0 0-3.8-3.8H7.8A3.8 3.8 0 0 0 4 17.8V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.2a3.8 3.8 0 0 0-2.8-3.6M15.5 4.2a3.6 3.6 0 0 1 0 6.6"/>')],
-    ] : UI === "D1" ? (SOLO ? [["live", "打卡", ""], ["close", "我的明細", ""]] : [["find", "找人", ""], ["live", "打卡", ""], ["close", "結案", ""]]) : [];
+    ] : UI === "D1" ? (() => {
+      const CASE = ["cases", "我的案子", I('<path d="M3.5 7.2a1.8 1.8 0 0 1 1.8-1.8h4.1l2 2.2h7.3a1.8 1.8 0 0 1 1.8 1.8v8a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M3.5 10.5h17"/>')];
+      const FIND = ["find", "找人", I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.1"/><path d="M18 14v6M15 17h6"/>')];
+      const LIVE = ["live", "打卡", I('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>')];
+      const CLOSE = ["close", SOLO ? "我的明細" : "結案", SOLO ? I('<path d="M6.5 3.5h11v17l-2.2-1.4-1.9 1.4-1.4-1.1-1.4 1.1-1.9-1.4-2.2 1.4z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/>') : I('<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M9 14.2l2.1 2.1 4-4.2"/>')];
+      return SOLO ? [CASE, LIVE, CLOSE] : [CASE, FIND, LIVE, CLOSE];
+    })() : [];
     if (TABS.length) {
-      const bar = document.createElement("nav"); bar.className = "tdh-tabbar" + (UI === "D1" ? " text" : "");
+      const bar = document.createElement("nav"); bar.className = "tdh-tabbar" + (UI === "D1" ? " cl" : "");
       bar.innerHTML = `<div>${TABS.map(([k, n, ic]) => `<button type="button" data-t="${k}">${ic}<span>${n}</span></button>`).join("")}</div>`;
       document.body.appendChild(bar);
       bar.querySelectorAll("button").forEach(b => b.onclick = () => show(b.dataset.t));
