@@ -270,3 +270,31 @@ h = h.replace(_a, '      try { await mcp.invalidate("Notion"); } catch (e) {}   
 _a = '  .info{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);'
 assert _a in h
 h = h.replace(_a, '  .info{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);', 1)
+
+# 打卡卡片：格線實線、特殊上下班時間改成 ? 說明
+_a = '  .day .qrow + .more{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}'
+assert _a in h
+h = h.replace(_a, '  .day .qrow + .more{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}', 1)
+_a = '  .crew{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);'
+assert _a in h
+h = h.replace(_a, '  .crew{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);', 1)
+_a = '<div class="crew"><div class="clabel">特殊上下班時間（點名字設定例外）</div>'
+assert _a in h
+h = h.replace(_a, '<div class="crew"><div class="clabel">特殊上下班時間${window.__tdh.help ? window.__tdh.help("點名字，就能設定他跟你不一樣的地方：上下班時間、誤餐，或當天缺席。沒設定的人都跟你一樣。") : ""}</div>', 1)
+
+# 打卡：當天沒上班改成核取方塊
+_a = '${d.off ? `<div class="offnote"><span>當天沒上班</span><button class="offbtn on">取消</button></div>` :'
+assert _a in h
+h = h.replace(_a, '${d.off ? `<div class="offnote"><button class="offbtn ck on"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button></div>` :', 1)
+_a = '<details class="more"><summary>沒上班</summary><button class="offbtn">當天沒上班</button></details>'
+assert _a in h
+h = h.replace(_a, '<details class="more"><summary>沒上班</summary><button class="offbtn ck"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button></details>', 1)
+_a = '        <button class="offbtn">當天沒上班</button>'
+assert _a in h
+h = h.replace(_a, '        <button class="offbtn ck"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button>', 1)
+_a = '  .offbtn.on{border-style:solid;border-color:var(--muted);color:var(--ink);background:var(--bg)}'
+assert _a in h
+h = h.replace(_a, '  .offbtn.on{border-style:solid;border-color:var(--muted);color:var(--ink);background:var(--bg)}\n  .offbtn.ck,.offnote .offbtn.ck{display:flex;align-items:center;gap:11px;width:100%;margin:10px 0 2px;padding:9px 2px;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:15px;text-align:left;-webkit-tap-highlight-color:transparent}\n  .offbtn.ck .box{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid color-mix(in srgb,var(--muted) 55%,transparent);background:var(--card);display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s,transform .2s}\n  .offbtn.ck .box svg{width:14px;height:14px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .25s .06s}\n  .offbtn.ck.on .box{background:var(--accent);border-color:var(--accent);animation:ckPop .3s cubic-bezier(.3,1.6,.5,1)}\n  .offbtn.ck.on .box svg{stroke-dashoffset:0}\n  .offbtn.ck:active .box{transform:scale(.9)}\n  .offnote .offbtn.ck{margin:2px 0 6px;color:var(--muted)}\n  @keyframes ckPop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}', 1)
+_a = '  .day.off{background:var(--bg);border-style:dashed}'
+assert _a in h
+h = h.replace(_a, '  .day.off{background:var(--bg)}', 1)

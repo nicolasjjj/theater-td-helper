@@ -285,11 +285,19 @@
   .offnote{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px;font-size:15px;color:var(--muted)} .offnote .offbtn{width:auto;margin:0;padding:6px 16px}
   .offbtn{display:block;width:100%;margin:12px 0 4px;font:inherit;font-size:13px;padding:7px 0;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer}
   .offbtn.on{border-style:solid;border-color:var(--muted);color:var(--ink);background:var(--bg)}
-  .day.off{background:var(--bg);border-style:dashed} .day.off .pill{background:var(--muted);color:var(--bg)} .day.off .big{color:var(--muted)}
+  .offbtn.ck,.offnote .offbtn.ck{display:flex;align-items:center;gap:11px;width:100%;margin:10px 0 2px;padding:9px 2px;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:15px;text-align:left;-webkit-tap-highlight-color:transparent}
+  .offbtn.ck .box{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid color-mix(in srgb,var(--muted) 55%,transparent);background:var(--card);display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s,transform .2s}
+  .offbtn.ck .box svg{width:14px;height:14px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16;stroke-dashoffset:16;transition:stroke-dashoffset .25s .06s}
+  .offbtn.ck.on .box{background:var(--accent);border-color:var(--accent);animation:ckPop .3s cubic-bezier(.3,1.6,.5,1)}
+  .offbtn.ck.on .box svg{stroke-dashoffset:0}
+  .offbtn.ck:active .box{transform:scale(.9)}
+  .offnote .offbtn.ck{margin:2px 0 6px;color:var(--muted)}
+  @keyframes ckPop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .day.off{background:var(--bg)} .day.off .pill{background:var(--muted);color:var(--bg)} .day.off .big{color:var(--muted)}
   .slotrow{display:flex;gap:8px;margin-top:4px} .slot{flex:1;font:inherit;font-size:17px;font-weight:600;padding:12px 0;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
   .slot.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .qrow{display:flex;align-items:center;gap:6px;margin-top:8px}
-  .day .qrow + .more{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+  .day .qrow + .more{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
   .day .more + .crew{margin-top:14px} .qrow>span{font-size:12px;color:var(--muted);width:30px;flex:none}
   .qp{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;flex:1;min-width:0} .qp button{min-width:0}
   .qp button{font:inherit;font-size:13px;font-variant-numeric:tabular-nums;padding:6px 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
@@ -340,7 +348,7 @@
   .bchip{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
   .bchip.on{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
   .more{margin:6px 0;font-size:13px;color:var(--muted)} .more label{margin-top:6px}
-  .crew{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .crew{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   .clabel{width:100%;font-size:12px;color:var(--muted)}
   .pchip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
   .pchip small{font-size:11px;color:var(--accent)}
@@ -411,7 +419,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-0100";</script>
+<script>window.TDH_VERSION="2026.12.01-0120";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -7086,9 +7094,9 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     return `<div class="day ${st}" data-i="${i}">
       <div class="dtop"><div><div class="dd">${dw(d.date)}</div><span class="stg s-${d.stage}">${d.stage}</span><span class="pill">${STATE_PILL[st]}</span></div>
         <div class="big ${seg === null ? "empty" : ""}">${seg === null ? "—" : fmtSeg(seg)}<small>段</small></div></div>
-      ${d.off ? `<div class="offnote"><span>當天沒上班</span><button class="offbtn on">取消</button></div>` : d.stage === "裝車" ? `<div class="slotrow">${Object.entries(SLOTS).map(([k, l]) => `<button class="slot ${d.slot === k ? "on" : ""}" data-s="${k}">${l}</button>`).join("")}</div>
+      ${d.off ? `<div class="offnote"><button class="offbtn ck on"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button></div>` : d.stage === "裝車" ? `<div class="slotrow">${Object.entries(SLOTS).map(([k, l]) => `<button class="slot ${d.slot === k ? "on" : ""}" data-s="${k}">${l}</button>`).join("")}</div>
       <div class="note" style="margin-top:6px">裝車選一個時段，一律算 1 段</div>
-      <details class="more"><summary>沒上班</summary><button class="offbtn">當天沒上班</button></details>` : `<div class="times">
+      <details class="more"><summary>沒上班</summary><button class="offbtn ck"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button></details>` : `<div class="times">
         <label>上班<input class="tin" inputmode="numeric" maxlength="4" value="${d.tin}" placeholder="${prev && prev.tin || "0900"}"></label>
         <label>下班<input class="tout" inputmode="numeric" maxlength="4" value="${d.tout}" placeholder="${prev && prev.tout || "2200"}"></label>
         ${prev && (prev.tin || prev.tout) ? `<button class="mini same">同前一天</button>` : ""}
@@ -7097,9 +7105,9 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       <div class="qrow"><span>下班</span>${quick(d.tout, OUT_OPTS, "qout")}</div>
       <details class="more"><summary>誤餐 / 沒上班${extra ? `<span>${esc(extra)}</span>` : ""}</summary>
         ${mealSeg("午", d.lunch, "ml", false)}${mealSeg("晚", d.dinner, "md", false)}
-        <button class="offbtn">當天沒上班</button>
+        <button class="offbtn ck"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button>
         </details>`}
-      <div class="crew"><div class="clabel">特殊上下班時間（點名字設定例外）</div>${chips || `<span class="note">還沒有人，請到案子的 Call Time 表格加人</span>`}</div>
+      <div class="crew"><div class="clabel">特殊上下班時間${window.__tdh.help ? window.__tdh.help("點名字，就能設定他跟你不一樣的地方：上下班時間、誤餐，或當天缺席。沒設定的人都跟你一樣。") : ""}</div>${chips || `<span class="note">還沒有人，請到案子的 Call Time 表格加人</span>`}</div>
       <div class="dfoot"><button class="clearDay ${clearArm === i ? "armed" : ""}">${clearArm === i ? "再按一次確認清除" : "清除這天"}</button></div></div>`;
   }
 
