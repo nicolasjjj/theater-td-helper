@@ -3957,7 +3957,8 @@
 // 劇場幫幫｜使用分析（PostHog）
 // 目的：知道大家用到哪裡、停在哪裡，每週產出報告來優化。
 // 隱私：不送姓名、電話、Email、案名、劇團名、金額；錄影時所有文字和輸入框都遮住；使用者 ID 先雜湊。
-// 關掉自己的追蹤：網址加 ?ph=off（這支手機之後都不記錄），?ph=on 恢復。
+// 關掉自己的追蹤：網址加 ?ph=off（這個瀏覽器之後都不記錄），?ph=on 恢復。
+// 標記成「自己人」：網址加 ?ph=me 打開一次。標記跟著 Google 帳號走，電腦、平板、手機（含主畫面 App）登入同一個帳號都會被排除在統計外。
 (() => {
   const T = window.__tdh = window.__tdh || {};
   T.track = () => {};
@@ -4031,6 +4032,10 @@
       sync();
     } catch (e) {}
   };
+  try {
+    if (/[?&]ph=me\b/.test(location.search)) localStorage.setItem("tdh.ph.me", "1");
+    if (localStorage.getItem("tdh.ph.me")) { ph.register({ internal: true }); ph.setPersonProperties({ internal: true }); }
+  } catch (e) {}
   sync(); ident();
   try { if (!(T.cfg || {}).named && !localStorage.getItem("tdh.ph.setup")) { localStorage.setItem("tdh.ph.setup", "1"); T.track("setup_started"); } } catch (e) {}
 
