@@ -228,3 +228,11 @@ h = h.replace(_a, '  .e-note{margin:12px 0 4px}.e-note .e-nh{display:flex;align-
 _a = '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;color:#fff;background:#7a746b}'
 assert _a in h
 h = h.replace(_a, '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;color:var(--accent-ink,#fff);background:#7a746b}', 1)
+
+# 下拉更新時，結案／打卡、找人不要跳「讀取中」
+_a = '  function status(t, bad) {\n    const el = $("pStatus"); if (!el) return;'
+assert _a in h
+h = h.replace(_a, '  function status(t, bad) {\n    const el = $("pStatus"); if (!el) return;\n    if (!bad && /讀取中/.test(t) && document.documentElement.classList.contains("tdh-ptr-on")) return;   // 下拉更新時不要跳「讀取中」', 1)
+_a = '$("fresh").textContent = "重新讀取中…";'
+assert _a in h
+h = h.replace(_a, 'if (!document.documentElement.classList.contains("tdh-ptr-on")) $("fresh").textContent = "重新讀取中…";', 1)

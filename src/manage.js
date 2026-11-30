@@ -274,7 +274,7 @@
       ${tabs.length > 1 ? `<div class="mg-tabs">${tabs.map(k => `<button data-k="${k}">${K[k]}</button>`).join("")}</div>` : ""}</div>
       </div></div><div class="mg-body" id="mgScroll"><div class="mg-in" id="mgBody"></div></div>`;
     document.body.appendChild(ov);
-    document.documentElement.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("tdh-lock"); window.scrollTo(0, 0);
     if ($("mgMenu") && T.menuButton) { const mb = T.menuButton(); mb.id = "mgMenuBtn"; $("mgMenu").replaceWith(mb); }
     listTitle = title;
     if ($("mgGear")) $("mgGear").onclick = () => T.openSettings && T.openSettings();
@@ -286,11 +286,11 @@
   // 離開案子／名單頁。資料有改過就重新載入，回傳 true
   function close(nextTab) {
     if (!ov) return false;
-    ov.remove(); ov = null; document.documentElement.style.overflow = "";
+    ov.remove(); ov = null; document.documentElement.style.overflow = ""; document.documentElement.classList.remove("tdh-lock");
     if (dirty) { dirty = false; try { if (nextTab) localStorage.setItem("tdh.tab", nextTab); } catch (e) {} location.reload(); return true; }
     return false;
   }
-  function busy(msg) { $("mgBody").innerHTML = `<div class="mg-empty">${esc(msg)}</div>`; const a = ov.querySelector(".mg-add"); if (a) a.remove(); }
+  function busy(msg) { if (document.documentElement.classList.contains("tdh-ptr-on")) return; $("mgBody").innerHTML = `<div class="mg-empty">${esc(msg)}</div>`; const a = ov.querySelector(".mg-add"); if (a) a.remove(); }
   function fail(e) { $("mgBody").innerHTML = `<div class="mg-empty">讀取失敗：${esc((e && e.message) || e)}<br><button class="mg-chip" id="mgRetry">再試一次</button></div>`; $("mgRetry").onclick = () => list(true); }
 
   // ---------- 列表 ----------
