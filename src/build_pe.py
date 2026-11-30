@@ -265,3 +265,8 @@ h = h.replace(_a, '      loaded = false; loadAll(); for (let i = 0; i < 100 && !
 _a = '      loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150));   // 每次都讀最新的（案子頁剛改過時段、名單）'
 assert _a in h
 h = h.replace(_a, '      try { await mcp.invalidate("Notion"); } catch (e) {}   // 每次都讀最新的（案子頁剛改過時段、名單）\n      loaded = false; loadAll(); for (let i = 0; i < 100 && !loaded; i++) await new Promise(r => setTimeout(r, 150));', 1)
+
+# 找人卡片分隔線改實線
+_a = '  .info{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);'
+assert _a in h
+h = h.replace(_a, '  .info{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);', 1)

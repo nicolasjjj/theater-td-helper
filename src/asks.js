@@ -63,6 +63,7 @@
   .ak-edit .ak-c{border-style:dashed}
   .ak-done{margin-top:12px;width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--accent-ink);cursor:pointer}
   .ak-row{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--bg);font-size:13.5px;cursor:pointer;color:var(--ink)}
+  .ak-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ak-row b{font-weight:700}.ak-row .r{color:#c0392b;font-weight:700}.ak-row .go{margin-left:auto;color:var(--accent);font-weight:700;white-space:nowrap}
   .ak-tr{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line)}
   .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
@@ -164,7 +165,7 @@
         let row = card.querySelector(".ak-row");
         if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
-        row.innerHTML = m.n ? `<span>問了 <b>${m.n}</b> 人・可以 ${m.yes}・不行 ${m.no}・還沒回 ${m.wait}</span>${m.late ? `<span class="r">${m.late} 人超過 2 天</span>` : ""}<span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        row.innerHTML = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
       });
     }, 250);
   }

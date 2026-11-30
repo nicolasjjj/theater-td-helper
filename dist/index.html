@@ -84,7 +84,7 @@
     font:inherit;font-size:15px;background:var(--bg);color:var(--ink)}
   .sheet p{margin:0 0 8px;font-size:13px;color:var(--muted)}
   .note{font-size:12px;color:var(--muted);margin-top:4px}
-  .info{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;line-height:1.6;color:var(--muted)}
+  .info{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;line-height:1.6;color:var(--muted)}
   .info b{color:var(--ink);font-weight:500}
   .cf-h{font-size:16px;margin-bottom:10px} .cf-h b{font-size:18px}
   .cf-rows{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-0040";</script>
+<script>window.TDH_VERSION="2026.12.01-0050";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -3873,7 +3873,7 @@
     ".mg-tabs button", ".mg-sub button",          // 上方頁籤：案子、資料庫、篩選
     ".tabs button", ".ptabs button",              // 找人（全部／全程／裝拆）、時段費／時段表…
     ".tdh-chips button", ".tdh-seg button", "#tdhSave", ".tdh-st button",   // 設定：職稱／組別選項、外觀切換、儲存
-    ".cf-slot button", ".ak-c", ".ak-st button",  // 只來某幾段、問人
+    ".cf-slot button", ".ak-c", ".ak-st button", ".ak-done", ".ak-hd button", ".ak-row",  // 只來某幾段、問人
   ].join(",");
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(HAPTIC_SEL); if (b && !b.disabled) haptic(); }, true);
   function setupPull() {
@@ -5717,6 +5717,7 @@
   .ak-edit .ak-c{border-style:dashed}
   .ak-done{margin-top:12px;width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--accent-ink);cursor:pointer}
   .ak-row{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--bg);font-size:13.5px;cursor:pointer;color:var(--ink)}
+  .ak-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ak-row b{font-weight:700}.ak-row .r{color:#c0392b;font-weight:700}.ak-row .go{margin-left:auto;color:var(--accent);font-weight:700;white-space:nowrap}
   .ak-tr{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line)}
   .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
@@ -5818,7 +5819,7 @@
         let row = card.querySelector(".ak-row");
         if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
-        row.innerHTML = m.n ? `<span>問了 <b>${m.n}</b> 人・可以 ${m.yes}・不行 ${m.no}・還沒回 ${m.wait}</span>${m.late ? `<span class="r">${m.late} 人超過 2 天</span>` : ""}<span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        row.innerHTML = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
       });
     }, 250);
   }
