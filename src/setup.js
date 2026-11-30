@@ -17,7 +17,7 @@
   T.logout = () => {
     const g = T.cfg.mode === "google";
     if (!confirm(g ? "確定要登出？\n你的資料和設定都存在劇場幫幫雲端，下次登入同一個 Google 帳號就會回來。" : "確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) return;
-    ["tdh.settings.v1", "tdh.gat", "tdh.tab", "tdh.recent"].forEach(k => localStorage.removeItem(k)); if (T.snap) T.snap.clear(); location.reload();
+    ["tdh.settings.v1", "tdh.gat", "tdh.tab", "tdh.recent", "tdh.me"].forEach(k => localStorage.removeItem(k)); if (T.snap) T.snap.clear(); location.reload();
   };
   T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM", "服裝組": "服管" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明

@@ -36,9 +36,9 @@ class FakeGoogle:
             if method == "GET":
                 qq = q.get("q", [""])[0]
                 name = re.search(r"name = '(.*?)'", qq).group(1)
-                mt = re.search(r"mimeType = '(.*?)'", qq).group(1)
+                mt = (re.search(r"mimeType = '(.*?)'", qq) or [None, None])[1]
                 par = re.search(r"'([^']+)' in parents", qq)
-                res = [{"id": k, "name": v["name"]} for k, v in self.files.items() if v["name"] == name and v["mimeType"] == mt and not v["trashed"] and (not par or par.group(1) in v["parents"])]
+                res = [{"id": k, "name": v["name"]} for k, v in self.files.items() if v["name"] == name and (mt is None or v["mimeType"] == mt) and not v["trashed"] and (not par or par.group(1) in v["parents"])]
                 return 200, {"files": res}
             if method == "POST":
                 fid = self.new_id()

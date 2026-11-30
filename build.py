@@ -168,6 +168,8 @@ head_extra = f"""<meta name="apple-mobile-web-app-capable" content="yes">
 <script>\n{(ROOT/'src/analytics.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/swipe.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/expense.js').read_text()}\n</script>
+<script>\n{(ROOT/'src/profile.js').read_text()}\n</script>
+<script>\n{(ROOT/'src/forms.js').read_text()}\n</script>
 """
 rep("</head>", head_extra + "</head>", 1)
 # 畫面固定不縮放：點輸入框時 iPhone 不會自動放大

@@ -2,6 +2,7 @@
 // /api/data*    → 劇場幫幫雲端資料庫（Cloudflare D1）。用 Google 登入辨識身分，每個人只讀寫得到自己的資料。
 // /api/google/* → Google 登入換取權杖（用戶端密碼只存在 Cloudflare 的 Secret，不會出現在網頁裡）
 // /api/v1/*     → 轉送到 Notion 官方 API（只剩「從 Notion 搬資料過來」會用到）
+// /api/forms    → 表單範本：只存製作表單的題目和代號（給一鍵填表用），不含任何人的填答或個資
 // /api/form     → 讀 Google 表單的題目（只讀公開的題目，不會經手任何填寫內容）
 // /api/receipt  → 拍發票／收據，用 AI 讀出日期、廠商、金額…（只開放給 RECEIPT_USERS 或 ADMINS 裡的帳號）
 // 其他路徑      → 網頁檔案（dist/）
@@ -13,6 +14,7 @@ export default {
       if (url.pathname.startsWith("/api/admin/")) return await admin(url, request, env);
       if (url.pathname.startsWith("/api/receipt")) return await receipt(url, request, env);
       if (url.pathname === "/api/form") return await formInfo(url);
+      if (url.pathname.startsWith("/api/forms")) return await formTpl(url, request, env);
       if (url.pathname.startsWith("/api/google/")) return await google(url, request, env);
       if (url.pathname.startsWith("/api/v1/")) return await notion(url, request);
     } catch (e) {
@@ -260,4 +262,31 @@ async function formInfo(url) {
     return { title: it[1] || "", desc: it[2] || "", type: FORM_TYPES[t] || ("t" + t), entry: ent[0] || null, required: !!ent[2], options: (ent[1] || []).map(o => o[0]).filter(x => x !== "" && x !== null), section: t === 8 };
   }).filter(x => x.entry || x.section);
   return J({ ok: true, url: final.replace(/[?#].*$/, "").replace(/\/formResponse$/, "/viewform"), title: (d[1] || [])[8] || d[3] || "", needsLogin: !!(d[1] && d[1][10] && d[1][10][1]), items });
+}
+
+// ---------- 表單範本：只有題目，沒有任何人的資料 ----------
+async function formTpl(url, request, env) {
+  if (!env.DB) return J({ error: "no_database" }, 503);
+  const m = /^Bearer (.+)$/.exec(request.headers.get("authorization") || "");
+  const who = m && await verify(env, m[1]);
+  if (!who) return J({ error: "login" }, 401);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS forms (id TEXT PRIMARY KEY, v TEXT NOT NULL, uid TEXT, updated INTEGER NOT NULL)").run();
+  const id = decodeURIComponent(url.pathname.replace(/^\/api\/forms\/?/, "").replace(/\/+$/, ""));
+  if (request.method === "GET") {
+    if (!/^[\w-]{20,120}$/.test(id)) return J({ error: "bad_id" }, 400);
+    const r = await env.DB.prepare("SELECT v, updated FROM forms WHERE id = ?1").bind(id).first();
+    if (!r) return J({ ok: false, error: "not_found" }, 404);
+    let t = {}; try { t = JSON.parse(r.v); } catch (e) {}
+    return J({ ok: true, t, updated: r.updated });
+  }
+  if (request.method !== "POST") return J({ error: "method" }, 405);
+  const raw = await request.text();
+  if (raw.length > 300000) return J({ error: "too_large" }, 413);
+  let b; try { b = JSON.parse(raw); } catch (e) { return J({ error: "bad_json" }, 400); }
+  const t = b.t || {};
+  if (!/^[\w-]{20,120}$/.test(String(t.i || ""))) return J({ error: "bad_id" }, 400);
+  // 只留題目、類型、代號、選項、是否必填
+  const clean = { i: t.i, t: String(t.t || "").slice(0, 200), q: (Array.isArray(t.q) ? t.q : []).slice(0, 200).map(x => [String(x[0] || "").slice(0, 300), String(x[1] || "").slice(0, 10), Number(x[2]) || 0, (Array.isArray(x[3]) ? x[3] : []).slice(0, 60).map(o => String(o).slice(0, 120)), x[4] ? 1 : 0]).filter(x => x[2]) };
+  await env.DB.prepare("INSERT INTO forms(id,v,uid,updated) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET v=?2, uid=?3, updated=?4").bind(clean.i, JSON.stringify(clean), who.sub || "", Date.now()).run();
+  return J({ ok: true, t: clean });
 }

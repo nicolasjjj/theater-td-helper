@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1443";</script>
+<script>window.TDH_VERSION="2026.11.30-1533";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -478,7 +478,7 @@
       ["裝車時間", "date"], ["裝車地點", "text"], ["人力分配", "text"], ["Crew 狀態", "multi", STATUS.map(x => x[0])],
       ["問過的人", "rel:crew"], ["摳的人", "rel:crew"], ["負責人姓名", "text"], ["負責人時段費", "number"], ["負責人整筆費用", "number"],
       ["Crew時段費", "number"], ["前置", "text"], ["前置段數", "number"], ["打卡", "text"], ["時段表資料夾", "url"], ["巡演", "select", []],
-      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"], ["支出", "text"], ["時段表試算表", "url"]] },
+      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"], ["支出", "text"], ["時段表試算表", "url"], ["製作資料表單", "text"], ["資料繳交", "text"]] },
     crew: { db: "劇場のCrew", tab: "人員", label: "人員", icon: "👷", fields: [
       ["姓名", "title"], ["電話", "text"], ["時段費", "number"], ["居住地區", "select", HOMES], ["車號", "text"], ["時段費紀錄", "text"], ["備註", "text"]] },
     venue: { db: "劇場の場館", tab: "場館", label: "場館", icon: "🏛️", fields: [
@@ -1789,7 +1789,7 @@
   T.logout = () => {
     const g = T.cfg.mode === "google";
     if (!confirm(g ? "確定要登出？\n你的資料和設定都存在劇場幫幫雲端，下次登入同一個 Google 帳號就會回來。" : "確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) return;
-    ["tdh.settings.v1", "tdh.gat", "tdh.tab", "tdh.recent"].forEach(k => localStorage.removeItem(k)); if (T.snap) T.snap.clear(); location.reload();
+    ["tdh.settings.v1", "tdh.gat", "tdh.tab", "tdh.recent", "tdh.me"].forEach(k => localStorage.removeItem(k)); if (T.snap) T.snap.clear(); location.reload();
   };
   T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM", "服裝組": "服管" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明
@@ -2984,6 +2984,8 @@
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n) => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}</span>`)}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
+    const fmNames = [...new Set(ct.rows.flatMap(x => splitNames(x.b)).filter(n => n && n !== ME))];
+    if (!isCrew && T.forms && T.expOn) h += `<div id="fmCaseSec">${T.forms.caseHtml(r, fmNames)}</div>`;
     if (!isCrew) h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。卡片會自動縮放成一整張塞進畫面，手機直拿時字會偏小，打橫拿畫面會比較大、比較好截。")}</div>
       <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>舞台組人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
       <button type="button" class="mg-shot" data-shot="tax"><b>抬頭・統編</b><span>${tr && (tr["抬頭"] || tr["統編"]) ? esc(tr["抬頭"] || "") + (tr["統編"] ? "・" + esc(tr["統編"]) : "") : "在基本資料填抬頭、統編"}</span></button></div>`;
@@ -2997,6 +2999,7 @@
       try { await window.__punch.shot(id, b.dataset.shot); } finally { b.disabled = false; b.querySelector("span").textContent = t; }
     });
     bindIE("cases", id); bindDel("cases", id, r["案名"]);
+    if (T.forms && $("fmCaseSec")) { const fmRe = () => { dirty = true; $("fmCaseSec").innerHTML = T.forms.caseHtml(r, fmNames); T.forms.caseBind($("fmCaseSec"), r, fmNames, fmRe); }; T.forms.caseBind($("fmCaseSec"), r, fmNames, fmRe); }
     if (openIE) { const k0 = openIE; openIE = null; const row = $("mgBody").querySelector(`.kv.ie[data-ie="${k0}"]`); if (row) setTimeout(() => row.click(), 350); }
     const after = async (n, set, mt) => {
       try {
@@ -3614,6 +3617,9 @@
       <div class="dv"></div>
       ${main.map(([v, t]) => `<button class="it" data-v="${v}">${t}</button>`).join("")}
       ${UI === "D1" ? "" : `<button class="it" data-v="cases">我的案子</button>`}
+      <button class="it" data-me="1" hidden>我的資料卡</button>
+      <button class="it" data-fill="1" hidden>填製作的資料表單</button>
+      <div class="dv" data-mev hidden></div>
       <button class="it db" id="dbTog" ${SOLO ? "hidden" : ""}><span style="flex:1">資料庫</span><span class="car">${CHEV}</span></button>
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
       <button class="it db open" id="rcTog"><span style="flex:1">即將到來</span><span class="car">${CHEV}</span></button>
@@ -3628,6 +3634,15 @@
     document.body.appendChild(drawer);
     drawer.querySelector(".sh").onclick = closeDrawer;
     drawer.querySelectorAll("[data-v]").forEach(b => b.onclick = () => show(b.dataset.v));
+    drawer.querySelector("[data-me]").onclick = () => { closeDrawer(); T.profile && T.profile.open(); };
+    drawer.querySelector("[data-fill]").onclick = async () => {
+      closeDrawer();
+      const s = prompt("貼上製作給你的 Google 表單連結（或技術頭傳的劇場幫幫連結）");
+      if (!s || !T.forms) return;
+      const id = await T.forms.idOfLink(s);
+      if (!id) { T.toast && T.toast("看不懂這個連結，請貼完整的表單網址"); return; }
+      T.forms.fill(id);
+    };
     drawer.querySelector("[data-new]").onclick = () => show("cases", { add: true });
     if (drawer.querySelector("#drAcct")) {
       drawer.querySelector("#drAcct").onclick = () => drawer.querySelector(".acct").classList.toggle("open");
@@ -3662,6 +3677,7 @@
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
     fillUpcoming(drawer.querySelector("#rcList"));
+    drawer.querySelectorAll("[data-me],[data-fill],[data-mev]").forEach(b => b.hidden = !T.expOn);   // 資料卡、一鍵填表：先只開放測試帳號
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
@@ -4710,6 +4726,615 @@
   T.expense = { mount, listFor, sheetRow, recognize, parseInvoice, syncSheet, TYPES };
 })();
 
+</script>
+<script>
+// 劇場幫幫｜我的資料卡：填一次，之後每個製作的 Google 表單一鍵帶入
+// 資料只存在這支手機（localStorage）和本人的 Google 雲端硬碟「劇場幫幫 / 我的資料」。
+// 劇場幫幫的伺服器完全不經手；這些畫面也不會被使用分析記錄（ph-no-capture）。
+(() => {
+  const T = window.__tdh = window.__tdh || {};
+  const KEY = "tdh.me";
+  const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const toast = (m) => T.toast && T.toast(m);
+
+  const DIET = ["葷食", "方便素", "鍋邊素", "海鮮素", "蛋奶素", "五辛素", "全素（嚴格素）"];
+  const NOEAT = ["牛", "豬", "羊", "海鮮", "辣", "牛奶", "咖啡因", "炸物"];
+  const TRANS = ["開車", "騎摩托車", "大眾運輸"];
+  // [key, 標籤, 類型, 說明, 選項]
+  const SECTIONS = [
+    ["基本資料", [
+      ["name", "中文姓名", "text"],
+      ["enName", "英文姓名", "text", "跟護照一樣的拼音，例如 CHU, Pei Tzu"],
+      ["phone", "手機", "tel"],
+      ["email", "電子郵件", "email"],
+      ["birthday", "生日", "date", "勞保、意外險投保需要"],
+      ["idNo", "身分證字號", "secret", "製作開勞務報酬單、投保需要。平常只顯示末四碼"],
+    ]],
+    ["地址", [
+      ["regAddr", "戶籍地址", "text", "照身分證背面完整填寫，含郵遞區號"],
+      ["mailAddr", "通訊地址", "text", "跟戶籍地址一樣就留空"],
+    ]],
+    ["匯款帳戶", [
+      ["accName", "戶名", "text"],
+      ["bankCode", "銀行代碼", "num", "三碼，例如 822"],
+      ["bankName", "銀行名稱", "text", "例如 中國信託"],
+      ["branch", "分行", "text", "例如 南京東路分行"],
+      ["accNo", "帳號", "secret", "平常只顯示末五碼"],
+    ]],
+    ["飲食", [
+      ["diet", "葷素", "select", "", DIET],
+      ["noEat", "不吃的", "chips", "可以複選，也可以在下面自己加", NOEAT],
+      ["allergy", "過敏或其他", "text", "例如 對花生過敏、不吃香菜"],
+    ]],
+    ["保險受益人", [
+      ["benName", "姓名", "text", "意外險的受益人，請先徵得對方同意"],
+      ["benRel", "關係", "text", "例如 母子、配偶"],
+      ["benPhone", "電話", "tel"],
+    ]],
+    ["其他", [
+      ["transport", "交通方式", "chips", "", TRANS],
+      ["passportNo", "護照號碼", "secret", "出國巡演才會用到"],
+      ["passportExp", "護照到期日", "date"],
+      ["bio", "簡歷", "para", "節目單、企劃書用，大約 100 字"],
+    ]],
+  ];
+  const FILES = [["idFront", "身分證正面"], ["idBack", "身分證反面"], ["bankbook", "存摺封面"], ["passport", "護照"], ["photo", "個人照"]];
+  const ALL = SECTIONS.flatMap(s => s[1]);
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
+  const save = (me) => { me.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {} };
+  T.me = () => load();
+
+  // ---------- 本人的 Google 雲端硬碟（劇場幫幫 / 我的資料） ----------
+  const DRIVE = "https://www.googleapis.com/drive/v3/files";
+  async function meFolder() { const G = T.google; return G.folder("我的資料", await G.rootFolder()); }
+  async function findFile(name, dir) {
+    const q = `name = '${name}' and '${dir}' in parents and trashed = false`;
+    const r = await T.google.api(DRIVE + "?" + new URLSearchParams({ q, fields: "files(id,name,modifiedTime)", pageSize: "3" }));
+    return (r.files || [])[0] || null;
+  }
+  async function upload(name, blob, dir, id) {
+    const bd = "tdh" + Math.random().toString(36).slice(2), tok = await T.google.token();
+    const meta = id ? { name } : { name, parents: [dir] };
+    const body = new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: ${blob.type || "application/octet-stream"}\r\n\r\n`, blob, `\r\n--${bd}--`]);
+    const url = `https://www.googleapis.com/upload/drive/v3/files${id ? "/" + id : ""}?uploadType=multipart&fields=id`;
+    const r = await fetch(url, { method: id ? "PATCH" : "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": `multipart/related; boundary=${bd}` }, body });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.id) throw new Error((j.error && j.error.message) || "存到雲端硬碟失敗");
+    return j.id;
+  }
+  let backupT = null;
+  function backupSoon(me) {
+    clearTimeout(backupT);
+    backupT = setTimeout(async () => {
+      try {
+        const dir = await meFolder();
+        const f = me.driveId || (await findFile("我的資料卡.json", dir) || {}).id;
+        const data = Object.assign({}, me); delete data.driveId;
+        const id = await upload("我的資料卡.json", new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }), dir, f);
+        if (id !== me.driveId) { const m = load() || me; m.driveId = id; localStorage.setItem(KEY, JSON.stringify(m)); }
+      } catch (e) { toast("資料卡沒有備份到雲端硬碟：" + String(e.message || e).slice(0, 50)); }
+    }, 800);
+  }
+  async function restore() {   // 換手機：從自己的雲端硬碟拿回來
+    const dir = await meFolder();
+    const f = await findFile("我的資料卡.json", dir);
+    if (!f) return null;
+    const tok = await T.google.token();
+    const r = await fetch(`${DRIVE}/${f.id}?alt=media`, { headers: { Authorization: "Bearer " + tok } });
+    if (!r.ok) return null;
+    const me = await r.json(); me.driveId = f.id; return me;
+  }
+  async function imgUrl(id) {
+    const tok = await T.google.token();
+    const r = await fetch(`${DRIVE}/${id}?alt=media`, { headers: { Authorization: "Bearer " + tok } });
+    if (!r.ok) throw new Error("讀不到");
+    return URL.createObjectURL(await r.blob());
+  }
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { const k = Math.min(1, 2200 / Math.max(im.naturalWidth, im.naturalHeight)); const cv = document.createElement("canvas"); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); cv.toBlob(res, "image/jpeg", 0.9); };
+      im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("這張照片打不開")); }; im.src = u;
+    });
+  }
+
+  // ---------- 顯示 ----------
+  const mask = (k, v) => {
+    const s = String(v || "");
+    if (k === "accNo") return s.length > 5 ? "•••• " + s.slice(-5) : s;
+    return s.length > 4 ? s.slice(0, 1) + "•••••" + s.slice(-4) : s;
+  };
+  const showOf = (f, v, reveal) => {
+    const [k, , type] = f;
+    if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return `<i class="ph">${k === "mailAddr" ? "同戶籍地址" : "點一下填寫"}</i>`;
+    if (type === "secret" && !reveal) return `<span class="me-mask">${esc(mask(k, v))}</span>`;
+    if (type === "date") return esc(String(v).replace(/-/g, "/"));
+    if (Array.isArray(v)) return esc(v.join("、"));
+    if (type === "para") return esc(v).replace(/\n/g, "<br>");
+    return esc(v);
+  };
+  function editorOf(f, v) {
+    const [k, , type, , opts] = f;
+    if (type === "select") return `<select data-v><option value="">（不選）</option>${opts.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+    if (type === "chips") {
+      const cur = Array.isArray(v) ? v : [], extra = cur.filter(x => !opts.includes(x));
+      return `<div class="me-chips" data-chips>${opts.concat(extra).map(o => `<button type="button" class="${cur.includes(o) ? "on" : ""}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>${k === "noEat" ? `<input data-add placeholder="其他（打完按好）" autocomplete="off">` : ""}`;
+    }
+    if (type === "para") return `<textarea data-v rows="5">${esc(v || "")}</textarea>`;
+    const it = { date: 'type="date"', tel: 'type="tel" inputmode="tel"', email: 'type="email" inputmode="email" autocapitalize="off"', num: 'inputmode="numeric"', secret: 'autocomplete="off" autocapitalize="characters"' }[type] || 'autocomplete="off"';
+    return `<input data-v ${it} value="${esc(v || "")}">`;
+  }
+
+  const css = document.createElement("style");
+  css.textContent = `
+  .me-ban{display:flex;gap:10px;align-items:flex-start;background:var(--tdh-tip-bg,#eef4ef);border:1px solid var(--tdh-tip-bd,#cfe0d4);color:var(--tdh-tip-ink,var(--ink));border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.65;margin-bottom:12px}
+  .me-ban svg{flex:0 0 auto;margin-top:2px}
+  .me-prog{font-size:12.5px;color:var(--muted);margin:0 2px 10px}
+  .me-sec{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:4px 14px 4px;margin-bottom:12px}
+  .me-sec h2{font-size:14px;font-weight:700;margin:10px 0 2px;color:var(--accent);display:flex;align-items:center;gap:6px}
+  .me-sec .mg-kvs .kv>span{flex:0 0 82px;display:flex;align-items:center}
+  .me-sec .mg-kvs .kv>b{word-break:break-all}
+  .me-mask{letter-spacing:.04em}
+  .me-eye{border:0;background:transparent;color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:2px 6px;margin-left:auto}
+  .me-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .me-chips button{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+  .me-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
+  .ie-in textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--accent);background:var(--bg);color:var(--ink);resize:vertical}
+  .me-files{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 0 12px}
+  .me-file{position:relative;border:1.5px dashed var(--line);border-radius:10px;aspect-ratio:3/2.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted);cursor:pointer;overflow:hidden;background:var(--bg);text-align:center;padding:4px}
+  .me-file.has{border-style:solid;color:var(--ink)}
+  .me-file img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(6px);opacity:.55}
+  .me-file span{position:relative;font-weight:700}.me-file small{position:relative;font-size:10.5px}
+  .me-file input{display:none}
+  .me-note{font-size:12px;color:var(--muted);line-height:1.6;margin:-4px 0 10px}
+  .me-del{display:block;width:100%;margin:20px 0 6px;border:0;border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:700;background:transparent;color:#b3261e;cursor:pointer}
+  .me-intro h2{font-size:17px;margin:4px 0 10px}.me-intro li{font-size:14px;line-height:1.75;margin-bottom:6px}
+  .me-intro ul{padding-left:20px;margin:0 0 14px}
+  .me-go{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;margin-top:6px}
+  .me-go.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}`;
+  document.head.appendChild(css);
+
+  const LOCK = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>`;
+  const PRIVACY_LINE = "這張資料卡只存在你的手機和你自己的 Google 雲端硬碟（劇場幫幫 / 我的資料）。劇場幫幫的伺服器不會收到、也不會保存；技術頭和開發者都看不到。";
+
+  function shell(title, inner) {
+    const ov = document.createElement("div"); ov.className = "tdh-ov ph-no-capture me-ov";
+    ov.innerHTML = `<div class="tdh-in"><div class="tdh-head"><button class="tdh-back" data-close aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${title}</h1></div><div class="me-body">${inner}</div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector("[data-close]").onclick = () => ov.remove();
+    return ov;
+  }
+
+  // 第一次：先講清楚資料怎麼存，再開始填
+  function intro(onGo) {
+    const ov = shell("我的資料卡", `<div class="me-intro"><div class="me-ban">${LOCK}<div>${PRIVACY_LINE}</div></div>
+      <h2>填一次，以後每個製作的表單一鍵帶入</h2>
+      <ul>
+        <li>製作寄來 Google 表單時，劇場幫幫會把這張卡的資料<b>先填進表單</b>，你檢查後自己按送出。</li>
+        <li>身分證字號、帳號這類資料，平常只顯示末幾碼，點「顯示」才看得到完整內容。</li>
+        <li>證件、存摺的照片存在你自己的雲端硬碟。表單要上傳時，從「我的雲端硬碟 › 劇場幫幫 › 我的資料」直接選。</li>
+        <li>換手機時，用同一個 Google 帳號登入，資料卡會從你的雲端硬碟回來。</li>
+        <li>隨時可以在最下面「刪除我的資料卡」，手機和雲端硬碟裡的都會一起刪掉。</li>
+        <li>保險受益人是另一個人的資料，填之前請先徵得對方同意。</li>
+      </ul>
+      <button class="me-go" data-go>我了解了，開始填</button><button class="me-go ghost" data-close2>先不要</button></div>`);
+    ov.querySelector("[data-go]").onclick = () => { ov.remove(); onGo(); };
+    ov.querySelector("[data-close2]").onclick = () => ov.remove();
+  }
+
+  async function open() {
+    let me = load();
+    if (!me) {
+      try { const r = T.cfg && T.cfg.mode === "google" ? await restore() : null; if (r) { save(r); me = r; toast("已從你的雲端硬碟拿回資料卡"); } } catch (e) {}
+    }
+    if (!me || !me.agreed) { intro(() => { const m = me || {}; m.agreed = Date.now(); if (!m.name && T.cfg && T.cfg.tdName) m.name = T.cfg.tdName; save(m); render(); }); return; }
+    render();
+  }
+
+  function render() {
+    const me = load() || {};
+    const filled = ALL.filter(f => { const v = me[f[0]]; return !(v === undefined || v === "" || (Array.isArray(v) && !v.length)); }).length;
+    const ov = document.querySelector(".me-ov") || shell("我的資料卡", "");
+    ov.querySelector("h1").textContent = "我的資料卡";
+    const body = ov.querySelector(".me-body");
+    body.innerHTML = `<div class="me-ban">${LOCK}<div>${PRIVACY_LINE}</div></div>
+      <div class="me-prog">已填 ${filled} / ${ALL.length} 項・點一下欄位就能修改</div>
+      ${SECTIONS.map(([sec, fs]) => `<div class="me-sec"><h2>${sec}${fs.some(f => f[2] === "secret") ? `<button type="button" class="me-eye" data-eye>${body.dataset.reveal === sec ? "隱藏" : "顯示"}</button>` : ""}</h2><div class="mg-kvs">${fs.map(f => `<div class="kv ie" data-ie="${f[0]}"><span>${f[1]}${f[3] ? (T.help ? T.help(f[3]) : "") : ""}</span><b>${showOf(f, me[f[0]], body.dataset.reveal === sec)}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${f[0]}"><div></div></div>`).join("")}</div></div>`).join("")}
+      <div class="me-sec"><h2>證件與存摺照片</h2><div class="me-files">${FILES.map(([k, lb]) => `<label class="me-file${me.files && me.files[k] ? " has" : ""}" data-f="${k}"><input type="file" accept="image/*">${me.files && me.files[k] ? `<img alt="">` : ""}<span>${lb}</span><small>${me.files && me.files[k] ? "已存・點一下換" : "＋ 拍照或選照片"}</small></label>`).join("")}</div>
+        <div class="me-note">照片存在你雲端硬碟的「劇場幫幫 / 我的資料」。填製作的表單時，上傳檔案那一題選「我的雲端硬碟」就找得到。這裡的預覽會刻意模糊。</div></div>
+      <button class="me-del" data-del>刪除我的資料卡</button>`;
+    body.querySelectorAll("[data-eye]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const sec = b.closest(".me-sec").querySelector("h2").firstChild.textContent; body.dataset.reveal = body.dataset.reveal === sec ? "" : sec; render(); });
+    bindRows(body);
+    bindFiles(body, me);
+    body.querySelector("[data-del]").onclick = delAll;
+  }
+
+  function bindRows(body) {
+    const closeAll = () => body.querySelectorAll(".ie-ed.open").forEach(b => { b.classList.remove("open"); b.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!b.classList.contains("open")) b.firstElementChild.innerHTML = ""; }, 300); });
+    body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
+      if (e.target.closest(".tdh-q")) return;
+      const k = row.dataset.ie, f = ALL.find(x => x[0] === k), box = body.querySelector(`[data-ied="${k}"]`), me = load() || {};
+      if (box.classList.contains("open")) { closeAll(); return; }
+      closeAll();
+      box.firstElementChild.innerHTML = `<div class="ie-in">${editorOf(f, me[k])}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" data-x>取消</button><button type="button" class="pri" data-ok>好</button></div>`;
+      row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
+      const chips = box.querySelector("[data-chips]");
+      if (chips) {
+        chips.querySelectorAll("button").forEach(b => b.onclick = () => b.classList.toggle("on"));
+        const add = box.querySelector("[data-add]");
+        if (add) add.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing && add.value.trim()) { ev.preventDefault(); const b = document.createElement("button"); b.type = "button"; b.className = "on"; b.dataset.o = b.textContent = add.value.trim(); b.onclick = () => b.classList.toggle("on"); chips.appendChild(b); add.value = ""; } });
+      }
+      const inp = box.querySelector("[data-v]");
+      if (inp && inp.tagName !== "SELECT" && inp.type !== "date") setTimeout(() => { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {} }, 280);
+      box.querySelector("[data-x]").onclick = closeAll;
+      const ok = () => {
+        const m = load() || {};
+        let v;
+        if (chips) { const add = box.querySelector("[data-add]"); v = [...chips.querySelectorAll("button.on")].map(b => b.dataset.o); if (add && add.value.trim()) v.push(add.value.trim()); }
+        else { v = inp.value.trim(); if (f[2] === "secret" || k === "enName") v = v.toUpperCase(); if (k === "idNo" && v && !/^[A-Z][0-9]{9}$|^[A-Z][A-D8-9][0-9]{8}$/.test(v)) { box.querySelector(".ie-err").textContent = "身分證字號格式看起來不對（1 個英文字母＋9 碼數字）"; return; } }
+        m[k] = v; save(m); backupSoon(m);
+        const reveal = body.dataset.reveal === row.closest(".me-sec").querySelector("h2").firstChild.textContent;
+        row.querySelector("b").innerHTML = showOf(f, v, reveal); closeAll();
+        const n = ALL.filter(x => { const y = m[x[0]]; return !(y === undefined || y === "" || (Array.isArray(y) && !y.length)); }).length;
+        const pg = body.querySelector(".me-prog"); if (pg) pg.textContent = `已填 ${n} / ${ALL.length} 項・點一下欄位就能修改`;
+      };
+      box.querySelector("[data-ok]").onclick = ok;
+      if (inp && inp.tagName === "INPUT") inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) ok(); });
+    });
+  }
+
+  function bindFiles(body, me) {
+    body.querySelectorAll(".me-file").forEach(el => {
+      const k = el.dataset.f, id = me.files && me.files[k];
+      if (id) imgUrl(id).then(u => { const im = el.querySelector("img"); if (im) im.src = u; }).catch(() => {});
+      el.querySelector("input").onchange = async (e) => {
+        const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+        const lb = (FILES.find(x => x[0] === k) || [])[1];
+        el.querySelector("small").textContent = "上傳中…";
+        try {
+          const blob = await shrink(f), dir = await meFolder(), m = load() || {};
+          m.files = m.files || {};
+          m.files[k] = await upload(`${lb}.jpg`, blob, dir, m.files[k] || null);
+          save(m); backupSoon(m); toast(`${lb}已存到你的雲端硬碟`); render();
+        } catch (x) { el.querySelector("small").textContent = "沒有存成功"; toast(String(x.message || x)); }
+      };
+    });
+  }
+
+  async function delAll() {
+    if (!confirm("確定刪除資料卡？\n這支手機上的資料，和你雲端硬碟「劇場幫幫 / 我的資料」裡的資料卡、證件和存摺照片都會刪除，沒辦法復原。")) return;
+    const me = load() || {};
+    try {
+      if (T.cfg && T.cfg.mode === "google") {
+        const ids = [me.driveId, ...Object.values(me.files || {})].filter(Boolean);
+        try { const dir = await meFolder(); const f = await findFile("我的資料卡.json", dir); if (f && !ids.includes(f.id)) ids.push(f.id); } catch (e) {}
+        for (const id of ids) { try { await T.google.api(`${DRIVE}/${id}`, { method: "DELETE" }); } catch (e) {} }
+      }
+    } finally {
+      localStorage.removeItem(KEY);
+      const ov = document.querySelector(".me-ov"); if (ov) ov.remove();
+      toast("資料卡已刪除");
+    }
+  }
+
+  T.profile = { open, load, FIELDS: ALL, FILES, DIET };
+})();
+
+</script>
+<script>
+// 劇場幫幫｜一鍵填好製作的 Google 表單
+// 1. 技術頭在 iPhone 用「捷徑」（或電腦書籤）讀一次製作表單的題目 → 存成範本（只有題目，沒有任何人的資料）
+// 2. Crew 點「?f=表單代號」的連結 → 用自己的資料卡對應題目 → 打開「已經填好」的 Google 表單 → 自己檢查、上傳影本、送出
+// 填好的資料從 Crew 的手機直接交給 Google，劇場幫幫的伺服器不經手。
+(() => {
+  const T = window.__tdh = window.__tdh || {};
+  const SITE = "https://theater-helper.j7897063.workers.dev";
+  const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const toast = (m) => T.toast && T.toast(m);
+  const formUrl = (id) => `https://docs.google.com/forms/d/e/${id}/viewform`;
+  const crewLink = (id) => `${SITE}/?f=${id}`;
+
+  // ---------- 讀題目的程式（貼進 iPhone 捷徑或書籤） ----------
+  const CORE = `var d=window.FB_PUBLIC_LOAD_DATA_;var m=location.pathname.match(/\\/forms\\/d\\/e\\/([^\\/]+)/);if(!d||!m){R(0)}else{var T={0:'short',1:'para',2:'radio',3:'select',4:'check',5:'scale',7:'grid',9:'date',10:'time',13:'file'};var q=(d[1][1]||[]).map(function(x){var e=(x[4]||[])[0]||[];return[x[1]||'',T[x[3]]||('t'+x[3]),e[0]||0,(e[1]||[]).map(function(o){return o[0]}).filter(function(o){return o}),e[2]?1:0]}).filter(function(x){return x[2]});R('${SITE}/#ftpl='+encodeURIComponent(JSON.stringify({i:m[1],t:String(d[1][8]||d[3]||'').trim(),q:q})))}`;
+  const SHORTCUT_JS = `function R(u){completion(u||'${SITE}/#ftpl=none')}${CORE}`;
+  const BOOKMARK_JS = `javascript:(function(){function R(u){if(!u){alert('這頁不是 Google 表單，或還沒登入 Google');return}location.href=u}${CORE}})()`;
+
+  // ---------- 範本 ----------
+  async function api(path, body) {
+    const tok = await T.google.session();
+    const r = await fetch("/api/forms" + path, { method: body ? "POST" : "GET", headers: Object.assign({ Authorization: "Bearer " + tok }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(j.detail || j.error || ("伺服器 " + r.status));
+    return j;
+  }
+  const getTpl = async (id) => { const j = await api("/" + encodeURIComponent(id)); return j && j.t; };
+  const saveTpl = async (t) => (await api("", { t })).t;
+  // 貼上的連結 → 表單代號（forms.gle 短網址要問伺服器轉址到哪）
+  async function idOfLink(s) {
+    s = String(s || "").trim();
+    let m = s.match(/\/forms\/d\/e\/([\w-]{20,})/); if (m) return m[1];
+    m = s.match(/[?&]f=([\w-]{20,})/); if (m) return m[1];
+    if (/^https:\/\/forms\.gle\//.test(s)) { const r = await fetch("/api/form?u=" + encodeURIComponent(s)).then(x => x.json()).catch(() => ({})); m = String(r.url || "").match(/\/forms\/d\/e\/([\w-]{20,})/); if (m) return m[1]; }
+    if (/^[\w-]{30,}$/.test(s)) return s;
+    return "";
+  }
+
+  // ---------- 題目 → 資料卡的哪一格 ----------
+  const FILE_HINT = [[/正面/, "idFront"], [/反面|背面/, "idBack"], [/身分證|身份證/, "idFront"], [/存摺|帳戶|銀行/, "bankbook"], [/護照/, "passport"], [/照片|大頭|個人照/, "photo"]];
+  const FILE_NAME = { idFront: "身分證正面.jpg", idBack: "身分證反面.jpg", bankbook: "存摺封面.jpg", passport: "護照.jpg", photo: "個人照.jpg" };
+  function mapForm(tpl, me) {
+    me = me || {};
+    const role = (T.cfg && T.cfg.role) || "";
+    const bank = () => [me.bankCode ? `(${me.bankCode})` : "", me.bankName || "", me.branch || ""].filter(Boolean).join(" ").trim();
+    const dietTxt = () => [me.diet, (me.noEat || []).length ? "不吃" + me.noEat.join("、") : "", me.allergy].filter(Boolean).join("；");
+    return (tpl.q || []).map(([title, type, entry, opts, req]) => {
+      const t = String(title || "").toLowerCase(), has = (re) => re.test(t);
+      const out = { title, type, entry, req: !!req, vals: [], st: "self", note: "" };
+      const set = (v, k) => { if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) { out.st = "missing"; out.need = k; return out; } out.vals = Array.isArray(v) ? v : [String(v)]; out.st = "auto"; out.key = k; return out; };
+      const pick = (want) => {   // 選擇題：資料卡的值對到選項
+        // 「=不牛」這種寫法代表要整個選項就是「不牛」（或「不牛/…」），避免「不牛」誤中「不牛奶」
+        const hit = opts.filter(o => want.some(w => { if (!w) return false; o = String(o); if (w[0] === "=") { const x = w.slice(1); return o === x || o.startsWith(x + "/") || o.startsWith(x + "、"); } return o.includes(w); }));
+        if (!hit.length) return null;
+        return type === "check" ? hit : [hit[0]];
+      };
+      if (type === "file") {
+        const k = (FILE_HINT.find(([re]) => re.test(title)) || [])[1];
+        out.st = "file"; out.note = k && me.files && me.files[k] ? `從「我的雲端硬碟 › 劇場幫幫 › 我的資料」選「${FILE_NAME[k]}」` : k ? "資料卡還沒存這張照片，要從手機相簿選" : "要自己上傳";
+        return out;
+      }
+      if (has(/疾病|病史|健康狀況|藥物|身心|懷孕/)) { out.st = "skip"; out.note = "健康相關，請自己決定要不要填"; return out; }
+      if (has(/受益人/)) {
+        if (has(/關係/) && !has(/姓名|名字/)) return set(me.benRel, "benRel");
+        if (has(/電話|手機/) && !has(/姓名|名字/)) return set(me.benPhone, "benPhone");
+        if (has(/關係|電話/)) return set([me.benName, me.benRel, me.benPhone].every(Boolean) ? [me.benName, me.benRel, me.benPhone].join("／") : "", "benName");
+        return set(me.benName, "benName");
+      }
+      if (has(/英文|拼音|english/)) return set(me.enName, "enName");
+      if (has(/護照/)) return has(/到期|效期|期限/) ? set(type === "date" ? me.passportExp : String(me.passportExp || "").replace(/-/g, "/"), "passportExp") : set(me.passportNo, "passportNo");
+      if (has(/地址|住址|通訊處|戶籍/)) {   // 地址要先判斷：「戶籍地址（請填身分證背面）」不能被當成身分證字號
+        if (has(/通訊|聯絡|居住|現居|郵寄|寄送/) || !has(/戶籍/)) {
+          if (!me.mailAddr && has(/相同|免填|同上/)) { out.st = "same"; out.note = "跟戶籍地址一樣，免填"; return out; }
+          return set(me.mailAddr || me.regAddr, me.mailAddr ? "mailAddr" : "regAddr");
+        }
+        return set(me.regAddr, "regAddr");
+      }
+      if (has(/身分證|身份證|統一證號/)) return set(me.idNo, "idNo");
+      if (has(/生日|出生/)) return set(type === "date" ? me.birthday : String(me.birthday || "").replace(/-/g, "/"), "birthday");
+      if (has(/戶名/)) return set(me.accName, "accName");
+      if (has(/代碼/) && has(/銀行/) && !has(/名稱|分行|帳/)) return set(me.bankCode, "bankCode");
+      if (has(/名稱|分行|資訊/) && has(/銀行|分行|匯款/)) return set(bank(), "bankName");
+      if (has(/帳號|帳戶/)) return set(me.accNo, "accNo");
+      if (has(/銀行/)) return set(bank(), "bankName");
+      if (has(/信箱|e-?mail|電子郵件/)) return set(me.email, "email");
+      if (has(/手機|電話|聯絡方式/)) return set(me.phone, "phone");
+      if (has(/職稱|職務|職位|擔任/)) return set(role, "role");
+      if (has(/姓名|名字/)) return set(me.name, "name");
+      if (has(/飲食|吃|素|葷|餐|過敏/)) {
+        if (["check", "radio", "select"].includes(type)) {
+          const d = String(me.diet || ""), want = [];
+          if (d && d !== "葷食") want.push(d.replace(/（.*）/, ""), ...(d.includes("全素") ? ["全素", "嚴格素", "純素"] : []));
+          (me.noEat || []).forEach(x => want.push("不吃" + x, "=不" + x, "不能吃" + x));
+          if (!want.length && (d === "葷食" || !d) && !me.allergy) want.push("無特殊", "不挑食", "葷");
+          const p = pick(want);
+          if (!p) { out.st = d || (me.noEat || []).length ? "self" : "missing"; out.need = "diet"; out.note = d ? "選項對不上，請自己勾" : ""; return out; }
+          out.vals = p; out.st = "auto"; out.key = "diet";
+          if (me.allergy) out.note = `記得在「其他」補上：${me.allergy}`;
+          return out;
+        }
+        return set(dietTxt(), "diet");
+      }
+      if (has(/交通/)) {
+        if (["check", "radio", "select"].includes(type)) { const p = pick(me.transport || []); if (p) { out.vals = p; out.st = "auto"; out.key = "transport"; return out; } out.st = (me.transport || []).length ? "self" : "missing"; out.need = "transport"; return out; }
+        return set((me.transport || []).join("、"), "transport");
+      }
+      if (has(/簡歷|經歷|自我介紹/)) return set(me.bio, "bio");
+      return out;
+    });
+  }
+  function prefillUrl(tpl, rows, me) {
+    const p = new URLSearchParams(); p.append("usp", "pp_url");
+    if (me && me.email) p.append("emailAddress", me.email);   // 表單內建的「收集電子郵件」欄位
+    rows.filter(r => r.st === "auto").forEach(r => r.vals.forEach(v => p.append("entry." + r.entry, v)));
+    return formUrl(tpl.i) + "?" + p.toString();
+  }
+
+  // ---------- 傳訊息（Messenger、LINE 都能用：手機用分享，電腦用複製） ----------
+  async function shareText(text) {
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(text); toast("已複製，貼到 Messenger 或 LINE"); } catch (e) { prompt("複製這段文字：", text); }
+  }
+  T.shareText = shareText;
+  const crewMsg = (tpl, caseTitle) => `${caseTitle ? `《${caseTitle}》` : ""}${tpl.t ? tpl.t : "個人資料收集"}\n\n有用劇場幫幫的，點這裡一鍵填好（資料卡填過的話大約一分鐘）：\n${crewLink(tpl.i)}\n\n沒有用劇場幫幫的，直接填這份表單：\n${formUrl(tpl.i)}\n\n填好跟我說一聲，謝謝！`;
+
+  // ---------- 畫面 ----------
+  const css = document.createElement("style");
+  css.textContent = `
+  .fm-sec{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:6px 14px;margin-bottom:12px}
+  .fm-sec h2{font-size:14px;font-weight:700;margin:8px 0 4px;display:flex;align-items:center;gap:8px}
+  .fm-sec h2 i{font-style:normal;font-size:12px;font-weight:600;color:var(--muted)}
+  .fm-q{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.55}.fm-q:last-child{border-bottom:0}
+  .fm-q .t{color:var(--muted);font-size:12.5px}.fm-q .v{font-weight:600;word-break:break-all}.fm-q .n{font-size:12px;color:#c0803a;margin-top:2px}
+  .fm-q .fix{border:0;background:transparent;color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;padding:0;cursor:pointer;margin-left:4px}
+  .fm-ok h2{color:var(--accent)}.fm-file h2{color:#3B6EA5}.fm-self h2{color:#c0803a}
+  .fm-go{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;margin:6px 0 8px;text-align:center;text-decoration:none}
+  .fm-go.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .fm-small{font-size:12.5px;color:var(--muted);line-height:1.65;margin:4px 2px 12px}
+  .fm-code{display:block;width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);height:96px;margin:6px 0 8px;resize:none}
+  .fm-steps{margin:0;padding-left:20px;font-size:14px;line-height:1.8}.fm-steps b{color:var(--accent)}
+  .fm-sel{width:100%;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 10px;margin:6px 0}`;
+  document.head.appendChild(css);
+
+  function shell(title, cls) {
+    const ov = document.createElement("div"); ov.className = "tdh-ov ph-no-capture fm-ov " + (cls || "");
+    ov.innerHTML = `<div class="tdh-in"><div class="tdh-head"><button class="tdh-back" data-close aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${esc(title)}</h1></div><div class="fm-body"></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector("[data-close]").onclick = () => ov.remove();
+    return [ov, ov.querySelector(".fm-body")];
+  }
+
+  // 技術頭：怎麼在 iPhone 讀一次題目
+  function guide() {
+    const [, b] = shell("讀取製作的表單");
+    b.innerHTML = `<div class="fm-small">每份製作表單只要讀一次題目，之後大家點同一個連結就能一鍵填好。讀到的只有題目，沒有任何人的資料。</div>
+      <div class="fm-sec"><h2>iPhone：建立「讀表單」捷徑（只要做一次）</h2>
+        <ol class="fm-steps">
+          <li>打開「捷徑」App，按右上角 <b>＋</b>。</li>
+          <li>名稱取作 <b>劇場幫幫讀表單</b>。點最下面的 ⓘ（或「捷徑詳細資訊」），打開 <b>在分享表單中顯示</b>，類型只留「Safari 網頁」。</li>
+          <li>加入動作 <b>在網頁上執行 JavaScript</b>，把裡面的內容全部刪掉，貼上下面這段。</li>
+          <li>再加入動作 <b>打開 URL</b>（輸入選上一步的「JavaScript 結果」）。</li>
+        </ol>
+        <textarea class="fm-code" readonly id="fmSc">${esc(SHORTCUT_JS)}</textarea>
+        <button class="fm-go ghost" data-copy="fmSc">複製這段程式</button></div>
+      <div class="fm-sec"><h2>每次收到製作的表單</h2>
+        <ol class="fm-steps">
+          <li>在 <b>Safari</b> 打開表單（Messenger、LINE 裡要先點「用 Safari 開啟」），確認已經登入 Google、看得到題目。</li>
+          <li>按分享 → <b>劇場幫幫讀表單</b>，第一次會問要不要允許，按允許。</li>
+          <li>會跳回劇場幫幫，選這份表單是哪個案子，就會產生給 Crew 的訊息。</li>
+        </ol></div>
+      <div class="fm-sec"><h2>用電腦的話</h2>
+        <div class="fm-small" style="margin:4px 0">把下面這段存成瀏覽器書籤的網址，在表單頁面點一下那個書籤就好。</div>
+        <textarea class="fm-code" readonly id="fmBm">${esc(BOOKMARK_JS)}</textarea>
+        <button class="fm-go ghost" data-copy="fmBm">複製書籤程式</button></div>
+      <div class="fm-sec"><h2>也可以直接貼連結試試</h2>
+        <div class="fm-small" style="margin:4px 0">如果製作的表單「不用登入」就能填，直接貼連結也讀得到。</div>
+        <input class="fm-sel" id="fmLink" placeholder="貼上 Google 表單連結" autocomplete="off">
+        <button class="fm-go" id="fmTry">讀取題目</button><div class="fm-small" id="fmMsg"></div></div>`;
+    b.querySelectorAll("[data-copy]").forEach(x => x.onclick = async () => { const ta = b.querySelector("#" + x.dataset.copy); try { await navigator.clipboard.writeText(ta.value); toast("已複製"); } catch (e) { ta.select(); document.execCommand("copy"); toast("已複製"); } });
+    b.querySelector("#fmTry").onclick = async () => {
+      const msg = b.querySelector("#fmMsg"); msg.textContent = "讀取中…";
+      try {
+        const r = await fetch("/api/form?u=" + encodeURIComponent(b.querySelector("#fmLink").value.trim())).then(x => x.json());
+        if (!r.ok) { msg.textContent = r.login ? "這份表單要登入 Google 才看得到題目，請用上面的捷徑讀。" : (r.detail || "讀不到"); return; }
+        const id = (String(r.url).match(/\/forms\/d\/e\/([\w-]+)/) || [])[1];
+        const t = { i: id, t: r.title || "", q: r.items.filter(x => x.entry).map(x => [x.title, x.type, x.entry, x.options || [], x.required ? 1 : 0]) };
+        b.closest(".fm-ov").remove(); gotTemplate(t);
+      } catch (e) { msg.textContent = "讀不到：" + (e.message || e); }
+    };
+  }
+
+  // 讀到題目之後：存成範本、選案子、產生給 Crew 的訊息
+  async function gotTemplate(raw) {
+    const [ov, b] = shell("讀到表單了");
+    b.innerHTML = `<div class="fm-small">存檔中…</div>`;
+    let tpl;
+    try { tpl = await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
+    let cases = [];
+    try { cases = (await T.store().list("cases")).filter(c => !c["封存"]).sort((a, x) => String(((x["進場日期"] || {}).start) || "").localeCompare(String(((a["進場日期"] || {}).start) || ""))).slice(0, 30); } catch (e) {}
+    const rows = mapForm(tpl, T.profile && T.profile.load());
+    const n = (st) => rows.filter(r => r.st === st).length;
+    b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "（沒有標題）")}</h2><div class="fm-small" style="margin:2px 0 8px">共 ${tpl.q.length} 題・用你的資料卡試算：可以自動填 ${n("auto")} 題、要上傳 ${n("file")} 題、要自己填 ${rows.length - n("auto") - n("file")} 題</div></div>
+      <div class="fm-sec"><h2>這是哪個案子的表單？</h2>
+        <select class="fm-sel" id="fmCase"><option value="">（先不選）</option>${cases.map(c => `<option value="${esc(c.id)}">${esc(c["案名"] || "（沒有案名）")}${(c["進場日期"] || {}).start ? "・" + esc(String(c["進場日期"].start).slice(5).replace("-", "/")) : ""}</option>`).join("")}</select>
+        <div class="fm-small" style="margin:2px 0 6px">選了之後，案子頁會出現「資料繳交」清單，看得到誰交了。</div></div>
+      <button class="fm-go" id="fmSend">傳給 Crew</button>
+      <button class="fm-go ghost" id="fmMine">我自己也要填</button>
+      <div class="fm-small">給 Crew 的訊息會附兩個連結：用劇場幫幫的人一鍵填好；沒用的人照原本的表單填。Messenger、LINE 都可以貼。</div>`;
+    const caseOf = () => cases.find(c => c.id === b.querySelector("#fmCase").value);
+    b.querySelector("#fmCase").onchange = async () => {
+      const c = caseOf(); if (!c) return;
+      try { await T.store().update("cases", c.id, { "製作資料表單": JSON.stringify({ i: tpl.i, t: tpl.t }) }); toast("已連到這個案子"); } catch (e) { toast("沒有存成功：" + (e.message || e)); }
+    };
+    b.querySelector("#fmSend").onclick = () => { const c = caseOf(); shareText(crewMsg(tpl, c && c["案名"])); };
+    b.querySelector("#fmMine").onclick = () => { ov.remove(); fill(tpl.i); };
+  }
+
+  // Crew：一鍵填表
+  async function fill(id) {
+    const [ov, b] = shell("一鍵填表");
+    b.innerHTML = `<div class="fm-small">讀取表單…</div>`;
+    let tpl = null;
+    try { tpl = await getTpl(id); } catch (e) { b.innerHTML = `<div class="fm-small">讀不到：${esc(e.message || e)}</div>`; return; }
+    if (!tpl) {
+      b.innerHTML = `<div class="fm-small">這份表單還沒有人讀過題目，所以沒辦法自動填。<br>請找傳表單給你的技術頭，在劇場幫幫讀一次這份表單；或直接打開表單自己填。</div><a class="fm-go" href="${formUrl(id)}" target="_blank" rel="noopener">直接打開表單</a>`;
+      return;
+    }
+    const me = T.profile && T.profile.load();
+    if (!me || !me.agreed) {
+      b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t)}</h2><div class="fm-small" style="margin:4px 0 8px">先填好你的資料卡，之後每份製作的表單都能一鍵帶入。資料卡只存在你的手機和你自己的 Google 雲端硬碟。</div></div><button class="fm-go" id="fmMe">先填資料卡</button><a class="fm-go ghost" href="${formUrl(id)}" target="_blank" rel="noopener">不用了，直接打開表單</a>`;
+      b.querySelector("#fmMe").onclick = () => { ov.remove(); T.profile.open(); const iv = setInterval(() => { if (!document.querySelector(".me-ov")) { clearInterval(iv); fill(id); } }, 800); };
+      return;
+    }
+    draw();
+    function draw() {
+      const me2 = T.profile.load() || {}, rows = mapForm(tpl, me2);
+      const LB = Object.fromEntries((T.profile.FIELDS || []).map(f => [f[0], f[1]]));
+      const secret = (r) => ["idNo", "accNo", "passportNo"].includes(r.key);
+      const show = (r) => r.vals.map(v => secret(r) ? String(v).slice(0, 1) + "•••••" + String(v).slice(-4) : v).join("、");
+      const auto = rows.filter(r => r.st === "auto"), files = rows.filter(r => r.st === "file"), self = rows.filter(r => !["auto", "file"].includes(r.st));
+      const missing = rows.filter(r => r.st === "missing" && r.need);
+      b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "製作的表單")}</h2><div class="fm-small" style="margin:2px 0 8px">按下面的按鈕，會打開已經幫你填好的表單。<b>請檢查一遍</b>，上傳照片、補完沒填的，再自己按「提交」。</div></div>
+        ${missing.length ? `<div class="me-ban" style="display:block">資料卡還缺：${[...new Set(missing.map(r => LB[r.need] || r.need))].join("、")}　<button class="fix fm-q" id="fmFix" style="border:0;padding:0;background:none;color:var(--accent);font-weight:700;font:inherit">去補 ›</button></div>` : ""}
+        <button class="fm-go" id="fmOpen">打開已填好的表單</button>
+        <div class="fm-sec fm-ok"><h2>會自動填好<i>${auto.length} 題</i></h2>${auto.map(r => `<div class="fm-q"><div class="t">${esc(r.title)}</div><div class="v">${esc(show(r))}</div>${r.note ? `<div class="n">${esc(r.note)}</div>` : ""}</div>`).join("") || `<div class="fm-q t">沒有</div>`}</div>
+        ${files.length ? `<div class="fm-sec fm-file"><h2>要自己上傳<i>${files.length} 題</i></h2>${files.map(r => `<div class="fm-q"><div class="t">${esc(r.title)}</div><div class="n" style="color:var(--muted)">${esc(r.note)}</div></div>`).join("")}</div>` : ""}
+        ${self.length ? `<div class="fm-sec fm-self"><h2>要自己填<i>${self.length} 題</i></h2>${self.map(r => `<div class="fm-q"><div class="t">${esc(r.title)}</div>${r.note ? `<div class="n">${esc(r.note)}</div>` : ""}</div>`).join("")}</div>` : ""}
+        <button class="fm-go ghost" id="fmDone">我送出了，通知技術頭</button>
+        <div class="fm-small">填好的資料是從你的手機直接交給 Google 表單，劇場幫幫不會經手或保存。</div>`;
+      const fx = b.querySelector("#fmFix"); if (fx) fx.onclick = () => { T.profile.open(); const iv = setInterval(() => { if (!document.querySelector(".me-ov")) { clearInterval(iv); draw(); } }, 800); };
+      b.querySelector("#fmOpen").onclick = () => { window.open(prefillUrl(tpl, rows, me2), "_blank", "noopener"); };
+      b.querySelector("#fmDone").onclick = () => shareText(`我已經填好「${tpl.t || "資料表單"}」了 ✅`);
+    }
+  }
+
+  // ---------- 案子頁：製作資料表單＋繳交清單 ----------
+  const parseJ = (s, d) => { try { return JSON.parse(s || "") || d; } catch (e) { return d; } };
+  function caseHtml(c, names) {
+    const f = parseJ(c["製作資料表單"], null), done = parseJ(c["資料繳交"], []);
+    if (!f) return `<div class="mg-h"><span>資料收集</span>${T.help ? T.help("製作寄來個人資料的 Google 表單時，在 iPhone 用捷徑讀一次題目，大家就能用劇場幫幫一鍵填好。") : ""}</div><div class="fm-sec" style="margin-top:6px"><div class="fm-small" style="margin:6px 0">還沒有連結製作的資料表單。</div><button type="button" class="fm-go ghost" id="fmGuide">怎麼讀取製作的表單</button></div>`;
+    const list = names.length ? names : [];
+    const n = list.filter(x => done.includes(x)).length;
+    return `<div class="mg-h"><span>資料收集</span><span style="font-size:12.5px;color:var(--muted);font-weight:600">${n} / ${list.length} 已交</span></div>
+      <div class="fm-sec" style="margin-top:6px"><div class="fm-small" style="margin:6px 0 2px">${esc(f.t || "製作的資料表單")}</div>
+      <div class="mg-kvs">${list.map(x => `<div class="kv fm-done" data-who="${esc(x)}" style="cursor:pointer"><span style="flex:1;color:var(--ink);font-size:15px">${esc(x)}</span><b style="flex:0 0 auto;text-align:right;color:${done.includes(x) ? "var(--accent)" : "var(--muted)"};font-weight:${done.includes(x) ? 700 : 500}">${done.includes(x) ? "✓ 已交" : "未交"}</b></div>`).join("") || `<div class="fm-small">Call Time 表還沒有人</div>`}</div>
+      <div class="fm-small" style="margin:6px 0">點名字切換「已交／未交」。不管對方用什麼方式跟你說，都在這裡勾，就不會重複問。</div>
+      <button type="button" class="fm-go" id="fmCrew">傳表單給 Crew</button>
+      ${list.length && n < list.length ? `<button type="button" class="fm-go ghost" id="fmRemind">提醒還沒交的人</button>` : ""}
+      <button type="button" class="fm-go ghost" id="fmFillMe">我自己也要填</button></div>`;
+  }
+  function caseBind(root, c, names, refresh) {
+    const f = parseJ(c["製作資料表單"], null);
+    const g = root.querySelector("#fmGuide"); if (g) g.onclick = guide;
+    if (!f) return;
+    root.querySelectorAll(".fm-done").forEach(el => el.onclick = async () => {
+      const done = parseJ(c["資料繳交"], []), who = el.dataset.who;
+      const next = done.includes(who) ? done.filter(x => x !== who) : done.concat([who]);
+      c["資料繳交"] = JSON.stringify(next);
+      try { await T.store().update("cases", c.id, { "資料繳交": c["資料繳交"] }); } catch (e) { toast("沒有存成功"); }
+      refresh && refresh();
+    });
+    const tpl = { i: f.i, t: f.t };
+    const b1 = root.querySelector("#fmCrew"); if (b1) b1.onclick = () => shareText(crewMsg(tpl, c["案名"]));
+    const b2 = root.querySelector("#fmRemind"); if (b2) b2.onclick = () => { const done = parseJ(c["資料繳交"], []); const left = names.filter(x => !done.includes(x)); shareText(`《${c["案名"] || ""}》的資料表單還沒收到：${left.join("、")}\n\n有用劇場幫幫的，一鍵填好：\n${crewLink(f.i)}\n\n直接填表單：\n${formUrl(f.i)}\n\n麻煩有空填一下，謝謝！`); };
+    const b3 = root.querySelector("#fmFillMe"); if (b3) b3.onclick = () => fill(f.i);
+  }
+
+  // ---------- 打開 App 時：?f=表單（Crew）、#ftpl=題目（捷徑讀完跳回來） ----------
+  try {
+    const u = new URL(location.href), f = u.searchParams.get("f");
+    if (f && /^[\w-]{20,120}$/.test(f)) { localStorage.setItem("tdh.pendingForm", f); u.searchParams.delete("f"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+    const h = location.hash.match(/#ftpl=(.*)$/);
+    if (h) {
+      if (h[1] !== "none") localStorage.setItem("tdh.pendingTpl", decodeURIComponent(h[1])); else setTimeout(() => toast("讀不到題目：請在 Safari 打開表單、確認看得到題目再試一次"), 2500);
+      history.replaceState(null, "", u.pathname + u.search);
+    }
+  } catch (e) {}
+  const ready = () => T.cfg && T.cfg.mode === "google" && T.google && document.querySelector(".tdh-tabbar") && !document.querySelector(".tdh-ov:not(.fm-ov):not(.me-ov), .tdh-tour");
+  let tries = 0;
+  const iv = setInterval(() => {
+    if (++tries > 900) return clearInterval(iv);
+    const pf = localStorage.getItem("tdh.pendingForm"), pt = localStorage.getItem("tdh.pendingTpl");
+    if (!pf && !pt) return clearInterval(iv);
+    if (!ready()) return;
+    clearInterval(iv);
+    localStorage.removeItem("tdh.pendingForm"); localStorage.removeItem("tdh.pendingTpl");
+    if (pt) { try { gotTemplate(JSON.parse(pt)); } catch (e) { toast("讀到的題目格式不對"); } }
+    else if (pf) fill(pf);
+  }, 700);
+
+  T.forms = { guide, fill, gotTemplate, mapForm, prefillUrl, idOfLink, caseHtml, caseBind, SHORTCUT_JS, BOOKMARK_JS };
+})();
 </script>
 </head>
 <body>
