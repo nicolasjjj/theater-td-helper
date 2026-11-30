@@ -391,6 +391,16 @@
     } catch (e) {}
   }
   T.haptic = haptic;
+  // 常按的按鈕：點下去輕輕震一下（iPhone 只在「點一下」時允許）。之後要加，往這裡加選擇器
+  const HAPTIC_SEL = [
+    ".tdh-tabbar button",                         // 底部分頁
+    "#copy", "[data-copy]", "button.primary",     // 複製訊息、主要按鈕
+    ".qrow button", ".mini.same", ".offbtn",      // 打卡：常用時間、同前一天、沒上班
+    ".ie-btns .pri", "[data-ok]",                 // 編輯完按「好」存檔
+    ".mg-tag", ".me-chips button",                // 選標籤（缺幾、不吃的）
+    ".fm-go",                                      // 自動填寫、傳表單
+  ].join(",");
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(HAPTIC_SEL); if (b && !b.disabled) haptic(); }, true);
   function setupPull() {
     const tip = document.createElement("div"); tip.className = "tdh-ptr";
     tip.innerHTML = `<svg viewBox="0 0 30 30" class="ring"><circle class="trk" cx="15" cy="15" r="12"/><circle class="arc" cx="15" cy="15" r="12"/><path class="arw" d="M15 9.5v11M10.8 16.3l4.2 4.2 4.2-4.2"/></svg><svg viewBox="0 0 30 30"><path class="chk" d="M9.5 15.5l3.8 3.8 7.2-7.6"/></svg>`;
