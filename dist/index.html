@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1613";</script>
+<script>window.TDH_VERSION="2026.11.30-1621";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -5031,7 +5031,8 @@
 
   // ---------- 讀題目的程式（貼進 iPhone 捷徑或書籤） ----------
   const CORE = `var d=window.FB_PUBLIC_LOAD_DATA_;if(!d){try{var ss=document.getElementsByTagName('script');for(var k=0;k<ss.length;k++){var tx=ss[k].textContent||'';var p=tx.indexOf('FB_PUBLIC_LOAD_DATA_');if(p>=0){var a=tx.indexOf('[',p),b=tx.lastIndexOf(']');if(a>0&&b>a){d=JSON.parse(tx.slice(a,b+1));break}}}}catch(err){}}var m=location.pathname.match(/\\/forms\\/d\\/e\\/([^\\/]+)/);if(!d||!m){R(0)}else{var T={0:'short',1:'para',2:'radio',3:'select',4:'check',5:'scale',7:'grid',9:'date',10:'time',13:'file'};var q=(d[1][1]||[]).map(function(x){var e=(x[4]||[])[0]||[];return[x[1]||'',T[x[3]]||('t'+x[3]),e[0]||0,(e[1]||[]).map(function(o){return o[0]}).filter(function(o){return o}),e[2]?1:0]}).filter(function(x){return x[2]});R('${SITE}/#ftpl='+encodeURIComponent(JSON.stringify({i:m[1],t:String(d[1][8]||d[3]||'').trim(),q:q})))}`;
-  const SHORTCUT_JS = `function R(u){location.href=u||'${SITE}/#ftpl=none';completion('ok')}${CORE}`;
+  // 捷徑：把題目直接傳到劇場幫幫存好，只回傳短網址給「打開 URL」（網址太長 iPhone 會打不開）
+  const SHORTCUT_JS = `function R(u){if(!u){completion('${SITE}/#ftpl=none');return}var j=decodeURIComponent(u.split('#ftpl=')[1]);fetch('${SITE}/api/forms',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:JSON.parse(j)})}).then(function(r){return r.json()}).then(function(x){completion(x&&x.t?'${SITE}/#fsaved='+x.t.i:'${SITE}/#ftpl=none')}).catch(function(){completion('${SITE}/#ftpl=none')})}${CORE}`;
   const BOOKMARK_JS = `javascript:(function(){function R(u){if(!u){alert('這頁不是 Google 表單，或還沒登入 Google');return}location.href=u}${CORE}})()`;
 
   // ---------- 範本 ----------
@@ -5043,7 +5044,7 @@
     if (!r.ok) throw new Error(j.detail || j.error || ("伺服器 " + r.status));
     return j;
   }
-  const getTpl = async (id) => { const j = await api("/" + encodeURIComponent(id)); return j && j.t; };
+  const getTpl = async (id) => { const r = await fetch("/api/forms/" + encodeURIComponent(id)); if (r.status === 404) return null; const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || j.error || ("伺服器 " + r.status)); return j.t; };
   async function saveTpl(t) {
     let tok = ""; try { if (T.cfg && T.cfg.mode === "google" && T.google) tok = await T.google.session(); } catch (e) {}
     const r = await fetch("/api/forms", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, tok ? { Authorization: "Bearer " + tok } : {}), body: JSON.stringify({ t }) });
@@ -5178,7 +5179,7 @@
           <li>先到 iPhone 的 <b>設定 › App › 捷徑 › 進階</b>，打開 <b>允許執行腳本</b>（舊版 iOS 在 設定 › 捷徑 › 進階）。</li>
           <li>打開「捷徑」App，按右上角 <b>＋</b>，名稱取作 <b>劇場幫幫讀表單</b>。</li>
           <li>搜尋並加入動作 <b>在網頁上執行 JavaScript</b>。點開它裡面的程式，<b>全部刪掉</b>，貼上下面複製的這段。</li>
-          <li>捷徑裡<b>只要這一個動作</b>就好。之前加過「打開 URL」的話，按它右上角的 ⓧ 刪掉。</li>
+          <li>再搜尋並加入動作 <b>打開 URL</b>，網址那格會自動帶「JavaScript 結果」。</li>
           <li>點最上面名稱旁的 <b>⌄</b> → <b>詳細資訊</b>，打開 <b>在分享表單中顯示</b>，按完成。</li>
           <li>回到捷徑，最上面會出現「接收 <b>任何</b> 輸入，來自 分享表單」，點「任何」，只勾 <b>Safari 網頁</b>。</li>
         </ol>
@@ -5213,11 +5214,11 @@
   }
 
   // 讀到題目之後：存成範本、選案子、產生給 Crew 的訊息
-  async function gotTemplate(raw) {
+  async function gotTemplate(raw, saved) {
     const [ov, b] = shell("讀到表單了");
     b.innerHTML = `<div class="fm-small">存檔中…</div>`;
     let tpl;
-    try { tpl = await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
+    try { tpl = saved ? raw : await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
     let cases = [];
     try { cases = (await T.store().list("cases")).filter(c => !c["封存"]).sort((a, x) => String(((x["進場日期"] || {}).start) || "").localeCompare(String(((a["進場日期"] || {}).start) || ""))).slice(0, 30); } catch (e) {}
     const rows = mapForm(tpl, T.profile && T.profile.load());
@@ -5238,11 +5239,12 @@
     b.querySelector("#fmMine").onclick = () => { ov.remove(); fill(tpl.i); };
   }
 
-  async function savedOnly(raw) {
+  function whenReady(fn) { let n = 0; const t = setInterval(() => { if (ready() || ++n > 120) { clearInterval(t); fn(); } }, 700); }
+  async function savedOnly(raw, saved) {
     const [ov, b] = shell("讀到表單了");
     ov.style.zIndex = 10001;
     b.innerHTML = `<div class="fm-small">存檔中…</div>`;
-    let tpl; try { tpl = await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
+    let tpl; try { tpl = saved ? raw : await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
     b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "製作的表單")}</h2><div class="fm-small" style="margin:2px 0 8px">共 ${tpl.q.length} 題，題目已經存好了（只有題目，沒有任何人的資料）。</div></div>
       <button class="fm-go" id="fmCopy">複製表單連結</button>
       <div class="fm-small">接下來回到<b>主畫面上的劇場幫幫</b>，打開這個案子，在「資料收集」貼上這個連結，就能傳給 Crew、記錄誰交了。<br>（這一頁是在 Safari 打開的，跟主畫面的劇場幫幫是分開的，不用在這裡登入。）</div>
@@ -5336,6 +5338,8 @@
   try {
     const u = new URL(location.href), f = u.searchParams.get("f");
     if (f && /^[\w-]{20,120}$/.test(f)) { localStorage.setItem("tdh.pendingForm", f); u.searchParams.delete("f"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+    const fs = location.hash.match(/#fsaved=([\w-]{20,120})/);
+    if (fs) { localStorage.setItem("tdh.pendingSaved", fs[1]); history.replaceState(null, "", u.pathname + u.search); }
     const h = location.hash.match(/#ftpl=(.*)$/);
     if (h) {
       if (h[1] !== "none") localStorage.setItem("tdh.pendingTpl", decodeURIComponent(h[1])); else setTimeout(() => toast("讀不到題目：請在 Safari 打開表單、確認看得到題目再試一次"), 2500);
@@ -5346,8 +5350,13 @@
   let tries = 0;
   const iv = setInterval(() => {
     if (++tries > 900) return clearInterval(iv);
-    const pf = localStorage.getItem("tdh.pendingForm"), pt = localStorage.getItem("tdh.pendingTpl");
-    if (!pf && !pt) return clearInterval(iv);
+    const pf = localStorage.getItem("tdh.pendingForm"), pt = localStorage.getItem("tdh.pendingTpl"), psv = localStorage.getItem("tdh.pendingSaved");
+    if (!pf && !pt && !psv) return clearInterval(iv);
+    if (psv && (tries > 4 || ready())) {   // 捷徑已經存好題目
+      clearInterval(iv); localStorage.removeItem("tdh.pendingSaved");
+      getTpl(psv).then(t => { if (!t) { toast("找不到剛剛讀的表單，請再試一次"); return; } if (T.cfg && T.cfg.mode === "google") whenReady(() => gotTemplate(t, true)); else savedOnly(t, true); }).catch(e => toast("讀不到：" + (e.message || e)));
+      return;
+    }
     if (pt && tries > 4 && !(T.cfg && T.cfg.mode === "google")) {   // 在 Safari 開、還沒登入：先存題目，回到 App 再連到案子
       clearInterval(iv); localStorage.removeItem("tdh.pendingTpl");
       let raw; try { raw = JSON.parse(pt); } catch (e) { toast("讀到的題目格式不對"); return; }

@@ -266,11 +266,19 @@ async function formInfo(url) {
 
 // ---------- 表單範本：只有題目，沒有任何人的資料 ----------
 async function formTpl(url, request, env) {
+  // 捷徑在 Google 表單頁面上直接把題目傳過來（跨網域），要回 CORS 標頭
+  const origin = request.headers.get("origin") || "";
+  const cors = /^https:\/\/docs\.google\.com$/.test(origin) ? { "access-control-allow-origin": origin, "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" } : {};
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  const res = await formTplInner(url, request, env);
+  for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+  return res;
+}
+async function formTplInner(url, request, env) {
   if (!env.DB) return J({ error: "no_database" }, 503);
   const m = /^Bearer (.+)$/.exec(request.headers.get("authorization") || "");
   const who = (m && await verify(env, m[1])) || null;
-  // 讀範本要登入；存範本可以不登入（捷徑跳到 Safari 時通常沒登入；內容只有題目）
-  if (!who && request.method === "GET") return J({ error: "login" }, 401);
+  // 範本內容只有題目：讀、存都不用登入（捷徑在表單頁面上傳過來時沒有登入）
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS forms (id TEXT PRIMARY KEY, v TEXT NOT NULL, uid TEXT, updated INTEGER NOT NULL)").run();
   const id = decodeURIComponent(url.pathname.replace(/^\/api\/forms\/?/, "").replace(/\/+$/, ""));
   if (request.method === "GET") {
