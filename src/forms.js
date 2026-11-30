@@ -15,7 +15,7 @@
   // 捷徑：把題目直接傳到劇場幫幫存好，只回傳短網址給「打開 URL」（網址太長 iPhone 會打不開）
   const SHORTCUT_JS = `function R(u){if(!u){completion('${SITE}/#ftpl=none');return}var j=decodeURIComponent(u.split('#ftpl=')[1]);fetch('${SITE}/api/forms',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:JSON.parse(j)})}).then(function(r){return r.json()}).then(function(x){completion(x&&x.t?'${SITE}/#fsaved='+x.t.i:'${SITE}/#ftpl=none')}).catch(function(){completion('${SITE}/#ftpl=none')})}${CORE}`;
   // 書籤：在表單頁面上把題目傳到劇場幫幫存好，再跳到短網址（iPhone 的 Safari 書籤也能用）
-  const SHORTCUT_URL = "https://www.icloud.com/shortcuts/c92db60f3294495b8de6a62305a987d5";
+  const SHORTCUT_URL = "https://www.icloud.com/shortcuts/b0f006becca74cdfb8538fdbc20c3983";
   const BOOKMARK_JS = `javascript:(function(){function R(u){if(!u){alert('讀不到題目：請確認這是 Google 表單，而且已經登入、看得到題目');return}var j=decodeURIComponent(u.split('#ftpl=')[1]);fetch('${SITE}/api/forms',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:JSON.parse(j)})}).then(function(r){return r.json()}).then(function(x){if(x&&x.t){location.href='${SITE}/#fsaved='+x.t.i}else{alert('沒有存成功，請再試一次')}}).catch(function(e){alert('沒有存成功：'+e.message)})}${CORE}})()`;
 
   // ---------- 範本 ----------
@@ -166,6 +166,13 @@
   .tdh-ov a.fm-go{color:var(--accent-ink,#fff)}.tdh-ov a.fm-go.ghost{color:var(--ink)}
   .fm-small{font-size:12.5px;color:var(--muted);line-height:1.65;margin:4px 2px 12px}
   .fm-code{display:block;width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink);height:96px;margin:6px 0 8px;resize:none}
+  .fm-how{display:flex;flex-direction:column;gap:0;padding:4px 0 2px}
+  .fm-how .st{display:flex;gap:12px;align-items:flex-start;position:relative;padding:8px 0}
+  .fm-how .st:not(:last-child)::after{content:"";position:absolute;left:19px;top:48px;bottom:-6px;border-left:2px dashed var(--line)}
+  .fm-how .ic{flex:0 0 40px;height:40px;border-radius:12px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
+  .fm-how .ic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .fm-how .tx{font-size:14px;line-height:1.55;padding-top:1px}.fm-how .tx b{display:block;font-size:14.5px}.fm-how .tx small{color:var(--muted);font-size:12.5px}
+  .fm-how-key{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.6;margin:4px 0 10px}
   .fm-steps{margin:0;padding-left:20px;font-size:14px;line-height:1.8}.fm-steps b{color:var(--accent)}
   .fm-sel{width:100%;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 10px;margin:6px 0}`;
   document.head.appendChild(css);
@@ -364,6 +371,16 @@
           <input class="fm-sel" id="fmHubLink" placeholder="貼上製作的 Google 表單連結" autocomplete="off" inputmode="url">
           <button class="fm-go" id="fmHubGo">自動填寫</button><div class="fm-small" id="fmHubMsg" style="margin:0 2px 6px"></div>
           <div class="fm-small" style="margin:4px 2px">會打開已經幫你填好的表單，檢查後自己按「提交」。<br>身分證、存摺這類<b>照片每次都要在表單裡自己上傳</b>：Google 表單不讓別人代填上傳題，這樣也比較能保護大家的資料。</div></div>
+        <details class="fm-sec" id="fmHow"><summary style="font-weight:700;cursor:pointer;padding:6px 0">怎麼運作？</summary>
+          <div class="fm-how-key">一份表單只要<b>有一個人讀過</b>，之後所有人把同一份表單的連結貼到這裡，就能自動填好。</div>
+          <div class="fm-how">
+            <div class="st"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h8M8 17h5"/></svg></div><div class="tx"><b>① 有人讀過一次</b><small>通常是技術頭，在 iPhone 用捷徑「劇場幫幫讀表單」，讀一次就存好題目。</small></div></div>
+            <div class="st"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/></svg></div><div class="tx"><b>② 照常把表單連結傳到群組</b><small>Messenger、LINE 都可以，不用改任何習慣。</small></div></div>
+            <div class="st"><div class="ic"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="M9 14l2 2 4-4"/></svg></div><div class="tx"><b>③ 複製連結，貼到上面按「自動填寫」</b><small>會打開幫你填好的表單。</small></div></div>
+            <div class="st"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></div><div class="tx"><b>④ 上傳照片、檢查後提交</b><small>身分證、存摺照片要自己上傳，送出前一定要看過一遍。</small></div></div>
+          </div>
+          <div class="fm-small">表單還沒有人讀過的話，按「自動填寫」會提醒你；請傳表單的技術頭讀一次就好。製作改了題目的話，要再讀一次。</div>
+        </details>
         <button class="fm-go ghost" id="fmHubGuide">技術頭：讓表單可以自動填</button>`;
       b.querySelector("#fmMeRow").onclick = (e) => { if (e.target.closest(".tdh-q")) return; T.profile.open(); const iv = setInterval(() => { if (!document.querySelector(".me-ov")) { clearInterval(iv); if (ov.isConnected) draw(); } }, 700); };
       const go = async () => {

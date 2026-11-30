@@ -86,7 +86,7 @@ async def main():
         await pg.evaluate("window.__tdh.profile.open()"); await pg.wait_for_timeout(900); await shot("pf_card")
         await pg.evaluate("document.querySelector('.me-ov').scrollTop=1400"); await pg.wait_for_timeout(300); await shot("pf_card2")
         await pg.click(".me-ov [data-close]"); await pg.wait_for_timeout(1500)
-        print("hub status after:", await pg.inner_text("#fmMeRow b")); await shot("fm_hub")
+        print("hub status after:", await pg.inner_text("#fmMeRow b")); await pg.click("#fmHow summary"); await pg.evaluate("document.getElementById('fmHow').scrollIntoView()"); await shot("fm_hub")
         await pg.click(".fm-ov [data-close]"); await pg.wait_for_timeout(300)
         await pg.goto(U + "/#ftpl=" + urllib.parse.quote(json.dumps(TPL, ensure_ascii=False))); await pg.wait_for_timeout(9000)
         while await pg.locator(".tt-next").count(): await pg.click(".tt-next"); await pg.wait_for_timeout(500)
