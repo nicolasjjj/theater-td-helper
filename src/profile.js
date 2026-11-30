@@ -9,7 +9,6 @@
 
   const DIET = ["葷食", "方便素", "鍋邊素", "海鮮素", "蛋奶素", "五辛素", "全素（嚴格素）"];
   const NOEAT = ["牛", "豬", "羊", "海鮮", "辣", "牛奶", "咖啡因", "炸物"];
-  const TRANS = ["開車", "騎摩托車", "大眾運輸"];
   // [key, 標籤, 類型, 說明, 選項]
   const SECTIONS = [
     ["基本資料", [
@@ -41,14 +40,8 @@
       ["benRel", "關係", "text", "例如 母子、配偶"],
       ["benPhone", "電話", "tel"],
     ]],
-    ["其他", [
-      ["transport", "交通方式", "chips", "", TRANS],
-      ["passportNo", "護照號碼", "secret", "出國巡演才會用到"],
-      ["passportExp", "護照到期日", "date"],
-      ["bio", "簡歷", "para", "節目單、企劃書用，大約 100 字"],
-    ]],
   ];
-  const FILES = [["idFront", "身分證正面"], ["idBack", "身分證反面"], ["bankbook", "存摺封面"], ["passport", "護照"], ["photo", "個人照"]];
+  const FILES = [["idFront", "身分證正面"], ["idBack", "身分證反面"], ["bankbook", "存摺封面"], ["passport", "護照", 1], ["photo", "個人照", 1]];   // 第三格 1＝選填
   const ALL = SECTIONS.flatMap(s => s[1]);
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
@@ -157,6 +150,7 @@
   .me-file img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(6px);opacity:.55}
   .me-file span{position:relative;font-weight:700}.me-file small{position:relative;font-size:10.5px}
   .me-file input{display:none}
+  .me-file em{position:absolute;top:4px;right:5px;font-style:normal;font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 5px;background:var(--card)}
   .me-note{font-size:12px;color:var(--muted);line-height:1.6;margin:-4px 0 10px}
   .me-del{display:block;width:100%;margin:20px 0 6px;border:0;border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:700;background:transparent;color:#b3261e;cursor:pointer}
   .me-intro h2{font-size:17px;margin:4px 0 10px}.me-intro li{font-size:14px;line-height:1.75;margin-bottom:6px}
@@ -211,8 +205,8 @@
     body.innerHTML = `<div class="me-ban">${LOCK}<div>${PRIVACY_LINE}</div></div>
       <div class="me-prog">已填 ${filled} / ${ALL.length} 項・點一下欄位就能修改</div>
       ${SECTIONS.map(([sec, fs]) => `<div class="me-sec"><h2>${sec}${fs.some(f => f[2] === "secret") ? `<button type="button" class="me-eye" data-eye>${body.dataset.reveal === sec ? "隱藏" : "顯示"}</button>` : ""}</h2><div class="mg-kvs">${fs.map(f => `<div class="kv ie" data-ie="${f[0]}"><span>${f[1]}${f[3] ? (T.help ? T.help(f[3]) : "") : ""}</span><b>${showOf(f, me[f[0]], body.dataset.reveal === sec)}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${f[0]}"><div></div></div>`).join("")}</div></div>`).join("")}
-      <div class="me-sec"><h2>證件與存摺照片</h2><div class="me-files">${FILES.map(([k, lb]) => `<label class="me-file${me.files && me.files[k] ? " has" : ""}" data-f="${k}"><input type="file" accept="image/*">${me.files && me.files[k] ? `<img alt="">` : ""}<span>${lb}</span><small>${me.files && me.files[k] ? "已存・點一下換" : "＋ 拍照或選照片"}</small></label>`).join("")}</div>
-        <div class="me-note">照片存在你雲端硬碟的「劇場幫幫 / 我的資料」。填製作的表單時，上傳檔案那一題選「我的雲端硬碟」就找得到。這裡的預覽會刻意模糊。</div></div>
+      <div class="me-sec"><h2>證件與存摺照片</h2><div class="me-files">${FILES.map(([k, lb, opt]) => `<label class="me-file${me.files && me.files[k] ? " has" : ""}${opt ? " opt" : ""}" data-f="${k}"><input type="file" accept="image/*">${me.files && me.files[k] ? `<img alt="">` : ""}${opt ? `<em>選填</em>` : ""}<span>${lb}</span><small>${me.files && me.files[k] ? "已存・點一下換" : "＋ 拍照或選照片"}</small></label>`).join("")}</div>
+        <div class="me-note">照片存在你雲端硬碟的「劇場幫幫 / 我的資料」。填製作的表單時，上傳檔案那一題選「我的雲端硬碟」就找得到。這裡的預覽會刻意模糊。<br>護照、個人照不是每個製作都會要，可以先放上來，以後就不用再翻找；也可以先不放。</div></div>
       <button class="me-del" data-del>刪除我的資料卡</button>`;
     body.querySelectorAll("[data-eye]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const sec = b.closest(".me-sec").querySelector("h2").firstChild.textContent; body.dataset.reveal = body.dataset.reveal === sec ? "" : sec; render(); });
     bindRows(body);

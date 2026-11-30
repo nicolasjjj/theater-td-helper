@@ -67,7 +67,6 @@
         return set(me.benName, "benName");
       }
       if (has(/英文|拼音|english/)) return set(me.enName, "enName");
-      if (has(/護照/)) return has(/到期|效期|期限/) ? set(type === "date" ? me.passportExp : String(me.passportExp || "").replace(/-/g, "/"), "passportExp") : set(me.passportNo, "passportNo");
       if (has(/地址|住址|通訊處|戶籍/)) {   // 地址要先判斷：「戶籍地址（請填身分證背面）」不能被當成身分證字號
         if (has(/通訊|聯絡|居住|現居|郵寄|寄送/) || !has(/戶籍/)) {
           if (!me.mailAddr && has(/相同|免填|同上/)) { out.st = "same"; out.note = "跟戶籍地址一樣，免填"; return out; }
@@ -100,11 +99,6 @@
         }
         return set(dietTxt(), "diet");
       }
-      if (has(/交通/)) {
-        if (["check", "radio", "select"].includes(type)) { const p = pick(me.transport || []); if (p) { out.vals = p; out.st = "auto"; out.key = "transport"; return out; } out.st = (me.transport || []).length ? "self" : "missing"; out.need = "transport"; return out; }
-        return set((me.transport || []).join("、"), "transport");
-      }
-      if (has(/簡歷|經歷|自我介紹/)) return set(me.bio, "bio");
       return out;
     });
   }
