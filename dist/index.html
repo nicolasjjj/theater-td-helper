@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-2210";</script>
+<script>window.TDH_VERSION="2026.11.30-2215";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -3807,6 +3807,7 @@
     ".fm-go",                                      // 自動填寫、傳表單
     ".mg-tabs button", ".mg-sub button",          // 上方頁籤：案子、資料庫、篩選
     ".tabs button", ".ptabs button",              // 找人（全部／全程／裝拆）、時段費／時段表…
+    ".tdh-chips button", ".tdh-seg button", "#tdhSave", ".tdh-st button",   // 設定：職稱／組別選項、外觀切換、儲存
   ].join(",");
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(HAPTIC_SEL); if (b && !b.disabled) haptic(); }, true);
   function setupPull() {
