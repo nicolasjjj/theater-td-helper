@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1621";</script>
+<script>window.TDH_VERSION="2026.11.30-1628";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -5033,7 +5033,8 @@
   const CORE = `var d=window.FB_PUBLIC_LOAD_DATA_;if(!d){try{var ss=document.getElementsByTagName('script');for(var k=0;k<ss.length;k++){var tx=ss[k].textContent||'';var p=tx.indexOf('FB_PUBLIC_LOAD_DATA_');if(p>=0){var a=tx.indexOf('[',p),b=tx.lastIndexOf(']');if(a>0&&b>a){d=JSON.parse(tx.slice(a,b+1));break}}}}catch(err){}}var m=location.pathname.match(/\\/forms\\/d\\/e\\/([^\\/]+)/);if(!d||!m){R(0)}else{var T={0:'short',1:'para',2:'radio',3:'select',4:'check',5:'scale',7:'grid',9:'date',10:'time',13:'file'};var q=(d[1][1]||[]).map(function(x){var e=(x[4]||[])[0]||[];return[x[1]||'',T[x[3]]||('t'+x[3]),e[0]||0,(e[1]||[]).map(function(o){return o[0]}).filter(function(o){return o}),e[2]?1:0]}).filter(function(x){return x[2]});R('${SITE}/#ftpl='+encodeURIComponent(JSON.stringify({i:m[1],t:String(d[1][8]||d[3]||'').trim(),q:q})))}`;
   // 捷徑：把題目直接傳到劇場幫幫存好，只回傳短網址給「打開 URL」（網址太長 iPhone 會打不開）
   const SHORTCUT_JS = `function R(u){if(!u){completion('${SITE}/#ftpl=none');return}var j=decodeURIComponent(u.split('#ftpl=')[1]);fetch('${SITE}/api/forms',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:JSON.parse(j)})}).then(function(r){return r.json()}).then(function(x){completion(x&&x.t?'${SITE}/#fsaved='+x.t.i:'${SITE}/#ftpl=none')}).catch(function(){completion('${SITE}/#ftpl=none')})}${CORE}`;
-  const BOOKMARK_JS = `javascript:(function(){function R(u){if(!u){alert('這頁不是 Google 表單，或還沒登入 Google');return}location.href=u}${CORE}})()`;
+  // 書籤：在表單頁面上把題目傳到劇場幫幫存好，再跳到短網址（iPhone 的 Safari 書籤也能用）
+  const BOOKMARK_JS = `javascript:(function(){function R(u){if(!u){alert('讀不到題目：請確認這是 Google 表單，而且已經登入、看得到題目');return}var j=decodeURIComponent(u.split('#ftpl=')[1]);fetch('${SITE}/api/forms',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:JSON.parse(j)})}).then(function(r){return r.json()}).then(function(x){if(x&&x.t){location.href='${SITE}/#fsaved='+x.t.i}else{alert('沒有存成功，請再試一次')}}).catch(function(e){alert('沒有存成功：'+e.message)})}${CORE}})()`;
 
   // ---------- 範本 ----------
   async function api(path, body) {
@@ -5174,28 +5175,23 @@
   function guide() {
     const [, b] = shell("讀取製作的表單");
     b.innerHTML = `<div class="fm-small">每份製作表單只要讀一次題目，之後大家點同一個連結就能一鍵填好。讀到的只有題目，沒有任何人的資料。</div>
-      <div class="fm-sec"><h2>iPhone：建立「讀表單」捷徑（只要做一次）</h2>
+      <div class="fm-sec"><h2>第一次：在 Safari 加一個「讀表單」書籤</h2>
         <ol class="fm-steps">
-          <li>先到 iPhone 的 <b>設定 › App › 捷徑 › 進階</b>，打開 <b>允許執行腳本</b>（舊版 iOS 在 設定 › 捷徑 › 進階）。</li>
-          <li>打開「捷徑」App，按右上角 <b>＋</b>，名稱取作 <b>劇場幫幫讀表單</b>。</li>
-          <li>搜尋並加入動作 <b>在網頁上執行 JavaScript</b>。點開它裡面的程式，<b>全部刪掉</b>，貼上下面複製的這段。</li>
-          <li>再搜尋並加入動作 <b>打開 URL</b>，網址那格會自動帶「JavaScript 結果」。</li>
-          <li>點最上面名稱旁的 <b>⌄</b> → <b>詳細資訊</b>，打開 <b>在分享表單中顯示</b>，按完成。</li>
-          <li>回到捷徑，最上面會出現「接收 <b>任何</b> 輸入，來自 分享表單」，點「任何」，只勾 <b>Safari 網頁</b>。</li>
+          <li>按下面的「複製書籤程式」。</li>
+          <li>在 <b>Safari</b> 隨便打開一個網頁，按下方的分享 → <b>加入書籤</b>，名稱改成 <b>劇場幫幫讀表單</b>，儲存。</li>
+          <li>按 Safari 下方的書籤圖示（打開的書本）→ 右下角 <b>編輯</b> → 點「劇場幫幫讀表單」。</li>
+          <li>把下面那一格的網址<b>全部刪掉</b>，貼上剛剛複製的程式，按完成。</li>
         </ol>
-        <textarea class="fm-code" readonly id="fmSc">${esc(SHORTCUT_JS)}</textarea>
-        <button class="fm-go ghost" data-copy="fmSc">複製這段程式</button></div>
+        <textarea class="fm-code" readonly id="fmBm">${esc(BOOKMARK_JS)}</textarea>
+        <button class="fm-go ghost" data-copy="fmBm">複製書籤程式</button>
+        <div class="fm-small" style="margin:4px 0">電腦也一樣：把這段存成瀏覽器書籤的網址就好。</div></div>
       <div class="fm-sec"><h2>每次收到製作的表單</h2>
         <ol class="fm-steps">
-          <li>一定要在 <b>Safari</b> 打開表單。在 Messenger、LINE 裡點開的是它們內建的瀏覽器，捷徑不會出現：要按右下角或右上角的 <b>⋯／指南針</b>，選「<b>在 Safari 中打開</b>」。</li>
+          <li>一定要在 <b>Safari</b> 打開表單。在 Messenger、LINE 裡要先按 <b>⋯／指南針</b>，選「<b>在 Safari 中打開</b>」。</li>
           <li>確認已經登入 Google、看得到題目。</li>
-          <li>按 Safari 下方的分享 → 滑到最下面 → <b>劇場幫幫讀表單</b>。找不到的話按最下面的「編輯動作…」把它加進來。第一次會問要不要允許，按允許。</li>
-          <li>會跳回劇場幫幫，選這份表單是哪個案子，就會產生給 Crew 的訊息。</li>
+          <li>點網址列，在上面出現的書籤裡點 <b>劇場幫幫讀表單</b>（或打開書籤列表點它）。</li>
+          <li>會跳到劇場幫幫的「讀到表單了」，題目已經存好。</li>
         </ol></div>
-      <div class="fm-sec"><h2>用電腦的話</h2>
-        <div class="fm-small" style="margin:4px 0">把下面這段存成瀏覽器書籤的網址，在表單頁面點一下那個書籤就好。</div>
-        <textarea class="fm-code" readonly id="fmBm">${esc(BOOKMARK_JS)}</textarea>
-        <button class="fm-go ghost" data-copy="fmBm">複製書籤程式</button></div>
       <div class="fm-sec"><h2>也可以直接貼連結試試</h2>
         <div class="fm-small" style="margin:4px 0">如果製作的表單「不用登入」就能填，直接貼連結也讀得到。</div>
         <input class="fm-sel" id="fmLink" placeholder="貼上 Google 表單連結" autocomplete="off">
