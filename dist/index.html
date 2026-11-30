@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-0015";</script>
+<script>window.TDH_VERSION="2026.12.01-0020";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -3320,7 +3320,7 @@
         if (B.querySelector("#pkMemo")) memoTxt = B.querySelector("#pkMemo").value;
         B.innerHTML = `<div class="segc cf-opt">${[["all", "皆可"], ["noLoad", "無法裝車"], ["some", "只有某幾天可"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
           <div class="clabel">排進這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
-          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b><small>${esc(others.join("、"))}</small></button>${sl && picks.has(k) && !isLoadRow(x.a) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === o ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
+          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b></button>${sl && picks.has(k) && !isLoadRow(x.a) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === o ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
           ${memo ? `<div class="pk-memo"><div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea></div>` : ""}
           <div class="mg-pkf">${isIn ? `<button type="button" class="danger" id="pkRm">從表格移除</button>` : ""}<button type="button" class="ghost" id="pkBack">返回</button><button type="button" class="pri" id="pkGo">確定</button></div>`;
         B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
