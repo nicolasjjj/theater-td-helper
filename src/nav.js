@@ -433,7 +433,7 @@
       if (y0 === null) return;
       const go = dy >= TH; y0 = null; dy = 0;
       if (!go) { reset(); return; }
-      if (!navigator.vibrate) haptic();   // iPhone：只有放開手指（使用者動作）的當下才允許觸發震動
+      // iPhone 只有「點一下」才允許網頁觸發震動，拖曳放開不算，所以下拉更新在 iPhone 上不震
       busy = true; tip.classList.add("spring", "loading"); arc.style.strokeDashoffset = ""; place(REST, 1, 1); move(REST, true);
       const t0 = Date.now();
       try { await Promise.race([refreshNow(), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
