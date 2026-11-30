@@ -223,3 +223,8 @@ h = h.replace(_a, '還沒有 Call Time 表格，請到案子頁的 Call Time 表
 _a = '  .sheet{background:var(--card);'
 assert _a in h
 h = h.replace(_a, '  .e-note{margin:12px 0 4px}.e-note .e-nh{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin-bottom:6px}.e-note input{width:100%;box-sizing:border-box}\n  .sheet{background:var(--card);', 1)
+
+# 找人頁缺人標籤字色跟編輯頁一樣（夜間模式反白）
+_a = '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;color:#fff;background:#7a746b}'
+assert _a in h
+h = h.replace(_a, '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;color:var(--accent-ink,#fff);background:#7a746b}', 1)
