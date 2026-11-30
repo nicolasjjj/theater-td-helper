@@ -410,7 +410,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-2005";</script>
+<script>window.TDH_VERSION="2026.11.30-2025";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -3533,7 +3533,22 @@
   .tdh-drawer .ic{display:inline-flex;margin-right:10px;color:var(--muted)}
   .tdh-drawer .foot{border-top:1px solid var(--line);padding-top:8px}
   .tdh-drawer .ver{font-size:11px;color:var(--muted);margin:6px 10px 0}
-  .tdh-ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:9400;transform:translate(-50%,-70px);background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:13px "Noto Sans TC",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:transform .15s}
+  .tdh-ptr{position:fixed;left:50%;top:env(safe-area-inset-top);z-index:9400;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;transform:translateY(-70px) scale(.6);opacity:0;pointer-events:none;color:var(--accent)}
+  .tdh-ptr.spring{transition:transform .45s cubic-bezier(.2,1.3,.35,1),opacity .3s,background .25s,border-color .25s}
+  .tdh-ptr svg{position:absolute;width:30px;height:30px;overflow:visible}
+  .tdh-ptr .trk{fill:none;stroke:var(--line);stroke-width:2.4}
+  .tdh-ptr .arc{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:75.4;stroke-dashoffset:75.4;transform:rotate(-90deg);transform-origin:15px 15px}
+  .tdh-ptr .arw{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform-origin:15px 15px;transition:opacity .2s}
+  .tdh-ptr .chk{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;opacity:0}
+  .tdh-ptr.ready .ring{animation:ptrPop .32s cubic-bezier(.3,1.6,.5,1)}
+  .tdh-ptr.loading .arw{opacity:0}
+  .tdh-ptr.loading .arc{stroke-dashoffset:52;animation:ptrSpin .75s linear infinite}
+  .tdh-ptr.done{background:var(--accent);border-color:var(--accent)}
+  .tdh-ptr.done .ring{opacity:0}.tdh-ptr.done .chk{opacity:1;animation:ptrChk .38s .05s ease-out forwards}
+  .tdh-ptr.done{animation:ptrPop .4s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes ptrSpin{to{transform:rotate(270deg)}}
+  @keyframes ptrPop{0%{scale:1}45%{scale:1.16}100%{scale:1}}
+  @keyframes ptrChk{to{stroke-dashoffset:0}}
   .tdh-home{position:fixed;inset:0;z-index:14;background:var(--bg);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch;font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif}
   .tdh-home .in{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
   .tdh-home .hd{display:flex;align-items:center;gap:2px;margin-bottom:4px}.tdh-home .hd h1{font-size:24px;font-weight:700;margin:0;flex:1}
@@ -3759,33 +3774,66 @@
     const bgRefresh = () => { const b = document.getElementById("refresh"); if (b) b.click(); if (window.__punch && window.__punch.refresh) window.__punch.refresh(); };
     const mg = document.querySelector(".mg.embed");
     if (mg && mg.offsetParent !== null) {
-      if (T.manageRefresh) { await T.manageRefresh(); T.toast && T.toast("已更新"); }
+      if (T.manageRefresh) await T.manageRefresh();
       bgRefresh(); return;
     }
-    if (home) { openHome(); bgRefresh(); return; }
+    if (home) { bgRefresh(); await openHome(); return; }
     // 找人、打卡兩邊都重新讀（打卡在背景也要更新，切過去才不會是舊的）
     const b = document.getElementById("refresh"); if (b) b.click();
     if (window.__punch && window.__punch.refresh) window.__punch.refresh();
   }
   T.refreshNow = refreshNow;
   function setupPull() {
-    const tip = document.createElement("div"); tip.className = "tdh-ptr"; tip.textContent = "放開重新整理"; document.body.appendChild(tip);
-    let y0 = null, dy = 0;
+    const tip = document.createElement("div"); tip.className = "tdh-ptr";
+    tip.innerHTML = `<svg viewBox="0 0 30 30" class="ring"><circle class="trk" cx="15" cy="15" r="12"/><circle class="arc" cx="15" cy="15" r="12"/><path class="arw" d="M15 9.5v11M10.8 16.3l4.2 4.2 4.2-4.2"/></svg><svg viewBox="0 0 30 30"><path class="chk" d="M9.5 15.5l3.8 3.8 7.2-7.6"/></svg>`;
+    document.body.appendChild(tip);
+    const arc = tip.querySelector(".arc"), arw = tip.querySelector(".arw");
+    const TH = 78, REST = 64;   // 拉超過 TH 放開就更新；更新時畫面停在 REST
+    let y0 = null, dy = 0, busy = false, ready = false, kids = [];
+    // 畫面跟著手指往下（固定在畫面上的東西不動）
+    const viewOf = () => {
+      const emb = document.querySelector(".mg.embed");
+      if (emb && emb.offsetParent !== null) return emb.querySelector("#mgBody") ? [emb.querySelector("#mgBody")] : [];
+      const v = [home, document.getElementById("findView"), document.getElementById("punchView")].find(x => x && x.offsetParent !== null && getComputedStyle(x).display !== "none");
+      return v ? [...v.children].filter(c => !["fixed", "absolute"].includes(getComputedStyle(c).position)) : [];
+    };
+    const move = (y, spring) => kids.forEach(k => { k.style.transition = spring ? "transform .45s cubic-bezier(.2,1,.3,1)" : "none"; k.style.transform = y ? `translateY(${y}px)` : ""; });
+    const place = (y, sc, op) => { tip.style.transform = `translateY(${Math.max(y / 2 - 21, -60)}px) scale(${sc})`; tip.style.opacity = op; };
+    const reset = () => { tip.classList.add("spring"); tip.classList.remove("ready", "loading", "done"); tip.style.transform = ""; tip.style.opacity = ""; arc.style.strokeDashoffset = ""; arw.style.transform = ""; move(0, true); };
     document.addEventListener("touchstart", e => {
+      if (busy) { y0 = null; return; }
       const emb = document.querySelector(".mg.embed");
       if (document.querySelector(".mg:not(.embed), .tdh-ov, .tdh-drawer.open, .mg-modal") || document.body.classList.contains("tdh-sheet-open")) { y0 = null; return; }
       const sc = emb ? emb.querySelector("#mgScroll") : null;
       const top = sc ? sc.scrollTop : home ? home.scrollTop : window.scrollY;
-      y0 = top <= 0 ? e.touches[0].clientY : null; dy = 0;
+      y0 = top <= 0 ? e.touches[0].clientY : null; dy = 0; ready = false; kids = y0 === null ? [] : viewOf();
     }, { passive: true });
     document.addEventListener("touchmove", e => {
       if (y0 === null) return; dy = e.touches[0].clientY - y0;
-      if (dy > 10) { tip.style.transform = `translate(-50%,${Math.min(dy, 120) - 70}px)`; tip.textContent = dy > 80 ? "放開重新整理" : "往下拉重新整理"; }
+      if (dy <= 6) { if (tip.style.opacity) reset(); return; }
+      tip.classList.remove("spring");
+      const p = Math.min(dy / TH, 1);
+      const y = 118 * (1 - Math.exp(-dy / 150));   // 越拉越緊的橡皮筋
+      place(y, .6 + .4 * Math.min(dy / 40, 1), Math.min(dy / 30, 1)); move(y);
+      arc.style.strokeDashoffset = 75.4 * (1 - p);
+      arw.style.transform = `rotate(${p >= 1 ? 180 : 0}deg)`;   // 到門檻才翻成往上：放開就更新
+      arw.style.transition = p >= 1 ? "transform .25s cubic-bezier(.3,1.5,.5,1)" : "none";
+      if (p >= 1 && !ready) { ready = true; tip.classList.add("ready"); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} }
+      else if (p < 1 && ready) { ready = false; tip.classList.remove("ready"); }
     }, { passive: true });
-    document.addEventListener("touchend", () => {
-      if (y0 !== null && dy > 80) { tip.textContent = "更新中…"; refreshNow(); setTimeout(() => { tip.style.transform = ""; }, 900); }
-      else tip.style.transform = "";
-      y0 = null; dy = 0;
+    document.addEventListener("touchend", async () => {
+      if (y0 === null) return;
+      const go = dy >= TH; y0 = null; dy = 0;
+      if (!go) { reset(); return; }
+      busy = true; tip.classList.add("spring", "loading"); arc.style.strokeDashoffset = ""; place(REST, 1, 1); move(REST, true);
+      const t0 = Date.now();
+      try { await Promise.race([refreshNow(), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
+      await new Promise(r => setTimeout(r, Math.max(0, 900 - (Date.now() - t0))));
+      tip.classList.remove("loading", "ready"); tip.classList.add("done");
+      await new Promise(r => setTimeout(r, 750));
+      tip.classList.add("spring"); place(-30, .5, 0); kids = viewOf(); move(0, true);   // 畫面可能重畫過，重新抓
+      await new Promise(r => setTimeout(r, 450));
+      reset(); kids.forEach(k => k.style.transition = ""); tip.classList.remove("spring"); busy = false;
     });
     // 不再自動更新：資料先用手機裡存的，想看最新就往下拉
   }
