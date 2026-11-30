@@ -145,3 +145,20 @@ h = h.replace(_a, '<td class="n"><b>${r.names.filter(n => n !== tdOf(r)).length 
 _a = '</style>'
 assert _a in h
 h = h.replace(_a, '  .crewlist .shot-tb.grid{border:1.5px solid #d9d4ca;margin-top:.3em}\n  .crewlist .shot-tb.grid th,.crewlist .shot-tb.grid td{border:1px solid #e3ded5;padding:.5em .65em;vertical-align:middle}\n  .crewlist .shot-tb.grid th{background:#faf8f4}\n  .crewlist .shot-tb.grid tr.hd th,.crewlist .shot-tb.grid tr.hd td{background:#f3efe6;color:#2f5d50;font-size:.78em;font-weight:700;letter-spacing:.05em;padding:.45em .65em}\n  .crewlist .shot-tb.grid tr.hd td.n{color:#2f5d50}\n  .crewlist .shot-tb.grid td.n{color:#a29b90}.crewlist .shot-tb.grid td.n b{color:#1d1b18}\n</style>', 1)
+
+# 截圖卡片下方留白多一點；時段表預覽點一下（或按鈕）→ 全螢幕、手機直拿自動轉橫放
+_a = '.shot-in.land .crewlist{width:max-content;max-width:calc(100vw - 40px);padding:1.2em 2em 1.2em 1.6em}'
+assert _a in h
+h = h.replace(_a, '.shot-in.land .crewlist{width:max-content;max-width:calc(100vw - 40px);padding:1.2em 2em 2.2em 1.6em}', 1)
+_a = '  function showWide(html) {\n    const o = $("shotLayer");\n    o.innerHTML = `<div class="wide-box"><div class="shot-wide">${html}</div></div><div class="shot-hint">手機橫放看得更清楚・點一下關閉</div>`;\n    o.classList.add("show", "wide");\n    const box = o.querySelector(".wide-box"), inner = o.querySelector(".shot-wide");\n    const fit = () => {\n      inner.style.transform = "none";\n      const w = inner.scrollWidth, h = inner.scrollHeight;\n      const k = Math.min(window.innerWidth / w, window.innerHeight / h, 2);\n      inner.style.transform = `scale(${k})`; box.style.width = w * k + "px"; box.style.height = h * k + "px";\n    };'
+assert _a in h
+h = h.replace(_a, '  function showWide(html) {\n    const o = $("shotLayer");\n    o.innerHTML = `<div class="wide-box"><div class="shot-wide">${html}</div></div><div class="shot-hint">已經自動橫放，直接截圖・點一下關閉</div>`;\n    o.classList.add("show", "wide");\n    const box = o.querySelector(".wide-box"), inner = o.querySelector(".shot-wide");\n    // 手機直拿時把表格轉 90 度，整個畫面橫著放大；手機本來就橫放就不轉\n    const fit = () => {\n      inner.style.transform = "none";\n      const w = inner.scrollWidth, h = inner.scrollHeight, W = window.innerWidth - 16, H = window.innerHeight - 16;\n      const rot = H > W && w > h;\n      const k = rot ? Math.min(W / h, H / w, 2.5) : Math.min(W / w, H / h, 2.5);\n      if (rot) { inner.style.transform = `translate(${h * k}px,0) rotate(90deg) scale(${k})`; box.style.width = h * k + "px"; box.style.height = w * k + "px"; }\n      else { inner.style.transform = `scale(${k})`; box.style.width = w * k + "px"; box.style.height = h * k + "px"; }\n    };', 1)
+_a = '      $("tsMake").onclick = async () => makeGoogleSheet(c, await fresh()); $("tsXlsx").onclick = async () => makeXlsx(c, await fresh());'
+assert _a in h
+h = h.replace(_a, '      $("tsMake").onclick = async () => makeGoogleSheet(c, await fresh()); $("tsXlsx").onclick = async () => makeXlsx(c, await fresh());\n      const wide = () => showWide(previewHtml(merge ? buildTourSheet(c) : buildSheet(c, recOf(c), tableMap(c)), c, true));\n      if ($("tsShot")) $("tsShot").onclick = wide;\n      const pv = document.querySelector("#punchView .tsx"); if (pv) { pv.style.cursor = "zoom-in"; pv.onclick = (e) => { if (!e.target.closest("a,button,input")) wide(); }; }', 1)
+_a = '<button class="ghost" id="tsXlsx" style="margin-top:8px;width:100%">下載 Excel 檔</button>'
+assert _a in h
+h = h.replace(_a, '<button class="ghost" id="tsXlsx" style="margin-top:8px;width:100%">下載 Excel 檔</button><button class="ghost" id="tsShot" style="margin-top:8px;width:100%">全螢幕截圖（也可以直接點上面的表格）</button>', 1)
+_a = '<div class="note">點開後會變成全螢幕卡片，直接用手機截圖；點一下畫面就關閉。</div>'
+assert _a in h
+h = h.replace(_a, '<div class="note">點開後會變成全螢幕卡片，直接用手機截圖；點一下畫面就關閉。卡片會自動縮放成一整張塞進畫面，手機直拿時字會偏小，打橫拿畫面會比較大、比較好截。</div>', 1)
