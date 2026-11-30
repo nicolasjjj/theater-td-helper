@@ -104,6 +104,7 @@
       ["#punchView .tsx", "時段表預覽", "跟建立出來的 Google 試算表長得一樣。點一下表格，會變成全螢幕，可以放大、橫放、直接截圖。"],
       ["#tsMake", "建立 Google 試算表", "存到你雲端硬碟的「劇場幫幫 / 案名 / 時段表」，可以直接改段數或時段費，金額會自動重算，連結可以傳給製作。"],
       ["#tsXlsx", "下載 Excel 檔", "製作要 Excel 的話，從這裡下載。"],
+      ["#pBackCase", "回到案子", "每個頁籤最下面都有「回到案子」，直接回到這一檔的案子看板，不用再從列表找。"],
     ],
     close_give: () => [
       ["#punchView .cmShot", "點名字，打開他的表格", "每個 Crew 一張自己的時段明細：每天的上下班、段數和金額。點開變成全螢幕表格，直接截圖傳給他對帳。"],
@@ -121,7 +122,7 @@
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
       ["#pSum .sum", "累積時段", "你這一檔累積的段數。點一下看自己的時段明細；下面的進度條是這一檔過了幾天。"],
-      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .times", "每天記上下班", "打上班、下班的時間（例如 0900、2200），或點下面常用的時間，這一天的段數就自動算好。"],
+      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .times", "每天記上下班", "打上班、下班的時間（例如 0900、2200），或點下面常用的時間，這一天的段數就自動算好。", "union:.qrow"],
       ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、沒上班", "點「誤餐 / 沒上班」就會像這樣展開：午餐、晚餐休息不夠時記誤餐，段數會自動加上去；整天沒來就按「當天沒上班」。", "open"],
       ["#pSheet.show .sh-in", "修改其他人", "有人上下班時間跟你不一樣、誤餐不同或沒來，點下面他的名字就會打開這個畫面：填他自己的上下班、誤餐，或標「缺席」。空白就是跟你一樣。", "tap:#punchView .stage:not(.st-裝車):not(.st-卸車) .day .crew .pchip:not(.add):not(.off)"],
     ],
@@ -155,10 +156,16 @@
     const place = () => {
       const t = vis(S[i][0]);
       if (!t) { spot.classList.remove("on"); el.classList.remove("hasT"); card.classList.remove("top"); return; }
-      const r = t.getBoundingClientRect(), pad = 6;
+      let r = t.getBoundingClientRect(); const pad = 6, k = S[i][3];
+      if (k && String(k).startsWith("union:")) {   // 框住好幾個區塊（例如上下班＋常用時間）
+        [...t.parentElement.querySelectorAll(k.slice(6))].map(e => e.getBoundingClientRect()).filter(b => b.height).forEach(b => {
+          r = { left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) };
+        });
+        r = { left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top };
+      }
       Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
       spot.classList.add("on"); el.classList.add("hasT");
-      card.classList.toggle("top", r.top + r.height / 2 > window.innerHeight * 0.5);
+      card.classList.toggle("top", !document.documentElement.classList.contains("tt-sheet") && r.top + r.height / 2 > window.innerHeight * 0.5);
       spot.classList.remove("pulse"); void spot.offsetWidth; spot.classList.add("pulse");
     };
     const draw = (dir) => {
@@ -166,7 +173,7 @@
       const [sel, h, p, kind] = S[i];
       if (tapSel(S[i]) && !vis(sel)) {   // 先幫他點開，再指給他看
         const b = vis(tapSel(S[i]));
-        if (b) { b.scrollIntoView({ block: "center" }); b.click(); undo = () => { const sh = document.getElementById("pSheet"); if (sh) sh.classList.remove("show"); }; }
+        if (b) { b.scrollIntoView({ block: "center" }); b.click(); document.documentElement.classList.add("tt-sheet"); undo = () => { document.documentElement.classList.remove("tt-sheet"); const sh = document.getElementById("pSheet"); if (sh) sh.classList.remove("show"); }; }
       }
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
@@ -178,6 +185,7 @@
         el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; done(); setTimeout(() => T.showTab && T.showTab(k, { add: true }), 260); });
       }
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
+      requestAnimationFrame(() => document.documentElement.style.setProperty("--tt-card-h", card.offsetHeight + "px"));   // 打開的畫面要讓出教學卡的高度
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
       el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再建" : "知道了") : "下一步";
       const t = vis(sel);
@@ -185,12 +193,13 @@
       const msc = t && t.closest("#mgScroll");
       if (msc) {   // 案子頁：在自己的捲動區裡捲到目標
         const r = t.getBoundingClientRect();
-        if (r.top < 130 || r.bottom > window.innerHeight - 280) msc.scrollBy({ top: r.top - 150, behavior: "smooth" });
+        if (r.top < 130 || r.bottom > window.innerHeight - (card.offsetHeight + 30)) msc.scrollBy({ top: r.top - 150, behavior: "smooth" });
       } else if (t) {
         // 打卡頁上方「我目前累積」會黏在頂端：把目標捲到它下面，不要被擋住
         const st = [...document.querySelectorAll(".pstick")].map(e => e.getBoundingClientRect()).filter(b => b.height && b.top < 200 && !t.closest(".pstick"));
         const topLim = Math.max(70, ...st.map(b => b.bottom + 16)), r = t.getBoundingClientRect();
-        if (r.top < topLim || r.bottom > window.innerHeight - 270) window.scrollBy({ top: r.top - topLim, behavior: "smooth" });
+        const ub = kind && String(kind).startsWith("union:") ? Math.max(r.bottom, ...[...t.parentElement.querySelectorAll(kind.slice(6))].map(e => e.getBoundingClientRect().bottom)) : r.bottom;
+        if (r.top < topLim || ub > window.innerHeight - (card.offsetHeight + 30)) window.scrollBy({ top: r.top - topLim, behavior: "smooth" });
       }
       setTimeout(place, t || undo ? 500 : 0);
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
@@ -258,6 +267,8 @@
   .tt-card.r{animation:ttR .32s cubic-bezier(.2,.8,.2,1)}.tt-card.l{animation:ttL .32s cubic-bezier(.2,.8,.2,1)}
   @keyframes ttR{from{transform:translateX(18px);opacity:.4}}@keyframes ttL{from{transform:translateX(-18px);opacity:.4}}
   .tt-skip{position:absolute;right:14px;top:12px;border:0;background:transparent;color:var(--muted,#8a8378);font:inherit;font-size:14px;padding:6px 8px;cursor:pointer}
+  html.tt-sheet #pSheet .sh-in{max-height:calc(100% - var(--tt-card-h,260px) - 40px - var(--stick-top,0px))!important}
+  @media (max-height:720px){.tt-card{padding:18px 18px 14px!important;border-radius:20px}.tt-card h2{font-size:18px!important;margin-bottom:6px!important}.tt-card p{font-size:14px!important;line-height:1.6!important}.tt-dots{margin:10px 0!important}.tt-btns button{padding:10px!important;font-size:15px!important}}
   .tt-card h2{font-size:20px;font-weight:800;margin:0 0 8px;padding-right:44px}
   .tt-card p{font-size:15px;line-height:1.75;color:var(--muted,#6e685f);margin:0;white-space:pre-line}
   .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
