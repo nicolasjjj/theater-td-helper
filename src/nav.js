@@ -120,6 +120,7 @@
   .tdh-drawer .dbl .it.sub,.tdh-drawer .dbl .none{opacity:0;transform:translateX(-10px);transition:opacity .22s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
   .tdh-drawer .dbl.open .it.sub,.tdh-drawer .dbl.open .none{opacity:1;transform:none}
   .tdh-drawer .dbl.open>div>*:nth-child(2){transition-delay:.04s}.tdh-drawer .dbl.open>div>*:nth-child(3){transition-delay:.08s}.tdh-drawer .dbl.open>div>*:nth-child(4){transition-delay:.12s}.tdh-drawer .dbl.open>div>*:nth-child(5){transition-delay:.16s}.tdh-drawer .dbl.open>div>*:nth-child(n+6){transition-delay:.2s}
+  .tdh-beta{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:999px;border:1.2px solid var(--accent);color:var(--accent);font-size:10.5px;font-weight:800;letter-spacing:.06em;line-height:1.5;font-family:-apple-system,sans-serif}
   .tdh-drawer .it{transition:background .18s,transform .12s}.tdh-drawer .it:active{transform:scale(.98);background:var(--sel)}
   .tdh-drawer .new{transition:transform .12s,filter .2s}.tdh-drawer .new:active{transform:scale(.97)}
   .tdh-drawer .it,.tdh-drawer .it.sub{font-weight:700}
@@ -228,7 +229,7 @@
       <div class="dv"></div>
       ${main.map(([v, t]) => `<button class="it" data-v="${v}">${t}</button>`).join("")}
       ${UI === "D1" ? "" : `<button class="it" data-v="cases">我的案子</button>`}
-      <button class="it" data-fill="1" hidden>自動填寫製作表單</button>
+      <button class="it" data-fill="1" hidden><span class="tdh-beta">Beta</span>自動填寫製作表單</button>
       <div class="dv" data-mev hidden></div>
       <button class="it db" id="dbTog" ${SOLO ? "hidden" : ""}><span style="flex:1">資料庫</span><span class="car">${CHEV}</span></button>
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
@@ -399,6 +400,8 @@
     ".ie-btns .pri", "[data-ok]",                 // 編輯完按「好」存檔
     ".mg-tag", ".me-chips button",                // 選標籤（缺幾、不吃的）
     ".fm-go",                                      // 自動填寫、傳表單
+    ".mg-tabs button", ".mg-sub button",          // 上方頁籤：案子、資料庫、篩選
+    ".tabs button", ".ptabs button",              // 找人（全部／全程／裝拆）、時段費／時段表…
   ].join(",");
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(HAPTIC_SEL); if (b && !b.disabled) haptic(); }, true);
   function setupPull() {

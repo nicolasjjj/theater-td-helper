@@ -20,10 +20,27 @@
     const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return T.isoDay(d); };
     const mon = (() => { const d = new Date(); return -((d.getDay() + 6) % 7); })();   // 這週一距離今天幾天
     const N = names.map(n => TAG + n), all3 = N.join("、"), two = N.slice(0, 2).join("、");
+    // 打卡、時段費的範例：讓結案的時段表、給 Crew 有東西可以看（只填到昨天）
+    const tdy = day(0);
+    const punchOf = (s0, e0, l0) => {
+      const md = (x) => { const d = new Date(x + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
+      const out = [];
+      if (l0 && l0 < tdy) out.push(`${md(l0)} 裝車 早`);
+      const d = new Date(s0 + "T00:00:00"), e = new Date(e0 + "T00:00:00");
+      for (let i = 0; d <= e; i++, d.setDate(d.getDate() + 1)) {
+        const x = T.isoDay(d); if (x >= tdy) break;
+        const last = x === e0;
+        out.push(last ? `${md(x)} 拆台 1300-2330 晚0.5` : i === 0 ? `${md(x)} 進場 0900-2200 午0.25` : `${md(x)} 進場 ${i % 2 ? "1000-2230" : "0900-2200"}`);
+        if (i === 1) out.push(`${TAG}陳阿美 1300-2200 註:下午才到`);
+      }
+      if (!solo()) out.push(`$${TAG}王小明 1300`, `$${TAG}陳阿美 1200`, `$${TAG}林大偉 1200`);
+      return out.join("\n");
+    };
     const mk = async (title, s0, e0, l0, troupe, stat, fill) => {
       const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, fill && !solo() ? (i === 0 || i === arr.length - 1 || i <= 2 ? all3 : two) : ""]);
       await st.create("cases", { "案名": TAG + title, "職位": solo() ? "Crew" : "負責人", "找我的人": solo() ? TAG + "李技術" : "", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
-        "人力分配": "全程1帶2，裝2天+拆台1帶6", "Crew 狀態": stat }, { notes: ["抬頭：", "統編："], table: rows });
+        "人力分配": "全程1帶2，裝2天+拆台1帶6", "Crew 狀態": stat,
+        ...(fill ? { "打卡": punchOf(s0, e0, l0), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
     };
     await mk("上個月的戲（已結束）", day(-35), day(-29), day(-36), t1, ["全部完成"], true);
     await mk("這週的戲（進場中）", day(mon), day(mon + 5), day(mon - 1), t1, ["全部完成"], true);
@@ -50,7 +67,7 @@
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的日期、地點、Call你的人，點一下就到。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「即將到來」：接下來一個月的案子，點了直接打開。\n最下面是「設定」。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「自動填寫製作表單」：貼上製作的表單連結，一鍵填好個人資料。\n最下面是「設定」。"],
       [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
       [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
@@ -59,14 +76,41 @@
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「即將到來」：接下來一個月的案子，點了直接打開。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「自動填寫製作表單」：貼上製作的表單連結，一鍵填好個人資料。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
       [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
       [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
     ],
     news: () => [
       ['.tdh-tabbar [data-t="cases"]', "「我的案子」搬到這裡", "最常點的放到最下面最左邊，一個按鍵就到。"],
-      [".tdh-menu", "「即將到來」", "左上角 ☰ 選單裡，原本的「最近項目」改成接下來一個月的案子，點了直接打開。"],
       [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
+    ],
+    cases: () => [
+      ["#mgList .mg-it, #mgList .mg-mc", "案子小卡片", "每一檔一張卡片：職位、案名、日期、場館，還缺人的會標出來。點一下進去看細節，也能直接編輯。"],
+      [".mg.embed .mg-add", "右下角新增", "接到案子就按 ＋ 建一筆，填案名和日期就好。"],
+      ["#mgQ", "上面可以搜尋", "打案名、劇團、場館，馬上找到那一檔。"],
+      ["#mgSubTabs", "切換篩選", `全部、當${window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD"}、當Crew、月份、還缺人、已結束，依需求切換。\n除了「全部」和「已結束」，都只列還沒結束的案子。`],
+    ],
+    board: () => [
+      [".mg.embed #mgBody .mg-card.mg-kvs", "基本資料", "職位、案名、進場日期、演出場館。每一列點一下就能直接改，改完按「好」就存好，也會同步到 Google 日曆。"],
+      [".mg.embed .mg-more", "更多資料", "劇團、抬頭統編、代班、巡演、裝車收在這裡，需要時再打開。"],
+      ['.mg.embed [data-ie="plan"]', "人力分配筆記", "用「1 帶幾」記每天要幾個人，例如「全程1帶2，裝2天+拆台1帶6」，一眼就知道。"],
+      ['.mg.embed [data-ie="need"]', "還缺", "標出還缺幾個人。有標的案子會出現在「找人」，勾選就能複製邀請訊息。"],
+      [".mg.embed #ctSec", "Call Time 表格", "每天排了誰都在這裡。「＋ Crew」把答應的人排進來；「編輯列」可以改日期、加減列。人多的時候表格可以左右滑，日期那欄會固定。"],
+      [".mg.embed .mg-shots", "截圖給製作", "點開變成全螢幕卡片：舞台組人員名單（每天的便當數）、抬頭統編，直接用手機截圖傳出去。"],
+      [".mg.embed #mgGoClose", "去結案", "演出結束後，從這裡直接到結案，算時段費、產生時段表。"],
+    ],
+    // 結案的每個頁籤：第一次點開時各帶一次
+    close_sheet: () => [
+      ["#punchView .tsx", "時段表預覽", "跟建立出來的 Google 試算表長得一樣。點一下表格，會變成全螢幕，可以放大、橫放、直接截圖。"],
+      ["#tsMake", "建立 Google 試算表", "存到你雲端硬碟的「劇場幫幫 / 案名 / 時段表」，可以直接改段數或時段費，金額會自動重算，連結可以傳給製作。"],
+      ["#tsXlsx", "下載 Excel 檔", "製作要 Excel 的話，從這裡下載。"],
+    ],
+    close_give: () => [
+      ["#punchView .cmShot", "點名字，打開他的表格", "每個 Crew 一張自己的時段明細：每天的上下班、段數和金額。點開變成全螢幕表格，直接截圖傳給他對帳。"],
+    ],
+    close_exp: () => [
+      ["#punchView .ex-add", "拍單據", "拍發票、收據，或選照片／PDF，自動讀出日期、廠商、金額，先變成可以修改的卡片。"],
+      ["#punchView #exList", "支出明細", "依日期排好；建立時段表試算表時，會一起寫進「支出明細表」。"],
     ],
     find: () => [
       ["#findView .tabs", "篩選", "只看全程或裝拆缺人的案子。"],
@@ -78,7 +122,8 @@
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
       ["#pSum .sum", "累積時段", "你這一檔累積的段數。點一下看自己的時段明細；下面的進度條是這一檔過了幾天。"],
       ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .times", "每天記上下班", "打上班、下班的時間（例如 0900、2200），或點下面常用的時間，這一天的段數就自動算好。"],
-      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、沒上班", "有誤餐或當天沒上班，點「>」展開來記。"],
+      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、沒上班", "點「誤餐 / 沒上班」就會像這樣展開：午餐、晚餐休息不夠時記誤餐，段數會自動加上去；整天沒來就按「當天沒上班」。", "open"],
+      ["#pSheet.show .sh-in", "修改其他人", "有人上下班時間跟你不一樣、誤餐不同或沒來，點下面他的名字就會打開這個畫面：填他自己的上下班、誤餐，或標「缺席」。空白就是跟你一樣。", "tap:#punchView .stage:not(.st-裝車):not(.st-卸車) .day .crew .pchip:not(.add):not(.off)"],
     ],
     close: () => solo() ? [
       ["#caseSel", "選案子", "選要結算的那一檔。"],
@@ -89,13 +134,16 @@
       ["#punchView .ptabs", "三個步驟", "時段費 → 時段表 → 給 Crew，照順序點就好。"],
       ["#punchView .card.rates", "Crew 時段費", "點名字填他一段多少錢；「全部套用」可以一次填給還沒填的人。時段表和給 Crew 的明細會自動算好金額。"],
       ["#punchView .card.prep", "我的時段費 / 前置時段", "你自己的時段費，還有前置工作（技協、開會）的段數，點一下那一列就能填。"],
+      ['#punchView .ptabs button[data-t="sheet"]', "下一步：時段表", "填好時段費，到「時段表」預覽、建立 Google 試算表；「給 Crew」每個人有自己的明細表格。點過去時會再帶你看一下。"],
     ],
   };
   function runTour(name, onDone) {
     if (document.querySelector(".tdh-tour")) return;
     // 從「讀表單」書籤或一鍵填表的連結進來時，先不要跳教學（下次打開再看）
     try { if (document.querySelector(".fm-ov, .me-ov") || ["tdh.pendingSaved", "tdh.pendingTpl", "tdh.pendingForm"].some(k => localStorage.getItem(k))) { if (onDone) onDone(); return; } } catch (e) {}
-    const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || name === "main" || name === "news");
+    const tapSel = (st) => st[3] && String(st[3]).startsWith("tap:") ? st[3].slice(4) : "";
+    const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || (tapSel(st) && vis(tapSel(st))) || name === "main" || name === "news");
+    let undo = null;   // 教學時幫忙打開的畫面，離開這一步時關掉
     if (!S.length) { if (onDone) onDone(); return; }
     let i = 0;
     const el = document.createElement("div"); el.className = "tdh-tour";
@@ -114,7 +162,12 @@
       spot.classList.remove("pulse"); void spot.offsetWidth; spot.classList.add("pulse");
     };
     const draw = (dir) => {
+      if (undo) { try { undo(); } catch (e) {} undo = null; }
       const [sel, h, p, kind] = S[i];
+      if (tapSel(S[i]) && !vis(sel)) {   // 先幫他點開，再指給他看
+        const b = vis(tapSel(S[i]));
+        if (b) { b.scrollIntoView({ block: "center" }); b.click(); undo = () => { const sh = document.getElementById("pSheet"); if (sh) sh.classList.remove("show"); }; }
+      }
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
       const dm = el.querySelector(".tt-demo"); if (dm) dm.remove();
@@ -128,17 +181,22 @@
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
       el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再建" : "知道了") : "下一步";
       const t = vis(sel);
-      if (t) {
+      if (t && kind === "open" && t.tagName === "DETAILS") t.open = true;   // 展開給他看
+      const msc = t && t.closest("#mgScroll");
+      if (msc) {   // 案子頁：在自己的捲動區裡捲到目標
+        const r = t.getBoundingClientRect();
+        if (r.top < 130 || r.bottom > window.innerHeight - 280) msc.scrollBy({ top: r.top - 150, behavior: "smooth" });
+      } else if (t) {
         // 打卡頁上方「我目前累積」會黏在頂端：把目標捲到它下面，不要被擋住
         const st = [...document.querySelectorAll(".pstick")].map(e => e.getBoundingClientRect()).filter(b => b.height && b.top < 200 && !t.closest(".pstick"));
         const topLim = Math.max(70, ...st.map(b => b.bottom + 16)), r = t.getBoundingClientRect();
         if (r.top < topLim || r.bottom > window.innerHeight - 270) window.scrollBy({ top: r.top - topLim, behavior: "smooth" });
       }
-      setTimeout(place, t ? 450 : 0);
+      setTimeout(place, t || undo ? 500 : 0);
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
-    const done = () => { ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    const done = () => { if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else done(); };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     el.querySelector(".tt-skip").onclick = done;
@@ -154,11 +212,34 @@
     setTimeout(wait, 900);
   };
   document.addEventListener("tdh:view", (e) => pageTour(e.detail));
+  // 結案頁籤：時段表、給 Crew、支出 第一次點開時帶一次
+  const curPtab = () => { const b = document.querySelector("#punchView .ptabs button.on"); return b ? b.dataset.t : ""; };
+  function tabTour(force) {
+    if (curView() !== "close") return;
+    const v = "close_" + curPtab();
+    if (!TOURS[v] || (!force && (ls("tdh.tour." + v) || !ls("tdh.tour"))) || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    const need = TOURS[v]()[0][0]; let n = 0;
+    const wait = () => { if (curView() !== "close" || "close_" + curPtab() !== v) return; if (vis(need) || ++n > 12) runTour(v); else setTimeout(wait, 400); };
+    setTimeout(wait, 600);
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#punchView .ptabs button")) setTimeout(() => tabTour(false), 50); }, true);
+  // 案子頁（列表、看板）：第一次打開帶著看一次；標題旁「?」可以重看
+  let mgT = null;
+  document.addEventListener("tdh:mg", (e) => {
+    const v = e.detail, tt = document.getElementById("mgTitle");
+    let q = document.getElementById("mgQh");
+    if (tt && !q) { q = document.createElement("button"); q.type = "button"; q.id = "mgQh"; q.className = "tdh-qh"; q.textContent = "?"; q.setAttribute("aria-label", "這一頁怎麼用"); q.onclick = (ev) => { ev.stopPropagation(); if (q.dataset.t) runTour(q.dataset.t); }; tt.insertAdjacentElement("afterend", q); }
+    if (q) { q.dataset.t = v || ""; q.hidden = !v; }
+    clearTimeout(mgT);
+    if (!v || ls("tdh.tour." + v) || !ls("tdh.tour")) return;
+    let n = 0; const wait = () => { if (document.querySelector(".tdh-ov,.tdh-tour")) return; const need = v === "board" ? ".mg.embed #mgBody .mg-card.mg-kvs" : "#mgList .mg-it, #mgList .mg-mc, #mgList .mg-empty"; if (vis(need) || ++n > 12) runTour(v); else mgT = setTimeout(wait, 400); };
+    mgT = setTimeout(wait, 700);
+  });
   // 標題旁的「?」：重看這一頁的教學
   document.addEventListener("DOMContentLoaded", () => setTimeout(() => {
     document.querySelectorAll("#findView header h1, #punchView header h1").forEach(h1 => {
       const b = document.createElement("button"); b.type = "button"; b.className = "tdh-qh"; b.textContent = "?"; b.setAttribute("aria-label", "這一頁怎麼用");
-      b.onclick = (e) => { e.stopPropagation(); const v = curView(); runTour(TOURS[v] ? v : "main"); };
+      b.onclick = (e) => { e.stopPropagation(); const v = curView(); if (v === "close" && TOURS["close_" + curPtab()]) return tabTour(true); runTour(TOURS[v] ? v : "main"); };
       h1.insertAdjacentElement("afterend", b);
     });
   }, 300));

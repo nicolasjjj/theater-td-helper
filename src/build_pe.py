@@ -201,3 +201,25 @@ h = h.replace(_a, '${i.tags.map(t => `<span class="tag c-${(((window.__tdh.NEED_
 _a = '(phase === "close" && window.__tdh.expOn ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);'
 assert _a in h
 h = h.replace(_a, '(phase === "close" ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);', 1)
+
+# 結案頁最下面：‹ 回到案子
+_a = '    }\n    root.innerHTML = h;\n'
+assert _a in h
+h = h.replace(_a, '    }\n    if (phase === "close") h += `<div class="mg-gow"><button class="mg-go" id="pBackCase" data-id="${esc(c.id)}" onclick="window.__tdh.showTab(\'cases\', { caseId: this.dataset.id })"><i style="transform:rotate(-135deg);margin:0 0 0 3px"></i>回到案子</button></div>`;\n    root.innerHTML = h;\n', 1)
+
+# 打卡：下班多 1700、2000；改別人拿掉時段數調整、備註加說明；拿掉「＋其他人」
+_a = 'const IN_OPTS = ["0900", "0930", "1000", "1100", "1200"], OUT_OPTS = ["2100", "2130", "2200"];'
+assert _a in h
+h = h.replace(_a, 'const IN_OPTS = ["0900", "0930", "1000", "1100", "1200"], OUT_OPTS = ["1700", "2000", "2100", "2130", "2200"];', 1)
+_a = '      <div class="row2"><label>時段數調整<input id="eAdj" inputmode="decimal" value="${cur.adj ?? ""}" placeholder="手動填入"></label>\n      <label>備註<input id="eNote" value="${esc(cur.note)}"></label></div>'
+assert _a in h
+h = h.replace(_a, '      <input id="eAdj" type="hidden" value="${cur.adj ?? ""}">\n      <div class="e-note"><div class="e-nh">備註${window.__tdh.help ? window.__tdh.help("可以寫他跟其他人不一樣的原因，例如：下午才到、提早走、請假。會跟著時段表一起留下來，之後對帳比較清楚。") : ""}</div><input id="eNote" value="${esc(cur.note)}" placeholder="例如：下午才到"></div>', 1)
+_a = '${chips || `<span class="note">還沒有人</span>`}\n        <button class="pchip add" data-i="${i}">＋其他人</button></div>'
+assert _a in h
+h = h.replace(_a, '${chips || `<span class="note">還沒有人，請到案子的 Call Time 表格加人</span>`}</div>', 1)
+_a = '內文沒有找到 Call Time 表格，Crew 請用「＋其他人」加入。'
+assert _a in h
+h = h.replace(_a, '還沒有 Call Time 表格，請到案子頁的 Call Time 表格加人。', 1)
+_a = '  .sheet{background:var(--card);'
+assert _a in h
+h = h.replace(_a, '  .e-note{margin:12px 0 4px}.e-note .e-nh{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin-bottom:6px}.e-note input{width:100%;box-sizing:border-box}\n  .sheet{background:var(--card);', 1)

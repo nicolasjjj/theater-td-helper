@@ -385,7 +385,7 @@
           </div>
           <div class="fm-small">表單還沒有人讀過的話，按「自動填寫」會提醒你；請傳表單的技術頭讀一次就好。製作改了題目的話，要再讀一次。</div>
         </details>
-        <button class="fm-go ghost" id="fmHubGuide">技術頭：讓表單可以自動填</button>`;
+        <button class="fm-go ghost" id="fmHubGuide">如何讓表單可以自動填？</button>`;
       b.querySelector("#fmMeRow").onclick = (e) => { if (e.target.closest(".tdh-q")) return; T.profile.open(); const iv = setInterval(() => { if (!document.querySelector(".me-ov")) { clearInterval(iv); if (ov.isConnected) draw(); } }, 700); };
       const go = async () => {
         const msg = b.querySelector("#fmHubMsg"), s = b.querySelector("#fmHubLink").value.trim();

@@ -311,6 +311,8 @@
     if (itemTitle) { if (mb) mb.hidden = true; bk.hidden = false; bk.onclick = onBack; $("mgTitle").textContent = itemTitle; $("mgTitle").classList.add("item"); if (tabs) tabs.hidden = true; }
     else { if (mb) mb.hidden = false; bk.hidden = true; $("mgTitle").textContent = listTitle; $("mgTitle").classList.remove("item"); if (tabs) tabs.hidden = false; }
     ab.hidden = !act; if (act) { ab.textContent = act.label; ab.onclick = act.fn; }
+    // 教學：案子列表、案子看板
+    setTimeout(() => document.dispatchEvent(new CustomEvent("tdh:mg", { detail: tab === "cases" ? (itemTitle ? "board" : "cases") : "" })), 0);
   }
   async function list(force) {
     reBoard = null; head(null);
@@ -356,6 +358,7 @@
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
+      const cv0 = cv;   // 只有「全部」跟「已結束」會列出已經結束的案子
       // 當 TD／當 Crew：只列那一種案子，排法跟「全部」一樣
       if ((cv === "lead" || cv === "crew") && !(T.solo && T.solo())) { const wantCrew = cv === "crew"; rows = rows.filter(r => (r["職位"] === "Crew") === wantCrew); cv = "list"; }
       const t = today();
@@ -372,8 +375,7 @@
         const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
         return `<button class="mg-it" data-id="${r.id}"><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
       };
-      const wk = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return T.isoDay(d); })();
-      const recent = rows.filter(r => !st(r) || st(r) >= wk).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
+      const recent = rows.filter(r => !st(r) || st(r) >= t).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
       const empty = (m) => `<div class="mg-empty">${q ? "找不到符合的案子" : m}</div>`;
       if (cv === "month") {
         const mk = (r) => { const d = (r["進場日期"] || {}).start; return d ? d.slice(0, 7) : "9999"; };
@@ -392,8 +394,8 @@
       } else if (cv === "done") {
         h += past.length ? years.map((y, yi) => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q || !yi ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("") : empty("還沒有結束的案子");
       } else if (live.length) h += `<div class="mg-sec">進行中、還沒開始</div>` + live.map(item).join("");
-      else if (!past.length) h += empty("還沒有案子，按右下角的 ＋ 新增。");
-      if (cv === "list" && past.length) h += `<div class="mg-sec">已經結束</div>` + years.map(y => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("");
+      else if (!past.length || cv0 !== "list") h += empty(cv0 === "list" ? "還沒有案子，按右下角的 ＋ 新增。" : "接下來沒有案子");
+      if (cv0 === "list" && past.length) h += `<div class="mg-sec">已經結束</div>` + years.map(y => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("");
     } else {
       if (k === "crew") {   // 常出現的人排前面：被排進或問過的案子數
         const freq = {};
