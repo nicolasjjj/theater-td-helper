@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-0005";</script>
+<script>window.TDH_VERSION="2026.12.01-0015";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -3053,7 +3053,8 @@
     const keep = keepScroll, sy = $("mgScroll") ? $("mgScroll").scrollTop : 0; keepScroll = false;
     const tf = T.SCHEMA[k].fields[0][0];
     head(r[tf] || "（未命名）", () => list());
-    const HIDE = { venue: ["地址"], crew: ["時段費", "電話", "備註"] };
+    const HIDE = { venue: ["地址"], crew: ["時段費", "電話"].concat(T.expOn ? [] : ["找人圈"]) };
+    const RING_LB = { "1": "① 強TD", "2": "② 固定班底", "3": "③ 合作過", "4": "④ 朋友介紹" };
     IE = {};
     let rows = "";
     for (const [name, type, opts] of T.SCHEMA[k].fields) {
@@ -3067,10 +3068,15 @@
       }
       if (k === "crew" && name === "時段費紀錄") { rows += `<div class="kv"><span>時段費紀錄${T.help("系統自動記錄：在「結案 → 時段費」填了他的時段費，就會記下哪一檔、多少錢，下次會提示「上次」多少。這裡不能手動改。")}</span><b>${show || `<i class="ph">還沒有紀錄</i>`}</b></div>`; continue; }
       const long = /備註|說明|地址|資料/.test(name);
+      if (k === "crew" && name === "找人圈") {   // 問人時依圈排列（測試中）
+        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 強TD、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個分組。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
+        continue;
+      }
+      const lab = k === "crew" && name === "備註" ? `備註${T.help("可以寫他哪一段時間不行、哪一段時間比較可以，或是只接裝拆的案子。例如：1 月要考試比較不行、只接裝拆。問人時會顯示在他名字下面。")}` : name;
       const editor = () => type === "select" && Array.isArray(opts) && opts.length ? ieSel("ie_v", opts.map(o => [o, o]).concat(val && !opts.includes(val) ? [[val, val]] : []), val, "（不選）")
         : long ? `<textarea id="ie_v" rows="3">${esc(val ?? "")}</textarea>`
         : ieIn("ie_v", val, "", type === "number" ? "number" : type === "url" ? "url" : name === "電話" ? "tel" : "");
-      rows += ieRow("f" + rows.length, name, show, { editor, read: (b) => { const x = b.querySelector("#ie_v").value.trim(); if (name === tf && !x) throw new Error(`請填${tf}`); return { [name]: type === "number" ? num(x) : x }; } });
+      rows += ieRow("f" + rows.length, lab, show, { editor, read: (b) => { const x = b.querySelector("#ie_v").value.trim(); if (name === tf && !x) throw new Error(`請填${tf}`); return { [name]: type === "number" ? num(x) : x }; } });
     }
     if (!data.cases) await loadKind("cases");
     const rel = (data.cases || []).filter(c => (k === "crew" ? [...(c["摳的人"] || []), ...(c["問過的人"] || [])] : k === "venue" ? (c["進場地點"] || []) : (c["劇團"] || [])).includes(id))
