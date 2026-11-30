@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1752";</script>
+<script>window.TDH_VERSION="2026.11.30-1825";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -2985,7 +2985,6 @@
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n) => `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}</span>`)}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
     const fmNames = [...new Set(ct.rows.flatMap(x => splitNames(x.b)).filter(n => n && n !== ME))];
-    if (!isCrew && T.forms && T.expOn) h += `<div id="fmCaseSec">${T.forms.caseHtml(r, fmNames)}</div>`;
     if (!isCrew) h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。卡片會自動縮放成一整張塞進畫面，手機直拿時字會偏小，打橫拿畫面會比較大、比較好截。")}</div>
       <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>舞台組人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
       <button type="button" class="mg-shot" data-shot="tax"><b>抬頭・統編</b><span>${tr && (tr["抬頭"] || tr["統編"]) ? esc(tr["抬頭"] || "") + (tr["統編"] ? "・" + esc(tr["統編"]) : "") : "在基本資料填抬頭、統編"}</span></button></div>`;
@@ -3617,13 +3616,10 @@
       <div class="dv"></div>
       ${main.map(([v, t]) => `<button class="it" data-v="${v}">${t}</button>`).join("")}
       ${UI === "D1" ? "" : `<button class="it" data-v="cases">我的案子</button>`}
-      <button class="it" data-me="1" hidden>我的資料卡</button>
       <button class="it" data-fill="1" hidden>自動填寫製作表單</button>
       <div class="dv" data-mev hidden></div>
       <button class="it db" id="dbTog" ${SOLO ? "hidden" : ""}><span style="flex:1">資料庫</span><span class="car">${CHEV}</span></button>
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
-      <button class="it db open" id="rcTog"><span style="flex:1">即將到來</span><span class="car">${CHEV}</span></button>
-      <div class="dbl open" id="rcWrap"><div id="rcList"></div></div>
       </div>
       <div class="sync" id="drSync"></div>
       <button class="donate comm" id="drComm"><span>💬</span><b>回報問題・許願新功能</b><small>加入劇場幫幫 Discord 社群，跟我說</small></button>
@@ -3634,15 +3630,7 @@
     document.body.appendChild(drawer);
     drawer.querySelector(".sh").onclick = closeDrawer;
     drawer.querySelectorAll("[data-v]").forEach(b => b.onclick = () => show(b.dataset.v));
-    drawer.querySelector("[data-me]").onclick = () => { closeDrawer(); T.profile && T.profile.open(); };
-    drawer.querySelector("[data-fill]").onclick = async () => {
-      closeDrawer();
-      const s = prompt("貼上製作給你的 Google 表單連結（或技術頭傳的劇場幫幫連結）");
-      if (!s || !T.forms) return;
-      const id = await T.forms.idOfLink(s);
-      if (!id) { T.toast && T.toast("看不懂這個連結，請貼完整的表單網址"); return; }
-      T.forms.fill(id);
-    };
+    drawer.querySelector("[data-fill]").onclick = () => { closeDrawer(); T.forms && T.forms.hub(); };
     drawer.querySelector("[data-new]").onclick = () => show("cases", { add: true });
     if (drawer.querySelector("#drAcct")) {
       drawer.querySelector("#drAcct").onclick = () => drawer.querySelector(".acct").classList.toggle("open");
@@ -3651,7 +3639,7 @@
     }
     drawer.querySelector("#drComm").onclick = () => window.open(T.DISCORD_URL, "_blank", "noopener");
     if (drawer.querySelector("#drDonate")) drawer.querySelector("#drDonate").onclick = () => { if (DONATE_URL) window.open(DONATE_URL, "_blank", "noopener"); else if (T.toast) T.toast("贊助連結準備中，謝謝你！"); };
-    [["#dbTog", "#dbWrap"], ["#rcTog", "#rcWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
+    [["#dbTog", "#dbWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
     drawer.querySelector("[data-set]").onclick = () => { T.openSettings && T.openSettings(() => openDrawer()); setTimeout(() => drawer.classList.remove("open"), 250); };
     let x0 = null, y0 = 0, lk = null, dx = 0, w = 300, h = [];   // 往左滑關閉：選單跟著手指
     drawer.addEventListener("touchstart", e => { if (!drawer.classList.contains("open")) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; lk = null; dx = 0; h = []; }, { passive: true });
@@ -3676,8 +3664,7 @@
     if (["troupe", "crew", "venue"].includes(cur)) { drawer.querySelector("#dbWrap").classList.add("open"); drawer.querySelector("#dbTog").classList.add("open"); }
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
-    fillUpcoming(drawer.querySelector("#rcList"));
-    drawer.querySelectorAll("[data-me],[data-fill],[data-mev]").forEach(b => b.hidden = !T.expOn);   // 資料卡、一鍵填表：先只開放測試帳號
+    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = !T.expOn);   // 資料卡、一鍵填表：先只開放測試帳號
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
@@ -4914,7 +4901,7 @@
       <ul>
         <li>製作寄來 Google 表單時，劇場幫幫會把這張卡的資料<b>先填進表單</b>，你檢查後自己按送出。</li>
         <li>身分證字號、帳號這類資料，平常只顯示末幾碼，點「顯示」才看得到完整內容。</li>
-        <li>證件、存摺的照片存在你自己的雲端硬碟。表單要上傳時，從「我的雲端硬碟 › 劇場幫幫 › 我的資料」直接選。</li>
+        <li>證件、存摺的照片不存在資料卡，製作表單要上傳時，每次在表單裡自己上傳。</li>
         <li>換手機時，用同一個 Google 帳號登入，資料卡會從你的雲端硬碟回來。</li>
         <li>隨時可以在最下面「刪除我的資料卡」，手機和雲端硬碟裡的都會一起刪掉。</li>
         <li>保險受益人是另一個人的資料，填之前請先徵得對方同意。</li>
@@ -4942,12 +4929,10 @@
     body.innerHTML = `<div class="me-ban">${LOCK}<div>${PRIVACY_LINE}</div></div>
       <div class="me-prog">已填 ${filled} / ${ALL.length} 項・點一下欄位就能修改</div>
       ${SECTIONS.map(([sec, fs]) => `<div class="me-sec"><h2>${sec}${fs.some(f => f[2] === "secret") ? `<button type="button" class="me-eye" data-eye>${body.dataset.reveal === sec ? "隱藏" : "顯示"}</button>` : ""}</h2><div class="mg-kvs">${fs.map(f => `<div class="kv ie" data-ie="${f[0]}"><span>${f[1]}${f[3] ? (T.help ? T.help(f[3]) : "") : ""}</span><b>${showOf(f, me[f[0]], body.dataset.reveal === sec)}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${f[0]}"><div></div></div>`).join("")}</div></div>`).join("")}
-      <div class="me-sec"><h2>證件與存摺照片</h2><div class="me-files">${FILES.map(([k, lb, opt]) => `<label class="me-file${me.files && me.files[k] ? " has" : ""}${opt ? " opt" : ""}" data-f="${k}"><input type="file" accept="image/*">${me.files && me.files[k] ? `<img alt="">` : ""}${opt ? `<em>選填</em>` : ""}<span>${lb}</span><small>${me.files && me.files[k] ? "已存・點一下換" : "＋ 拍照或選照片"}</small></label>`).join("")}</div>
-        <div class="me-note">照片存在你雲端硬碟的「劇場幫幫 / 我的資料」。填製作的表單時，上傳檔案那一題選「我的雲端硬碟」就找得到。這裡的預覽會刻意模糊。<br>護照、個人照不是每個製作都會要，可以先放上來，以後就不用再翻找；也可以先不放。</div></div>
+      <div class="me-sec"><h2>證件與存摺照片</h2><div class="me-note">資料卡不存照片。製作表單要上傳身分證、存摺時，請每次在表單裡自己上傳：Google 表單不讓別人代填上傳題，這樣也比較能保護大家的資料。</div></div>
       <button class="me-del" data-del>刪除我的資料卡</button>`;
     body.querySelectorAll("[data-eye]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const sec = b.closest(".me-sec").querySelector("h2").firstChild.textContent; body.dataset.reveal = body.dataset.reveal === sec ? "" : sec; render(); });
     bindRows(body);
-    bindFiles(body, me);
     body.querySelector("[data-del]").onclick = delAll;
   }
 
@@ -5004,7 +4989,7 @@
   }
 
   async function delAll() {
-    if (!confirm("確定刪除資料卡？\n這支手機上的資料，和你雲端硬碟「劇場幫幫 / 我的資料」裡的資料卡、證件和存摺照片都會刪除，沒辦法復原。")) return;
+    if (!confirm("確定刪除資料卡？\n這支手機上的資料，和你雲端硬碟「劇場幫幫 / 我的資料」裡的資料卡都會刪除，沒辦法復原。")) return;
     const me = load() || {};
     try {
       if (T.cfg && T.cfg.mode === "google") {
@@ -5093,7 +5078,7 @@
       };
       if (type === "file") {
         const k = (FILE_HINT.find(([re]) => re.test(title)) || [])[1];
-        out.st = "file"; out.note = k && me.files && me.files[k] ? `從「我的雲端硬碟 › 劇場幫幫 › 我的資料」選「${FILE_NAME[k]}」` : k ? "資料卡還沒存這張照片，要從手機相簿選" : "要自己上傳";
+        out.st = "file"; out.note = "在表單裡自己上傳";
         return out;
       }
       if (has(/疾病|病史|健康狀況|藥物|身心|懷孕/)) { out.st = "skip"; out.note = "健康相關，請自己決定要不要填"; return out; }
@@ -5252,23 +5237,13 @@
     b.innerHTML = `<div class="fm-small">存檔中…</div>`;
     let tpl;
     try { tpl = saved ? raw : await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
-    let cases = [];
-    try { cases = (await T.store().list("cases")).filter(c => !c["封存"]).sort((a, x) => String(((x["進場日期"] || {}).start) || "").localeCompare(String(((a["進場日期"] || {}).start) || ""))).slice(0, 30); } catch (e) {}
     const rows = mapForm(tpl, T.profile && T.profile.load());
     const n = (st) => rows.filter(r => r.st === st).length;
     b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "（沒有標題）")}</h2><div class="fm-small" style="margin:2px 0 8px">共 ${tpl.q.length} 題・用你的資料卡試算：可以自動填 ${n("auto")} 題、要上傳 ${n("file")} 題、要自己填 ${rows.length - n("auto") - n("file")} 題</div></div>
-      <div class="fm-sec"><h2>這是哪個案子的表單？</h2>
-        <select class="fm-sel" id="fmCase"><option value="">（先不選）</option>${cases.map(c => `<option value="${esc(c.id)}">${esc(c["案名"] || "（沒有案名）")}${(c["進場日期"] || {}).start ? "・" + esc(String(c["進場日期"].start).slice(5).replace("-", "/")) : ""}</option>`).join("")}</select>
-        <div class="fm-small" style="margin:2px 0 6px">選了之後，打開這個案子就能直接傳表單給 Crew。</div></div>
       <button class="fm-go" id="fmSend">傳給 Crew</button>
       <button class="fm-go ghost" id="fmMine">我自己也要填</button>
       <div class="fm-small">給 Crew 的訊息會附兩個連結：用劇場幫幫的人一鍵填好；沒用的人照原本的表單填。Messenger、LINE 都可以貼。</div>`;
-    const caseOf = () => cases.find(c => c.id === b.querySelector("#fmCase").value);
-    b.querySelector("#fmCase").onchange = async () => {
-      const c = caseOf(); if (!c) return;
-      try { await T.store().update("cases", c.id, { "製作資料表單": JSON.stringify({ i: tpl.i, t: tpl.t }) }); toast("已連到這個案子"); } catch (e) { toast("沒有存成功：" + (e.message || e)); }
-    };
-    b.querySelector("#fmSend").onclick = () => { const c = caseOf(); shareText(crewMsg(tpl, c && c["案名"])); };
+    b.querySelector("#fmSend").onclick = () => shareText(crewMsg(tpl, ""));
     b.querySelector("#fmMine").onclick = () => { ov.remove(); fill(tpl.i); };
   }
 
@@ -5280,7 +5255,7 @@
     let tpl; try { tpl = saved ? raw : await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
     b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "製作的表單")}</h2><div class="fm-small" style="margin:2px 0 8px">共 ${tpl.q.length} 題，題目已經存好了（只有題目，沒有任何人的資料）。</div></div>
       <button class="fm-go" id="fmCopy">複製表單連結</button>
-      <div class="fm-small">接下來回到<b>主畫面上的劇場幫幫</b>，打開這個案子，在「資料收集」貼上這個連結，就能傳給 Crew。<br>（這一頁是在 Safari 打開的，跟主畫面的劇場幫幫是分開的，不用在這裡登入。）</div>
+      <div class="fm-small">把表單連結照常傳到群組就好。大家在劇場幫幫左邊選單的「<b>自動填寫製作表單</b>」貼上連結，就能一鍵填好。<br>（這一頁是在 Safari 打開的，跟主畫面的劇場幫幫是分開的，不用在這裡登入。）</div>
       <button class="fm-go ghost" id="fmSend2">直接傳給 Crew</button>`;
     b.querySelector("#fmCopy").onclick = async () => { const u = formUrl(tpl.i); try { await navigator.clipboard.writeText(u); toast("已複製表單連結"); } catch (e) { prompt("複製這個連結：", u); } };
     b.querySelector("#fmSend2").onclick = () => shareText(crewMsg(tpl, ""));
@@ -5314,7 +5289,7 @@
     draw();
     function draw() {
       const me2 = T.profile.load() || {}, rows = mapForm(tpl, me2);
-      const LB = Object.fromEntries((T.profile.FIELDS || []).map(f => [f[0], f[1]]));
+      const LB = Object.assign(Object.fromEntries((T.profile.FIELDS || []).map(f => [f[0], f[1]])), { emName: "緊急聯絡人", emRel: "緊急聯絡人關係", emPhone: "緊急聯絡人電話", benName: "保險受益人", benRel: "受益人關係", benPhone: "受益人電話" });
       const secret = (r) => ["idNo", "accNo", "passportNo"].includes(r.key);
       const show = (r) => r.vals.map(v => v === "__other_option__" ? "其他：" + (r.other || "") : v).map(v => secret(r) ? String(v).slice(0, 1) + "•••••" + String(v).slice(-4) : v).join("、");
       const auto = rows.filter(r => r.st === "auto"), files = rows.filter(r => r.st === "file"), self = rows.filter(r => !["auto", "file"].includes(r.st));
@@ -5389,7 +5364,34 @@
     else if (pf) fill(pf);
   }, 700);
 
-  T.forms = { guide, fill, gotTemplate, mapForm, prefillUrl, idOfLink, caseHtml, caseBind, SHORTCUT_JS, BOOKMARK_JS };
+  // ---------- 左邊選單：自動填寫製作表單 ----------
+  function hub() {
+    const [ov, b] = shell("自動填寫製作表單");
+    const draw = () => {
+      const me = (T.profile && T.profile.load()) || {};
+      const n = (T.profile.FIELDS || []).filter(f => { const v = me[f[0]]; return !(v === undefined || v === "" || (Array.isArray(v) && !v.length)); }).length;
+      b.innerHTML = `<div class="fm-sec"><div class="mg-kvs"><div class="kv" id="fmMeRow" style="cursor:pointer"><span style="flex:1;color:var(--ink);font-size:15px;font-weight:700">我的資料卡${T.help ? T.help("自動填寫製作表單時用的資料：姓名、身分證字號、地址、匯款帳戶、飲食、緊急聯絡人等。只存在你的手機和你自己的 Google 雲端硬碟，劇場幫幫的伺服器不會保存，技術頭和開發者都看不到。") : ""}</span><b style="flex:0 0 auto;font-weight:600;color:${n ? "var(--accent)" : "var(--muted)"}">${n ? `已填 ${n} 項` : "尚未填寫"}</b><em class="pen"></em></div></div></div>
+        <div class="fm-sec"><h2>填寫製作表單</h2>
+          <input class="fm-sel" id="fmHubLink" placeholder="貼上製作的 Google 表單連結" autocomplete="off" inputmode="url">
+          <button class="fm-go" id="fmHubGo">自動填寫</button><div class="fm-small" id="fmHubMsg" style="margin:0 2px 6px"></div>
+          <div class="fm-small" style="margin:4px 2px">會打開已經幫你填好的表單，檢查後自己按「提交」。<br>身分證、存摺這類<b>照片每次都要在表單裡自己上傳</b>：Google 表單不讓別人代填上傳題，這樣也比較能保護大家的資料。</div></div>
+        <button class="fm-go ghost" id="fmHubGuide">技術頭：讓表單可以自動填</button>`;
+      b.querySelector("#fmMeRow").onclick = (e) => { if (e.target.closest(".tdh-q")) return; T.profile.open(); const iv = setInterval(() => { if (!document.querySelector(".me-ov")) { clearInterval(iv); if (ov.isConnected) draw(); } }, 700); };
+      const go = async () => {
+        const msg = b.querySelector("#fmHubMsg"), s = b.querySelector("#fmHubLink").value.trim();
+        if (!s) { msg.textContent = "先貼上表單連結"; return; }
+        msg.textContent = "讀取中…";
+        const id = await idOfLink(s);
+        if (!id) { msg.textContent = "看不懂這個連結，請貼完整的 Google 表單網址"; return; }
+        msg.textContent = ""; fill(id);
+      };
+      b.querySelector("#fmHubGo").onclick = go;
+      b.querySelector("#fmHubLink").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) go(); });
+      b.querySelector("#fmHubGuide").onclick = guide;
+    };
+    draw();
+  }
+  T.forms = { hub, guide, fill, gotTemplate, mapForm, prefillUrl, idOfLink, caseHtml, caseBind, SHORTCUT_JS, BOOKMARK_JS };
 })();
 </script>
 </head>

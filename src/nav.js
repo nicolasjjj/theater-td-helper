@@ -213,13 +213,10 @@
       <div class="dv"></div>
       ${main.map(([v, t]) => `<button class="it" data-v="${v}">${t}</button>`).join("")}
       ${UI === "D1" ? "" : `<button class="it" data-v="cases">我的案子</button>`}
-      <button class="it" data-me="1" hidden>我的資料卡</button>
       <button class="it" data-fill="1" hidden>自動填寫製作表單</button>
       <div class="dv" data-mev hidden></div>
       <button class="it db" id="dbTog" ${SOLO ? "hidden" : ""}><span style="flex:1">資料庫</span><span class="car">${CHEV}</span></button>
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
-      <button class="it db open" id="rcTog"><span style="flex:1">即將到來</span><span class="car">${CHEV}</span></button>
-      <div class="dbl open" id="rcWrap"><div id="rcList"></div></div>
       </div>
       <div class="sync" id="drSync"></div>
       <button class="donate comm" id="drComm"><span>💬</span><b>回報問題・許願新功能</b><small>加入劇場幫幫 Discord 社群，跟我說</small></button>
@@ -230,15 +227,7 @@
     document.body.appendChild(drawer);
     drawer.querySelector(".sh").onclick = closeDrawer;
     drawer.querySelectorAll("[data-v]").forEach(b => b.onclick = () => show(b.dataset.v));
-    drawer.querySelector("[data-me]").onclick = () => { closeDrawer(); T.profile && T.profile.open(); };
-    drawer.querySelector("[data-fill]").onclick = async () => {
-      closeDrawer();
-      const s = prompt("貼上製作給你的 Google 表單連結（或技術頭傳的劇場幫幫連結）");
-      if (!s || !T.forms) return;
-      const id = await T.forms.idOfLink(s);
-      if (!id) { T.toast && T.toast("看不懂這個連結，請貼完整的表單網址"); return; }
-      T.forms.fill(id);
-    };
+    drawer.querySelector("[data-fill]").onclick = () => { closeDrawer(); T.forms && T.forms.hub(); };
     drawer.querySelector("[data-new]").onclick = () => show("cases", { add: true });
     if (drawer.querySelector("#drAcct")) {
       drawer.querySelector("#drAcct").onclick = () => drawer.querySelector(".acct").classList.toggle("open");
@@ -247,7 +236,7 @@
     }
     drawer.querySelector("#drComm").onclick = () => window.open(T.DISCORD_URL, "_blank", "noopener");
     if (drawer.querySelector("#drDonate")) drawer.querySelector("#drDonate").onclick = () => { if (DONATE_URL) window.open(DONATE_URL, "_blank", "noopener"); else if (T.toast) T.toast("贊助連結準備中，謝謝你！"); };
-    [["#dbTog", "#dbWrap"], ["#rcTog", "#rcWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
+    [["#dbTog", "#dbWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
     drawer.querySelector("[data-set]").onclick = () => { T.openSettings && T.openSettings(() => openDrawer()); setTimeout(() => drawer.classList.remove("open"), 250); };
     let x0 = null, y0 = 0, lk = null, dx = 0, w = 300, h = [];   // 往左滑關閉：選單跟著手指
     drawer.addEventListener("touchstart", e => { if (!drawer.classList.contains("open")) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; lk = null; dx = 0; h = []; }, { passive: true });
@@ -272,8 +261,7 @@
     if (["troupe", "crew", "venue"].includes(cur)) { drawer.querySelector("#dbWrap").classList.add("open"); drawer.querySelector("#dbTog").classList.add("open"); }
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
-    fillUpcoming(drawer.querySelector("#rcList"));
-    drawer.querySelectorAll("[data-me],[data-fill],[data-mev]").forEach(b => b.hidden = !T.expOn);   // 資料卡、一鍵填表：先只開放測試帳號
+    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = !T.expOn);   // 資料卡、一鍵填表：先只開放測試帳號
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }

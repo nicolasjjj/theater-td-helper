@@ -182,7 +182,7 @@
       <ul>
         <li>製作寄來 Google 表單時，劇場幫幫會把這張卡的資料<b>先填進表單</b>，你檢查後自己按送出。</li>
         <li>身分證字號、帳號這類資料，平常只顯示末幾碼，點「顯示」才看得到完整內容。</li>
-        <li>證件、存摺的照片存在你自己的雲端硬碟。表單要上傳時，從「我的雲端硬碟 › 劇場幫幫 › 我的資料」直接選。</li>
+        <li>證件、存摺的照片不存在資料卡，製作表單要上傳時，每次在表單裡自己上傳。</li>
         <li>換手機時，用同一個 Google 帳號登入，資料卡會從你的雲端硬碟回來。</li>
         <li>隨時可以在最下面「刪除我的資料卡」，手機和雲端硬碟裡的都會一起刪掉。</li>
         <li>保險受益人是另一個人的資料，填之前請先徵得對方同意。</li>
@@ -210,12 +210,10 @@
     body.innerHTML = `<div class="me-ban">${LOCK}<div>${PRIVACY_LINE}</div></div>
       <div class="me-prog">已填 ${filled} / ${ALL.length} 項・點一下欄位就能修改</div>
       ${SECTIONS.map(([sec, fs]) => `<div class="me-sec"><h2>${sec}${fs.some(f => f[2] === "secret") ? `<button type="button" class="me-eye" data-eye>${body.dataset.reveal === sec ? "隱藏" : "顯示"}</button>` : ""}</h2><div class="mg-kvs">${fs.map(f => `<div class="kv ie" data-ie="${f[0]}"><span>${f[1]}${f[3] ? (T.help ? T.help(f[3]) : "") : ""}</span><b>${showOf(f, me[f[0]], body.dataset.reveal === sec)}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${f[0]}"><div></div></div>`).join("")}</div></div>`).join("")}
-      <div class="me-sec"><h2>證件與存摺照片</h2><div class="me-files">${FILES.map(([k, lb, opt]) => `<label class="me-file${me.files && me.files[k] ? " has" : ""}${opt ? " opt" : ""}" data-f="${k}"><input type="file" accept="image/*">${me.files && me.files[k] ? `<img alt="">` : ""}${opt ? `<em>選填</em>` : ""}<span>${lb}</span><small>${me.files && me.files[k] ? "已存・點一下換" : "＋ 拍照或選照片"}</small></label>`).join("")}</div>
-        <div class="me-note">照片存在你雲端硬碟的「劇場幫幫 / 我的資料」。填製作的表單時，上傳檔案那一題選「我的雲端硬碟」就找得到。這裡的預覽會刻意模糊。<br>護照、個人照不是每個製作都會要，可以先放上來，以後就不用再翻找；也可以先不放。</div></div>
+      <div class="me-sec"><h2>證件與存摺照片</h2><div class="me-note">資料卡不存照片。製作表單要上傳身分證、存摺時，請每次在表單裡自己上傳：Google 表單不讓別人代填上傳題，這樣也比較能保護大家的資料。</div></div>
       <button class="me-del" data-del>刪除我的資料卡</button>`;
     body.querySelectorAll("[data-eye]").forEach(b => b.onclick = (e) => { e.stopPropagation(); const sec = b.closest(".me-sec").querySelector("h2").firstChild.textContent; body.dataset.reveal = body.dataset.reveal === sec ? "" : sec; render(); });
     bindRows(body);
-    bindFiles(body, me);
     body.querySelector("[data-del]").onclick = delAll;
   }
 
@@ -272,7 +270,7 @@
   }
 
   async function delAll() {
-    if (!confirm("確定刪除資料卡？\n這支手機上的資料，和你雲端硬碟「劇場幫幫 / 我的資料」裡的資料卡、證件和存摺照片都會刪除，沒辦法復原。")) return;
+    if (!confirm("確定刪除資料卡？\n這支手機上的資料，和你雲端硬碟「劇場幫幫 / 我的資料」裡的資料卡都會刪除，沒辦法復原。")) return;
     const me = load() || {};
     try {
       if (T.cfg && T.cfg.mode === "google") {
