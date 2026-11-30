@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1735";</script>
+<script>window.TDH_VERSION="2026.11.30-1752";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -4772,6 +4772,11 @@
       ["benRel", "關係", "text", "例如 母子、配偶"],
       ["benPhone", "電話", "tel"],
     ]],
+    ["緊急聯絡人", [
+      ["emName", "姓名", "text", "沒填的話，會先用保險受益人"],
+      ["emRel", "關係", "text"],
+      ["emPhone", "電話", "tel"],
+    ]],
   ];
   const FILES = [["idFront", "身分證正面"], ["idBack", "身分證反面"], ["bankbook", "存摺封面"], ["passport", "護照", 1], ["photo", "個人照", 1]];   // 第三格 1＝選填
   const ALL = SECTIONS.flatMap(s => s[1]);
@@ -5069,6 +5074,8 @@
   // ---------- 題目 → 資料卡的哪一格 ----------
   const FILE_HINT = [[/正面/, "idFront"], [/反面|背面/, "idBack"], [/身分證|身份證/, "idFront"], [/存摺|帳戶|銀行/, "bankbook"], [/護照/, "passport"], [/照片|大頭|個人照/, "photo"]];
   const FILE_NAME = { idFront: "身分證正面.jpg", idBack: "身分證反面.jpg", bankbook: "存摺封面.jpg", passport: "護照.jpg", photo: "個人照.jpg" };
+  const BANKS = { "004": "臺灣銀行|台灣銀行", "005": "土地銀行|土銀", "006": "合作金庫|合庫", "007": "第一銀行|一銀", "008": "華南銀行|華南", "009": "彰化銀行|彰銀", "012": "台北富邦|富邦", "013": "國泰世華|國泰", "017": "兆豐", "050": "臺灣企銀|台灣企銀|台企", "103": "新光銀行|新光", "700": "中華郵政|郵局", "803": "聯邦銀行|聯邦", "805": "遠東|遠銀", "806": "元大", "807": "永豐", "808": "玉山", "809": "凱基", "810": "星展", "812": "台新", "816": "安泰", "822": "中國信託|中信", "823": "將來銀行", "824": "連線銀行|LINE Bank", "826": "樂天" };
+  const normBank = (x) => String(x || "").replace(/臺/g, "台").replace(/股份有限公司|商業|（.*?）|\(.*?\)|\s/g, "");
   function mapForm(tpl, me) {
     me = me || {};
     const role = (T.cfg && T.cfg.role) || "";
@@ -5096,9 +5103,22 @@
         if (has(/關係|電話/)) return set([me.benName, me.benRel, me.benPhone].every(Boolean) ? [me.benName, me.benRel, me.benPhone].join("／") : "", "benName");
         return set(me.benName, "benName");
       }
+      if (has(/緊急|連絡人|聯絡人/)) {   // 緊急聯絡人：不能被當成自己的姓名、電話
+        const ben = !me.emName && me.benName, nm = me.emName || me.benName, rel = me.emName ? me.emRel : me.benRel, ph = me.emName ? me.emPhone : me.benPhone;
+        const r = has(/關係/) && !has(/姓名|名字|電話|手機/) ? set(rel, "emRel") : has(/電話|手機/) && !has(/姓名|名字/) ? set(ph, "emPhone") : has(/關係|電話|手機/) ? set([nm, rel, ph].every(Boolean) ? [nm, rel, ph].join("／") : "", "emName") : set(nm, "emName");
+        if (ben && out.st === "auto") out.note = "用的是保險受益人的資料，請確認";
+        if (out.st === "missing") out.need = "emName";
+        return r;
+      }
       if (has(/英文|拼音|english/)) return set(me.enName, "enName");
       if (has(/地址|住址|通訊處|戶籍/)) {   // 地址要先判斷：「戶籍地址（請填身分證背面）」不能被當成身分證字號
         if (has(/通訊|聯絡|居住|現居|郵寄|寄送/) || !has(/戶籍/)) {
+          const same = !me.mailAddr || normBank(me.mailAddr) === normBank(me.regAddr);
+          if (["radio", "select", "check"].includes(type)) {   // 選擇題：「同戶籍地址」或「其他：＿＿」
+            if (same) { const p = pick(["同戶籍", "相同", "同上"]); if (p) { out.vals = p; out.st = "auto"; out.key = "regAddr"; return out; } }
+            if (!me.mailAddr && !me.regAddr) { out.st = "missing"; out.need = "mailAddr"; return out; }
+            out.vals = ["__other_option__"]; out.other = me.mailAddr || me.regAddr; out.st = "auto"; out.key = "mailAddr"; return out;
+          }
           if (!me.mailAddr && has(/相同|免填|同上/)) { out.st = "same"; out.note = "跟戶籍地址一樣，免填"; return out; }
           return set(me.mailAddr || me.regAddr, me.mailAddr ? "mailAddr" : "regAddr");
         }
@@ -5110,6 +5130,13 @@
       if (has(/代碼/) && has(/銀行/) && !has(/名稱|分行|帳/)) return set(me.bankCode, "bankCode");
       if (has(/名稱|分行|資訊/) && has(/銀行|分行|匯款/)) return set(bank(), "bankName");
       if (has(/帳號|帳戶/)) return set(me.accNo, "accNo");
+      if (has(/銀行/) && ["radio", "select", "check"].includes(type)) {   // 選擇題：用代碼或名稱對選項
+        const want = (BANKS[String(me.bankCode || "").padStart(3, "0")] || "").split("|").filter(Boolean).concat(normBank(me.bankName) ? [normBank(me.bankName)] : []);
+        const hit = opts.find(o => want.some(w => normBank(o).includes(normBank(w)) || normBank(w).includes(normBank(o))));
+        if (hit) { out.vals = [hit]; out.st = "auto"; out.key = "bankName"; return out; }
+        if (!me.bankCode && !me.bankName) { out.st = "missing"; out.need = "bankName"; return out; }
+        out.vals = ["__other_option__"]; out.other = bank(); out.st = "auto"; out.key = "bankName"; out.note = "選項裡沒有你的銀行，填在「其他」，請確認"; return out;
+      }
       if (has(/銀行/)) return set(bank(), "bankName");
       if (has(/信箱|e-?mail|電子郵件/)) return set(me.email, "email");
       if (has(/手機|電話|聯絡方式/)) return set(me.phone, "phone");
@@ -5117,14 +5144,17 @@
       if (has(/姓名|名字/)) return set(me.name, "name");
       if (has(/飲食|吃|素|葷|餐|過敏/)) {
         if (["check", "radio", "select"].includes(type)) {
-          const d = String(me.diet || ""), want = [];
-          if (d && d !== "葷食") want.push(d.replace(/（.*）/, ""), ...(d.includes("全素") ? ["全素", "嚴格素", "純素"] : []));
-          (me.noEat || []).forEach(x => want.push("不吃" + x, "=不" + x, "不能吃" + x));
-          if (!want.length && (d === "葷食" || !d) && !me.allergy) want.push("無特殊", "不挑食", "葷");
-          const p = pick(want);
+          const d = String(me.diet || ""), cat = [], no = [];
+          if (d === "葷食") cat.push("葷", "無特殊", "不挑食", "一般");
+          else if (d) cat.push(d.replace(/（.*）/, ""), ...(d.includes("全素") ? ["全素", "嚴格素", "純素"] : []));
+          (me.noEat || []).forEach(x => no.push("不吃" + x, "=不" + x, "不能吃" + x));
+          if (!d && !no.length && !me.allergy) cat.push("無特殊", "不挑食", "葷");
+          // 單選：先對葷素；複選：葷素和不吃的都勾
+          const p = type === "check" ? pick(cat.concat(no)) : (pick(cat) || pick(no));
+          if (p && type !== "check" && (me.noEat || []).length && !p.some(v => /不/.test(v))) out.note = `選項裡沒有「不吃${me.noEat.join("、")}」，需要的話另外跟製作說`;
           if (!p) { out.st = d || (me.noEat || []).length ? "self" : "missing"; out.need = "diet"; out.note = d ? "選項對不上，請自己勾" : ""; return out; }
           out.vals = p; out.st = "auto"; out.key = "diet";
-          if (me.allergy) out.note = `記得在「其他」補上：${me.allergy}`;
+          if (me.allergy) out.note = (out.note ? out.note + "；" : "") + `記得補上：${me.allergy}`;
           return out;
         }
         return set(dietTxt(), "diet");
@@ -5135,7 +5165,7 @@
   function prefillUrl(tpl, rows, me) {
     const p = new URLSearchParams(); p.append("usp", "pp_url");
     if (me && me.email) p.append("emailAddress", me.email);   // 表單內建的「收集電子郵件」欄位
-    rows.filter(r => r.st === "auto").forEach(r => r.vals.forEach(v => p.append("entry." + r.entry, v)));
+    rows.filter(r => r.st === "auto").forEach(r => { r.vals.forEach(v => p.append("entry." + r.entry, v)); if (r.other) p.append("entry." + r.entry + ".other_option_response", r.other); });
     return formUrl(tpl.i) + "?" + p.toString();
   }
 
@@ -5286,7 +5316,7 @@
       const me2 = T.profile.load() || {}, rows = mapForm(tpl, me2);
       const LB = Object.fromEntries((T.profile.FIELDS || []).map(f => [f[0], f[1]]));
       const secret = (r) => ["idNo", "accNo", "passportNo"].includes(r.key);
-      const show = (r) => r.vals.map(v => secret(r) ? String(v).slice(0, 1) + "•••••" + String(v).slice(-4) : v).join("、");
+      const show = (r) => r.vals.map(v => v === "__other_option__" ? "其他：" + (r.other || "") : v).map(v => secret(r) ? String(v).slice(0, 1) + "•••••" + String(v).slice(-4) : v).join("、");
       const auto = rows.filter(r => r.st === "auto"), files = rows.filter(r => r.st === "file"), self = rows.filter(r => !["auto", "file"].includes(r.st));
       const missing = rows.filter(r => r.st === "missing" && r.need);
       b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "製作的表單")}</h2><div class="fm-small" style="margin:2px 0 8px">按下面的按鈕，會打開已經幫你填好的表單。<b>請檢查一遍</b>，上傳照片、補完沒填的，再自己按「提交」。</div></div>

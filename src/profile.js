@@ -40,6 +40,11 @@
       ["benRel", "關係", "text", "例如 母子、配偶"],
       ["benPhone", "電話", "tel"],
     ]],
+    ["緊急聯絡人", [
+      ["emName", "姓名", "text", "沒填的話，會先用保險受益人"],
+      ["emRel", "關係", "text"],
+      ["emPhone", "電話", "tel"],
+    ]],
   ];
   const FILES = [["idFront", "身分證正面"], ["idBack", "身分證反面"], ["bankbook", "存摺封面"], ["passport", "護照", 1], ["photo", "個人照", 1]];   // 第三格 1＝選填
   const ALL = SECTIONS.flatMap(s => s[1]);
