@@ -426,14 +426,14 @@
       arc.style.strokeDashoffset = 75.4 * (1 - p);
       arw.style.transform = `rotate(${p >= 1 ? 180 : 0}deg)`;   // 到門檻才翻成往上：放開就更新
       arw.style.transition = p >= 1 ? "transform .25s cubic-bezier(.3,1.5,.5,1)" : "none";
-      if (p >= 1 && !ready) { ready = true; tip.classList.add("ready"); haptic(); }
+      if (p >= 1 && !ready) { ready = true; tip.classList.add("ready"); if (navigator.vibrate) haptic(); }   // Android：到門檻就震
       else if (p < 1 && ready) { ready = false; tip.classList.remove("ready"); }
     }, { passive: true });
     document.addEventListener("touchend", async () => {
       if (y0 === null) return;
       const go = dy >= TH; y0 = null; dy = 0;
       if (!go) { reset(); return; }
-      if (!ready) haptic();   // 有些 iPhone 只在放開手指時才肯震
+      if (!navigator.vibrate) haptic();   // iPhone：只有放開手指（使用者動作）的當下才允許觸發震動
       busy = true; tip.classList.add("spring", "loading"); arc.style.strokeDashoffset = ""; place(REST, 1, 1); move(REST, true);
       const t0 = Date.now();
       try { await Promise.race([refreshNow(), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
