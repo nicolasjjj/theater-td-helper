@@ -12,9 +12,9 @@
       ["裝車時間", "date"], ["裝車地點", "text"], ["人力分配", "text"], ["Crew 狀態", "multi", STATUS.map(x => x[0])],
       ["問過的人", "rel:crew"], ["摳的人", "rel:crew"], ["負責人姓名", "text"], ["負責人時段費", "number"], ["負責人整筆費用", "number"],
       ["Crew時段費", "number"], ["前置", "text"], ["前置段數", "number"], ["打卡", "text"], ["時段表資料夾", "url"], ["巡演", "select", []],
-      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"], ["支出", "text"], ["時段表試算表", "url"], ["製作資料表單", "text"], ["資料繳交", "text"]] },
+      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"], ["支出", "text"], ["時段表試算表", "url"], ["製作資料表單", "text"], ["資料繳交", "text"], ["問人紀錄", "text"]] },
     crew: { db: "劇場のCrew", tab: "人員", label: "人員", icon: "👷", fields: [
-      ["姓名", "title"], ["電話", "text"], ["時段費", "number"], ["居住地區", "select", HOMES], ["車號", "text"], ["時段費紀錄", "text"], ["備註", "text"]] },
+      ["姓名", "title"], ["電話", "text"], ["時段費", "number"], ["居住地區", "select", HOMES], ["車號", "text"], ["時段費紀錄", "text"], ["備註", "text"], ["找人圈", "text"]] },
     venue: { db: "劇場の場館", tab: "場館", label: "場館", icon: "🏛️", fields: [
       ["場館名稱", "title"], ["地區", "select", AREAS], ["地址", "text"]] },
     troupe: { db: "劇場の劇團", tab: "劇團", label: "劇團", icon: "🎭", fields: [

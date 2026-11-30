@@ -1,0 +1,190 @@
+// 劇場幫幫｜問人追蹤（先只開放測試帳號）
+// 複製訊息後點名字記「問過」；找人卡片顯示誰還沒回；Crew 依 4 圈排列。
+// 資料：案子的「問人紀錄」（JSON：{ crewId: { at: "YYYY-MM-DD", st: "ask" | "yes" | "no" } }）、Crew 的「找人圈」（1–4）、Crew 的「備註」。
+(() => {
+  const T = window.__tdh;
+  const RINGS = [["1", "強TD"], ["2", "固定班底"], ["3", "合作過"], ["4", "朋友介紹"]];
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const today = () => T.isoDay(new Date());
+  const daysAgo = (d) => d ? Math.round((new Date(today() + "T00:00:00") - new Date(d + "T00:00:00")) / 864e5) : null;
+  const md = (d) => { const x = new Date(d + "T00:00:00"); return `${x.getMonth() + 1}/${x.getDate()}`; };
+  const on = () => !!T.expOn;
+  const idOfUrl = (u) => { const m = String(u || "").replace(/-/g, "").match(/[0-9a-f]{32}/i); return m ? m[0].toLowerCase() : ""; };
+  const parse = (r) => { try { const o = JSON.parse((r && r["問人紀錄"]) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } };
+
+  // ---------- 資料 ----------
+  let cases = [], crew = [];
+  async function load(fresh) {
+    [cases, crew] = await Promise.all([T.store().list("cases", fresh), T.store().list("crew", fresh)]);
+    cases.forEach(c => { c._asks = parse(c); c._booked = new Set((c["摳的人"] || []).map(String)); });
+  }
+  const caseOf = (id) => cases.find(c => idOfUrl(c.id) === id || c.id === id);
+  const rangeOf = (c) => { const d = c["進場日期"] || {}, l = (c["裝車時間"] || {}).start; const s = [l, d.start].filter(Boolean).sort()[0]; return s ? [s, d.end || d.start || s] : null; };
+  // 某人這一檔的狀態：排進表格（摳的人）就算「可以」
+  const stOf = (c, pid) => c._booked.has(pid) ? "yes" : (c._asks[pid] || {}).st || "";
+  function hintOf(p, target) {
+    const out = [], r = rangeOf(target);
+    if (r) {
+      const hit = cases.find(c => c !== target && c._booked.has(p.id) && (() => { const q = rangeOf(c); return q && q[0] <= r[1] && q[1] >= r[0]; })());
+      if (hit) { const q = rangeOf(hit); out.push(`已排 ${md(q[0] > r[0] ? q[0] : r[0])}`); }
+    }
+    let last = "";
+    cases.forEach(c => { const a = c._asks[p.id]; if (a && a.at > last) last = a.at; });
+    const n = daysAgo(last);
+    if (!last) out.push("還沒問過"); else if (n >= 60) out.push(`上次問 ${Math.round(n / 30)} 個月前`);
+    return out;
+  }
+  const saveT = {};
+  function saveCase(c) {
+    clearTimeout(saveT[c.id]);
+    saveT[c.id] = setTimeout(() => T.store().update("cases", c.id, { "問人紀錄": Object.keys(c._asks).length ? JSON.stringify(c._asks) : "" }).catch(e => T.toast && T.toast("問人紀錄沒有存成功：" + (e.message || e))), 600);
+  }
+
+  // ---------- 畫面 ----------
+  const css = document.createElement("style");
+  css.textContent = `
+  .ak-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}
+  .ak-ov.in{background:rgba(0,0,0,.45)}
+  .ak-sh{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.25,1);font-family:"Noto Sans TC",-apple-system,sans-serif}
+  .ak-ov.in .ak-sh{transform:none}
+  .ak-hd{display:flex;align-items:flex-start;gap:10px}.ak-hd h3{margin:0;font-size:18px;flex:1}
+  .ak-hd button{border:0;background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:2px 4px}
+  .ak-sub{font-size:12.5px;color:var(--muted);margin:4px 0 10px;line-height:1.6}
+  .ak-q{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:6px}
+  .ak-body{overflow:auto;flex:1;margin:0 -4px;padding:0 4px}
+  .ak-g{font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 2px 6px;display:flex;gap:6px;align-items:center}
+  .ak-g i{font-style:normal;display:inline-flex;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:11px;align-items:center;justify-content:center}
+  .ak-chips{display:flex;flex-wrap:wrap;gap:7px}
+  .ak-c{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:6px 11px;font:inherit;font-size:14.5px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:1px;max-width:100%}
+  .ak-c small{font-size:11px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+  .ak-c small.w{color:#c0392b}
+  .ak-c.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}.ak-c.on small{color:inherit;opacity:.8}
+  .ak-c.yes{border-color:#3f9a5a}.ak-c.no{opacity:.55}
+  .ak-edit .ak-c{border-style:dashed}
+  .ak-done{margin-top:12px;width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+  .ak-row{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--bg);font-size:13.5px;cursor:pointer;color:var(--ink)}
+  .ak-row b{font-weight:700}.ak-row .r{color:#c0392b;font-weight:700}.ak-row .go{margin-left:auto;color:var(--accent);font-weight:700;white-space:nowrap}
+  .ak-tr{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
+  .ak-st{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
+  .ak-st button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 9px;cursor:pointer}
+  .ak-st button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .ak-st button.on.no{background:#7a746b}
+  `;
+  document.head.appendChild(css);
+
+  function sheet(title, sub) {
+    const ov = document.createElement("div"); ov.className = "ak-ov";
+    ov.innerHTML = `<div class="ak-sh"><div class="ak-hd"><h3>${esc(title)}</h3><span class="ak-act"></span></div><div class="ak-sub">${sub || ""}</div><div class="ak-top"></div><div class="ak-body"></div><button class="ak-done" type="button">完成</button></div>`;
+    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("in"));
+    const close = () => { ov.classList.remove("in"); setTimeout(() => ov.remove(), 280); decorate(); };
+    ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+    ov.querySelector(".ak-done").onclick = close;
+    return { ov, body: ov.querySelector(".ak-body"), top: ov.querySelector(".ak-top"), act: ov.querySelector(".ak-act"), close };
+  }
+
+  // 複製後：要問誰？（可以一次記到好幾檔）
+  async function pick(caseIds) {
+    try { await load(); } catch (e) { return; }
+    const targets = caseIds.map(caseOf).filter(Boolean);
+    if (!targets.length) return;
+    const s = sheet("要問誰？", `點名字就記成「問過・今天」${targets.length > 1 ? `（${targets.length} 檔一起記）` : ""}，再點一次取消。不想記直接按完成。`);
+    let q = "", editRing = false;
+    s.top.innerHTML = `<input class="ak-q" placeholder="搜尋名字" autocomplete="off">`;
+    s.top.querySelector("input").oninput = (e) => { q = e.target.value.trim(); draw(); };
+    const ringBtn = document.createElement("button"); ringBtn.type = "button"; s.act.appendChild(ringBtn);
+    ringBtn.onclick = () => { editRing = !editRing; draw(); };
+    const asked = (p) => targets.every(c => (c._asks[p.id] || {}).st);
+    const draw = () => {
+      ringBtn.textContent = editRing ? "分圈完成" : "分圈";
+      s.body.classList.toggle("ak-edit", editRing);
+      const ps = crew.filter(p => p["姓名"] && (!q || String(p["姓名"]).includes(q)));
+      const groups = RINGS.map(([k, t]) => [k, t, ps.filter(p => String(p["找人圈"] || "") === k)]).concat([["", "還沒分圈", ps.filter(p => !RINGS.some(r => r[0] === String(p["找人圈"] || "")))]]);
+      s.body.innerHTML = (editRing ? `<div class="ak-sub" style="margin-top:6px">點名字換圈：① → ② → ③ → ④ → 不分圈</div>` : "") + groups.filter(g => g[2].length).map(([k, t, list]) => `<div class="ak-g">${k ? `<i>${k}</i>` : ""}${t}</div><div class="ak-chips">${list.map(p => {
+        const hs = hintOf(p, targets[0]), note = String(p["備註"] || "").trim();
+        const st = targets.length === 1 ? stOf(targets[0], p.id) : "";
+        return `<button type="button" class="ak-c ${asked(p) ? "on" : ""} ${st}" data-id="${esc(p.id)}">${esc(p["姓名"])}${hs.map(h => `<small class="${/已排/.test(h) ? "w" : ""}">${esc(h)}</small>`).join("")}${note ? `<small>${esc(note)}</small>` : ""}</button>`;
+      }).join("")}</div>`).join("") || `<div class="ak-sub">還沒有 Crew，先到資料庫新增。</div>`;
+      s.body.querySelectorAll(".ak-c").forEach(b => b.onclick = () => {
+        const p = crew.find(x => x.id === b.dataset.id); if (!p) return;
+        if (editRing) {
+          const cur = String(p["找人圈"] || ""), nx = cur === "" ? "1" : cur === "4" ? "" : String(+cur + 1);
+          p["找人圈"] = nx; T.store().update("crew", p.id, { "找人圈": nx }).catch(() => {});
+        } else {
+          const was = asked(p);
+          targets.forEach(c => { if (was) delete c._asks[p.id]; else if (!(c._asks[p.id] || {}).st) c._asks[p.id] = { at: today(), st: "ask" }; saveCase(c); });
+        }
+        draw();
+      });
+    };
+    draw();
+  }
+
+  // 找人卡片：這一檔問了誰、誰還沒回
+  function track(caseId) {
+    const c = caseOf(caseId); if (!c) return;
+    const s = sheet(`問人進度・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。");
+    const draw = () => {
+      const ids = [...new Set(Object.keys(c._asks).concat([...c._booked]))];
+      const rows = ids.map(id => ({ id, p: crew.find(x => x.id === id), a: c._asks[id] || {}, st: stOf(c, id) })).filter(x => x.p);
+      rows.sort((x, y) => (x.st === "ask" ? 0 : x.st === "" ? 1 : x.st === "yes" ? 2 : 3) - (y.st === "ask" ? 0 : y.st === "" ? 1 : y.st === "yes" ? 2 : 3) || String(x.a.at || "").localeCompare(String(y.a.at || "")));
+      s.body.innerHTML = rows.map(({ id, p, a, st }) => {
+        const n = daysAgo(a.at), late = st === "ask" && n >= 2;
+        return `<div class="ak-tr"><div class="nm"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small></div>
+          <div class="ak-st" data-id="${esc(id)}"><button type="button" data-s="ask" class="${st === "ask" ? "on" : ""}">還沒回</button><button type="button" data-s="yes" class="${st === "yes" ? "on" : ""}">可以</button><button type="button" data-s="no" class="${st === "no" ? "on no" : ""}">不行</button></div></div>`;
+      }).join("") || `<div class="ak-sub">還沒有記錄問過誰。</div>`;
+      s.body.insertAdjacentHTML("beforeend", `<button type="button" class="ak-row" id="akMore" style="width:100%;border:0;justify-content:center"><span class="go" style="margin:0">＋ 記錄再問了誰</span></button>`);
+      s.body.querySelectorAll(".ak-st button").forEach(b => b.onclick = () => {
+        const id = b.parentElement.dataset.id, a = c._asks[id] || (c._asks[id] = { at: today() });
+        a.st = b.dataset.s; saveCase(c); draw();
+      });
+      s.body.querySelector("#akMore").onclick = () => { s.close(); setTimeout(() => pick([idOfUrl(c.id) || c.id]), 300); };
+    };
+    draw();
+  }
+
+  function summary(c) {
+    const ids = [...new Set(Object.keys(c._asks).concat([...c._booked]))].filter(id => crew.some(p => p.id === id));
+    const sts = ids.map(id => ({ st: stOf(c, id), at: (c._asks[id] || {}).at }));
+    const wait = sts.filter(x => x.st === "ask"), late = wait.filter(x => daysAgo(x.at) >= 2).length;
+    return { n: ids.length, yes: sts.filter(x => x.st === "yes").length, no: sts.filter(x => x.st === "no").length, wait: wait.length, late };
+  }
+  let decoT = null;
+  function decorate() {
+    if (!on()) return;
+    clearTimeout(decoT);
+    decoT = setTimeout(async () => {
+      const cards = [...document.querySelectorAll("#list .card")]; if (!cards.length) return;
+      try { await load(); } catch (e) { return; }
+      cards.forEach(card => {
+        const c = caseOf(idOfUrl(card.dataset.url)); if (!c) return;
+        let row = card.querySelector(".ak-row");
+        if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
+        const m = summary(c);
+        row.innerHTML = m.n ? `<span>問了 <b>${m.n}</b> 人・可以 ${m.yes}・不行 ${m.no}・還沒回 ${m.wait}</span>${m.late ? `<span class="r">${m.late} 人超過 2 天</span>` : ""}<span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+      });
+    }, 250);
+  }
+
+  // 找人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
+  document.addEventListener("click", (e) => {
+    if (!on() || !e.target.closest || !e.target.closest("#copy")) return;
+    const ids = [...document.querySelectorAll("#list .card.sel")].map(c => idOfUrl(c.dataset.url)).filter(Boolean);
+    if (ids.length) setTimeout(() => pick(ids), 450);
+  }, true);
+  document.addEventListener("DOMContentLoaded", () => {
+    const list = document.getElementById("list");
+    if (list) new MutationObserver(() => { if (!document.querySelector("#list .card .ak-row") || [...document.querySelectorAll("#list .card")].some(c => !c.querySelector(".ak-row"))) decorate(); }).observe(list, { childList: true });
+    // 測試帳號確認後才開始（先只開放給管理員）
+    const wait = setInterval(() => { if (on()) { clearInterval(wait); decorate(); } }, 1000);
+    setTimeout(() => clearInterval(wait), 30000);
+  });
+  // 打開找人頁時：有人超過 2 天沒回，一天提醒一次
+  document.addEventListener("tdh:view", async (e) => {
+    if (e.detail !== "find" || !on()) return;
+    try { if (localStorage.getItem("tdh.akNag") === today()) return; await load(); } catch (x) { return; }
+    const late = cases.reduce((a, c) => a + summary(c).late, 0);
+    if (late) { try { localStorage.setItem("tdh.akNag", today()); } catch (x) {} T.toast && T.toast(`有 ${late} 人超過 2 天還沒回，看卡片上的紅字`); }
+  });
+  T.asks = { pick, track, decorate };
+})();
