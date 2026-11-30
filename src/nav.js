@@ -246,6 +246,7 @@
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
+  T.openDrawer = () => { if (UI !== "C" && document.querySelector(".tdh-menu")) openDrawer(); };
   T.menuButton = () => { const b = document.createElement("button"); b.className = "tdh-menu"; b.type = "button"; b.setAttribute("aria-label", "選單"); b.innerHTML = MENU; b.onclick = openDrawer; return b; };
 
   // ---------- D2 首頁：手上的案子 ----------
