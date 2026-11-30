@@ -145,6 +145,11 @@
   .mg-nm.me.off{background:transparent;border:1px dashed var(--line);color:var(--muted);font-weight:500}.mg-nm.me.off small{background:var(--line);color:var(--muted)}
   .mg-nm.me.sub{background:transparent;border:1.5px solid var(--accent);font-weight:600}
   .mg-nm .mg-sl{font-size:11px;font-weight:700;margin-left:4px;padding:0 5px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff);line-height:1.5}
+  .cf-row{position:relative;align-items:center!important}
+  .cf-tg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;cursor:pointer;pointer-events:auto}
+  .cf-tg em{font-style:normal;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff)}
+  .cf-tg i{display:inline-block;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+  .cf-tg.open i{transform:rotate(-135deg) translateY(-2px)}
   .cf-slot{display:flex;gap:4px;margin:-2px 0 8px 34px;flex-wrap:wrap}
   .cf-slot button{border:1.2px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
   .cf-slot button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
@@ -1146,11 +1151,12 @@
       let picks = isIn ? new Set(had) : new Set(ct.rows.map((x, k) => k));
       let memoTxt = memo ? (memo(n) || "") : "";
       const sl = slotGet ? slotGet(n) : null;   // { 列: "早午" }
+      const slOpen = new Set();   // 點右邊的 ⌄ 才展開早／午／晚
       const draw = () => {
         if (B.querySelector("#pkMemo")) memoTxt = B.querySelector("#pkMemo").value;
         B.innerHTML = `<div class="segc cf-opt">${[["all", "皆可"], ["noLoad", "無法裝車"], ["some", "只有某幾天可"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
           <div class="clabel">排進這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
-          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b></button>${sl && picks.has(k) && !isLoadRow(x.a) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === o ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
+          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" || sl ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b>${sl && picks.has(k) && !isLoadRow(x.a) ? `<span class="cf-tg${slOpen.has(key) ? " open" : ""}" data-key="${esc(key)}">${cur !== "全天" ? `<em>${esc(cur)}</em>` : ""}<i></i></span>` : ""}</button>${sl && picks.has(k) && !isLoadRow(x.a) && slOpen.has(key) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === o ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
           ${memo ? `<div class="pk-memo"><div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea></div>` : ""}
           <div class="mg-pkf">${isIn ? `<button type="button" class="danger" id="pkRm">從表格移除</button>` : ""}<button type="button" class="ghost" id="pkBack">返回</button><button type="button" class="pri" id="pkGo">確定</button></div>`;
         B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
@@ -1158,7 +1164,12 @@
           picks = opt === "all" ? new Set(ct.rows.map((x, k) => k)) : opt === "noLoad" ? new Set(ct.rows.map((x, k) => isLoadRow(x.a) ? -1 : k).filter(k => k >= 0)) : new Set(had);
           draw();
         });
-        B.querySelectorAll(".cf-row").forEach(b => b.onclick = () => { const k = +b.dataset.k; picks.has(k) ? picks.delete(k) : picks.add(k); draw(); });
+        B.querySelectorAll(".cf-row").forEach(b => b.onclick = (e) => {
+          const tg = e.target.closest(".cf-tg");
+          if (tg) { const key = tg.dataset.key; slOpen.has(key) ? slOpen.delete(key) : slOpen.add(key); draw(); return; }
+          if (opt !== "some") return;   // 皆可／無法裝車：日期是固定的，只能展開時段
+          const k = +b.dataset.k; picks.has(k) ? picks.delete(k) : picks.add(k); draw();
+        });
         B.querySelectorAll(".cf-slot button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.key; if (b.dataset.s === "全天") delete sl[key]; else sl[key] = b.dataset.s; draw(); });
         B.querySelector("#pkBack").onclick = step1;
         const apply = async (set) => {
