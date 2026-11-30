@@ -184,3 +184,54 @@
     };
     return { rows, rows2, reqs, W, C, last };
   }
+
+  // ---------- 時段表截圖卡片（全螢幕、手機直拿自動橫放）：照 Google 試算表的樣子 ----------
+  // 一人兩列：上面上下班時間（分兩行，補段橘字），下面綠色段數；前置內容全部寫在前置格
+  function wideShotHtml(s) {
+    const GC = { "進場": ["#3B6EA5", "#5383BA"], "裝車": ["#6B7280"], "裝台": ["#3F9A5A"], "拆台": ["#C27A1A"], "卸車": ["#7A5AA8"], "交通": ["#6B7280"] };
+    const gColor = (g) => { const a = GC[g.group] || ["#6B7280"]; return a[((g.week || 1) - 1) % a.length]; };
+    const tags = (x) => {
+      const t = [];
+      if (x.lunch) t.push(`午+${fmtSeg(x.lunch)}`);
+      if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
+      const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
+      if (ls) t.push(`超+${fmtSeg(ls)}`);
+      (x.note || []).forEach(n => t.push(n));
+      return t.length ? `<span class="c-e">${t.map(esc).join(" ")}</span>` : "";
+    };
+    const grand = s.people.reduce((a, p) => a + (p.pay || 0), 0), segs = s.people.reduce((a, p) => a + p.total, 0);
+    const vn = [...new Set(s.weeks.map(w => w.venue).filter(Boolean))];
+    let h = `<div class="tsc"><div class="k">舞台技術人員時段統計表</div><div class="t">${esc(s.short)}</div>${vn.length ? `<div class="v">@${esc(vn.join("、"))}</div>` : ""}
+      <table><tr class="c-h"><th rowspan="2" class="l">姓名</th><th rowspan="2">職稱</th><th rowspan="2">時段費</th><th rowspan="2">前置</th>${s.groups.map(g => `<th colspan="${g.n}" style="background:${gColor(g)}">${esc(g.glabel.replace("\n", ""))}</th>`).join("")}<th rowspan="2">時段數</th><th rowspan="2">金額</th></tr>
+      <tr class="c-h d">${s.allCols.map(col => `<th>${md(col.d.date)}<small> ${wk(col.d.date)}</small></th>`).join("")}</tr>`;
+    s.people.forEach((p, i) => {
+      const z = i % 2 ? " z" : "";
+      const rate = p.flat ? "整筆" : p.rate ? money(p.rate) : `<em>未填</em>`;
+      h += `<tr class="c-a${z}"><td rowspan="2" class="c-n">${esc(p.name)}</td><td rowspan="2" class="c-r">${esc(p.roleText).replace(/\n/g, "<br>")}</td><td rowspan="2" class="c-rt">${rate}</td><td class="c-p">${p.prep ? esc(p.prep).replace(/\n/g, "<br>") : ""}</td>`
+        + p.cells.map(cell => { const x = cell.raw; return cell.text && x ? `<td>${x.slot ? esc(SLOTS[x.slot]) : `${esc(x.tin || "?")}<br>${esc(x.tout || "?")}`}${tags(x)}</td>` : `<td></td>`; }).join("")
+        + `<td rowspan="2" class="c-b">${fmtSeg(p.total)}</td><td rowspan="2" class="c-b c-m">${p.pay !== null && p.pay !== undefined ? "$" + money(p.pay) : "—"}</td></tr>`;
+      h += `<tr class="c-bb${z}"><td>${p.prepSeg !== "" ? `<span class="c-s">${fmtSeg(p.prepSeg)}</span>` : ""}</td>`
+        + p.cells.map(cell => cell.text && cell.raw ? `<td><span class="c-s">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</span></td>` : `<td></td>`).join("") + `</tr>`;
+    });
+    h += `<tr class="c-t"><td colspan="4" class="c-tl"><span class="c-l"><i>午+</i>午餐誤餐　<i>晚+</i>晚餐誤餐　<i>超+</i>超過 22:00</span></td><td colspan="${s.allCols.length}" class="c-tr">總計</td><td class="c-b">${fmtSeg(segs)}</td><td class="c-b c-m">$${money(grand)}</td></tr></table>
+      <div class="c-f">${ruleLines(s.late).map(esc).join("<br>")}</div></div>`;
+    return h;
+  }
+  (() => { const st = document.createElement("style"); st.textContent = `
+  .shot-wide .tsc{display:inline-block;background:#fff;color:#1F1D1A;padding:18px 20px 24px;font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif;width:max-content}
+  .tsc .k{font-size:11px;letter-spacing:.15em;color:#8a847a}.tsc .t{font-size:20px;font-weight:700;margin:2px 0 1px;white-space:nowrap}.tsc .v{font-size:12px;color:#6E685F}
+  .tsc table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;margin-top:8px}
+  .tsc th,.tsc td{white-space:nowrap;text-align:center;vertical-align:middle}
+  .tsc td{border:0;border-bottom:1px solid #DDD8CE;padding:3px 6px;font-size:11px;display:table-cell;background:transparent}
+  .tsc .c-h th{background:#2B2A27;color:#fff;font-weight:700;font-size:11px;padding:5px 6px}.tsc .c-h th.l{text-align:left}
+  .tsc .c-h.d th{background:#3A3833;font-size:10.5px;font-weight:500}.tsc .c-h small{opacity:.7}
+  .tsc tr.c-a td{border-bottom:0;padding-bottom:1px;color:#3F3B35;line-height:1.25;font-size:10.5px}.tsc tr.c-bb td{padding-top:0;padding-bottom:4px}
+  .tsc tr.z td{background:#F6F4EF}.tsc .c-n{text-align:left;font-weight:700;font-size:12px;color:#1F1D1A!important}.tsc .c-r{color:#3F3B35;font-size:10.5px;line-height:1.3}.tsc .c-rt{font-size:11px;color:#3F3B35}.tsc .c-rt em{font-style:normal;color:#C0803A}.tsc tr.c-a td.c-n,.tsc tr.c-a td.c-r,.tsc tr.c-a td.c-rt,.tsc tr.c-a td.c-b{border-bottom:1px solid #DDD8CE!important}
+  .tsc .c-p{font-size:9.5px;line-height:1.3;text-align:left!important}
+  .tsc .c-s{display:inline-block;background:#DDEBE3;color:#24513F;font-weight:700;border-radius:4px;padding:1px 6px;font-size:11px}
+  .tsc .c-e{display:block;font-size:9px;color:#C0803A;font-weight:700}
+  .tsc .c-b{font-weight:700!important;font-size:13px!important}.tsc .c-m{color:#B3261E!important}
+  .tsc .c-t td{background:#E8E4DB;font-weight:700;border-top:2px solid #1F1D1A;padding:6px}.tsc .c-t td.c-tr{text-align:right}
+  .tsc .c-f{margin-top:8px;font-size:9.5px;color:#6E685F;line-height:1.5;width:0;min-width:100%}
+  .tsc .c-l{font-size:10px;font-weight:500;color:#3F3B35}.tsc .c-l i{font-style:normal;color:#C0803A;font-weight:700;margin-right:1px}.tsc .c-t td.c-tl{text-align:left!important}
+  .tsc .c-h th.l,.tsc td.c-n,.tsc .c-t td.c-tl{padding-left:16px!important}.tsc td.c-n{padding-right:12px!important}.tsc td.c-p{padding-left:12px!important}.tsc>.k,.tsc>.t,.tsc>.v{padding-left:16px}.tsc .c-f{padding-left:16px}.tsc .c-b.c-m{padding-right:14px!important}`; document.head.appendChild(st); })();

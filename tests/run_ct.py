@@ -53,8 +53,26 @@ async def main():
         print("rows", await pg.evaluate("[...document.querySelectorAll('.mg-ct.wide tr')].map(r=>[...r.cells].map(c=>c.textContent).join('|'))"))
         await pg.click('[data-shot="crew"]'); await pg.wait_for_timeout(3500); await shot("ct_shot")
         await pg.click("#shotLayer"); await pg.wait_for_timeout(500)
-        await pg.click('.tdh-tabbar [data-t="close"]'); await pg.wait_for_timeout(3500)
+        await pg.click('.tdh-tabbar [data-t="live"]'); await pg.wait_for_timeout(3500)
         await pg.evaluate("[...document.getElementById('caseSel').options].forEach(o=>{ if(o.text.includes('這週')){ const s=document.getElementById('caseSel'); s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true})); } })"); await pg.wait_for_timeout(2000)
+        T=[("0900","2230"),("0900","2200"),("1300","2200"),("1300","2200"),("1400","2200"),("1300","2230"),("2200","0130")]
+        for k in range(12):
+            n=await pg.locator("#punchView .day input.tin").count()
+            if k>=n: break
+            a1,b1=T[k%len(T)]
+            await pg.locator("#punchView .day input.tin").nth(k).fill(a1); await pg.locator("#punchView .day input.tin").nth(k).dispatch_event("change")
+            await pg.wait_for_timeout(300)
+            await pg.locator("#punchView .day input.tout").nth(k).fill(b1); await pg.locator("#punchView .day input.tout").nth(k).dispatch_event("change")
+            await pg.wait_for_timeout(500)
+        if await pg.locator("#punchView .slot").count(): await pg.locator("#punchView .slot").first.click(); await pg.wait_for_timeout(800)
+        await pg.click('.tdh-tabbar [data-t="close"]'); await pg.wait_for_timeout(3000)
+        await pg.evaluate("[...document.getElementById('caseSel').options].forEach(o=>{ if(o.text.includes('這週')){ const s=document.getElementById('caseSel'); s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true})); } })"); await pg.wait_for_timeout(2000)
+        if await pg.locator('.pe [data-pe="prepText"]').count():
+            await pg.click('.pe [data-pe="prepText"]'); await pg.wait_for_timeout(450)
+            await pg.locator(".pe .ie-ed.open textarea, .pe .ie-ed.open input").first.fill("11/10 技術協調\n11/15 製作會議\n11/18 場館勘景\n11/20 器材清點"); await pg.click(".pe .ie-ed.open [data-ok]"); await pg.wait_for_timeout(1500)
+            await pg.click('.pe [data-pe="prepSeg"]'); await pg.wait_for_timeout(450); await pg.fill(".pe .ie-ed.open input", "2.5"); await pg.click(".pe .ie-ed.open [data-ok]"); await pg.wait_for_timeout(1500)
+            await pg.click('.pe [data-pe="tdRate"]'); await pg.wait_for_timeout(450); await pg.fill(".pe .ie-ed.open input", "1800"); await pg.click(".pe .ie-ed.open [data-ok]"); await pg.wait_for_timeout(1500)
+            await pg.click('.pe [data-pe="rateAll"]'); await pg.wait_for_timeout(450); await pg.fill(".pe .ie-ed.open input", "1400"); await pg.click(".pe .ie-ed.open [data-ok]"); await pg.wait_for_timeout(1500)
         await pg.click('#punchView .ptabs button[data-t="sheet"]'); await pg.wait_for_timeout(2000); await shot("ts_tab")
         await pg.click("#punchView .tsx"); await pg.wait_for_timeout(1500); await shot("ts_wide_portrait")
         await pg.set_viewport_size({"width": 844, "height": 390}); await pg.wait_for_timeout(1200); await shot("ts_wide_land")
