@@ -1102,6 +1102,7 @@
     draw();
   }
   const SLOT_OPTS = ["全天", "早", "早午", "午", "午晚", "晚"];
+  const slotRow = (a) => /^\s*\d{1,2}\s*\/\s*\d{1,2}/.test(a || "") && !/裝車|卸車|拆台/.test(a || "");   // 只有進場那幾天（不含裝車、拆台、卸車）分早午晚
   function pickCrew(name, onApply, memo, slotGet) {
     ctRead();
     const freq = {}; (data.cases || []).forEach(c => new Set([...(c["摳的人"] || []), ...(c["問過的人"] || [])]).forEach(id => { freq[id] = (freq[id] || 0) + 1; }));
@@ -1156,7 +1157,7 @@
         if (B.querySelector("#pkMemo")) memoTxt = B.querySelector("#pkMemo").value;
         B.innerHTML = `<div class="segc cf-opt">${[["all", "皆可"], ["noLoad", "無法裝車"], ["some", "只有某幾天可"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
           <div class="clabel">排進這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
-          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" || sl ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b>${sl && picks.has(k) && !isLoadRow(x.a) ? `<span class="cf-tg${slOpen.has(key) ? " open" : ""}" data-key="${esc(key)}">${cur !== "全天" ? `<em>${esc(cur)}</em>` : ""}<i></i></span>` : ""}</button>${sl && picks.has(k) && !isLoadRow(x.a) && slOpen.has(key) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === o ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
+          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" || sl ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b>${sl && picks.has(k) && slotRow(x.a) ? `<span class="cf-tg${slOpen.has(key) ? " open" : ""}" data-key="${esc(key)}">${cur !== "全天" ? `<em>${esc(cur)}</em>` : ""}<i></i></span>` : ""}</button>${sl && picks.has(k) && slotRow(x.a) && slOpen.has(key) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === o ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
           ${memo ? `<div class="pk-memo"><div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea></div>` : ""}
           <div class="mg-pkf">${isIn ? `<button type="button" class="danger" id="pkRm">從表格移除</button>` : ""}<button type="button" class="ghost" id="pkBack">返回</button><button type="button" class="pri" id="pkGo">確定</button></div>`;
         B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
