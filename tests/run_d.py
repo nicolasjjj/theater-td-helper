@@ -69,7 +69,6 @@ async def main():
         await pg.click("#mgHBack"); await pg.wait_for_timeout(800)
         await pg.click(".mg .tdh-menu"); await pg.wait_for_timeout(500); await pg.click("#dbTog"); await pg.wait_for_timeout(300); await shot("d1_drawer2")
         await pg.click(".tdh-drawer [data-set]"); await pg.wait_for_timeout(1200); await pg.click("#tdhDone"); await pg.wait_for_timeout(800); await shot("d1_after_settings")
-        await pg.click("#rcTog"); await pg.wait_for_timeout(300); await shot("d1_recent")
         await pg.click('.tdh-drawer [data-v="crew"]'); await pg.wait_for_timeout(1200); await shot("d1_crew")
         await quick(pg, "crew", {"姓名": "陳小米"}); await shot("d1_crewboard"); await pg.click("#mgHBack"); await pg.wait_for_timeout(600)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3000); await shot("d1_find2")

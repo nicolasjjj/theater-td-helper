@@ -188,3 +188,11 @@ h = h.replace(_a, '      sheetLinks[c.id] = `https://docs.google.com/spreadsheet
 _a = '(phase === "close" && window.__tdh.expOn ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);'
 assert _a in h
 h = h.replace(_a, '(phase === "close" && window.__tdh.expOn ? PHASE_TABS[phase].concat([["exp", "支出"]]) : PHASE_TABS[phase]);\n    document.documentElement.classList.toggle("tdh-close-ph", phase === "close");   // 「我目前累積」只在每日打卡顯示', 1)
+
+# 找人頁「缺幾」標籤：跟編輯頁一樣實心底色＋白字，顏色照種類
+_a = '  .tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px}\n  .tag.w{background:var(--blue);color:var(--blue-ink)}\n  .tag.s{background:var(--yellow);color:var(--yellow-ink)}\n  .tag.l{background:var(--line);color:var(--ink)}'
+assert _a in h
+h = h.replace(_a, '  .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;color:#fff;background:#7a746b}\n  .tag.c-blue{background:#4a86c5}.tag.c-yellow{background:#c99412}.tag.c-green{background:#3f9a5a}\n  .tag.c-orange{background:#d9662b}.tag.c-gray{background:#7a746b}.tag.c-purple{background:#7a5aa8}', 1)
+_a = '${i.tags.map(t => `<span class="tag ${i.kind === "全程" ? "w" : i.kind === "裝車" ? "l" : "s"}">${t}</span>`).join("")}'
+assert _a in h
+h = h.replace(_a, '${i.tags.map(t => `<span class="tag c-${(((window.__tdh.NEED_KINDS || []).find(n => t.startsWith(n[0] + "缺")) || [])[2]) || "gray"}">${t}</span>`).join("")}', 1)
