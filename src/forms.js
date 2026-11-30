@@ -203,7 +203,7 @@
     b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "（沒有標題）")}</h2><div class="fm-small" style="margin:2px 0 8px">共 ${tpl.q.length} 題・用你的資料卡試算：可以自動填 ${n("auto")} 題、要上傳 ${n("file")} 題、要自己填 ${rows.length - n("auto") - n("file")} 題</div></div>
       <div class="fm-sec"><h2>這是哪個案子的表單？</h2>
         <select class="fm-sel" id="fmCase"><option value="">（先不選）</option>${cases.map(c => `<option value="${esc(c.id)}">${esc(c["案名"] || "（沒有案名）")}${(c["進場日期"] || {}).start ? "・" + esc(String(c["進場日期"].start).slice(5).replace("-", "/")) : ""}</option>`).join("")}</select>
-        <div class="fm-small" style="margin:2px 0 6px">選了之後，案子頁會出現「資料繳交」清單，看得到誰交了。</div></div>
+        <div class="fm-small" style="margin:2px 0 6px">選了之後，打開這個案子就能直接傳表單給 Crew。</div></div>
       <button class="fm-go" id="fmSend">傳給 Crew</button>
       <button class="fm-go ghost" id="fmMine">我自己也要填</button>
       <div class="fm-small">給 Crew 的訊息會附兩個連結：用劇場幫幫的人一鍵填好；沒用的人照原本的表單填。Messenger、LINE 都可以貼。</div>`;
@@ -224,7 +224,7 @@
     let tpl; try { tpl = saved ? raw : await saveTpl(raw); } catch (e) { b.innerHTML = `<div class="fm-small">沒有存成功：${esc(e.message || e)}</div>`; return; }
     b.innerHTML = `<div class="fm-sec"><h2>${esc(tpl.t || "製作的表單")}</h2><div class="fm-small" style="margin:2px 0 8px">共 ${tpl.q.length} 題，題目已經存好了（只有題目，沒有任何人的資料）。</div></div>
       <button class="fm-go" id="fmCopy">複製表單連結</button>
-      <div class="fm-small">接下來回到<b>主畫面上的劇場幫幫</b>，打開這個案子，在「資料收集」貼上這個連結，就能傳給 Crew、記錄誰交了。<br>（這一頁是在 Safari 打開的，跟主畫面的劇場幫幫是分開的，不用在這裡登入。）</div>
+      <div class="fm-small">接下來回到<b>主畫面上的劇場幫幫</b>，打開這個案子，在「資料收集」貼上這個連結，就能傳給 Crew。<br>（這一頁是在 Safari 打開的，跟主畫面的劇場幫幫是分開的，不用在這裡登入。）</div>
       <button class="fm-go ghost" id="fmSend2">直接傳給 Crew</button>`;
     b.querySelector("#fmCopy").onclick = async () => { const u = formUrl(tpl.i); try { await navigator.clipboard.writeText(u); toast("已複製表單連結"); } catch (e) { prompt("複製這個連結：", u); } };
     b.querySelector("#fmSend2").onclick = () => shareText(crewMsg(tpl, ""));
@@ -277,19 +277,14 @@
     }
   }
 
-  // ---------- 案子頁：製作資料表單＋繳交清單 ----------
+  // ---------- 案子頁：製作資料表單 ----------
   const parseJ = (s, d) => { try { return JSON.parse(s || "") || d; } catch (e) { return d; } };
   function caseHtml(c, names) {
-    const f = parseJ(c["製作資料表單"], null), done = parseJ(c["資料繳交"], []);
+    const f = parseJ(c["製作資料表單"], null);
     if (!f) return `<div class="mg-h"><span>資料收集</span>${T.help ? T.help("製作寄來個人資料的 Google 表單時，在 iPhone 用捷徑讀一次題目，大家就能用劇場幫幫一鍵填好。") : ""}</div><div class="fm-sec" style="margin-top:6px"><div class="fm-small" style="margin:6px 0">還沒有連結製作的資料表單。讀過題目的表單，把連結貼在這裡：</div><input class="fm-sel" id="fmPaste" placeholder="貼上 Google 表單連結" autocomplete="off"><button type="button" class="fm-go" id="fmLinkBtn">連到這個案子</button><div class="fm-small" id="fmLinkMsg" style="margin:0 2px 6px"></div><button type="button" class="fm-go ghost" id="fmGuide">怎麼讀取製作的表單</button></div>`;
-    const list = names.length ? names : [];
-    const n = list.filter(x => done.includes(x)).length;
-    return `<div class="mg-h"><span>資料收集</span><span style="font-size:12.5px;color:var(--muted);font-weight:600">${n} / ${list.length} 已交</span></div>
-      <div class="fm-sec" style="margin-top:6px"><div class="fm-small" style="margin:6px 0 2px">${esc(f.t || "製作的資料表單")}</div>
-      <div class="mg-kvs">${list.map(x => `<div class="kv fm-done" data-who="${esc(x)}" style="cursor:pointer"><span style="flex:1;color:var(--ink);font-size:15px">${esc(x)}</span><b style="flex:0 0 auto;text-align:right;color:${done.includes(x) ? "var(--accent)" : "var(--muted)"};font-weight:${done.includes(x) ? 700 : 500}">${done.includes(x) ? "✓ 已交" : "未交"}</b></div>`).join("") || `<div class="fm-small">Call Time 表還沒有人</div>`}</div>
-      <div class="fm-small" style="margin:6px 0">點名字切換「已交／未交」。不管對方用什麼方式跟你說，都在這裡勾，就不會重複問。</div>
+    return `<div class="mg-h"><span>資料收集</span></div>
+      <div class="fm-sec" style="margin-top:6px"><div class="fm-small" style="margin:6px 0 8px">${esc(f.t || "製作的資料表單")}</div>
       <button type="button" class="fm-go" id="fmCrew">傳表單給 Crew</button>
-      ${list.length && n < list.length ? `<button type="button" class="fm-go ghost" id="fmRemind">提醒還沒交的人</button>` : ""}
       <button type="button" class="fm-go ghost" id="fmFillMe">我自己也要填</button></div>`;
   }
   function caseBind(root, c, names, refresh) {
@@ -298,16 +293,8 @@
     const lb = root.querySelector("#fmLinkBtn");
     if (lb) lb.onclick = async () => { const msg = root.querySelector("#fmLinkMsg"); msg.textContent = "連結中…"; try { await linkCase(c, root.querySelector("#fmPaste").value); toast("已連到這個案子"); refresh && refresh(); } catch (e) { msg.textContent = e.message || e; } };
     if (!f) return;
-    root.querySelectorAll(".fm-done").forEach(el => el.onclick = async () => {
-      const done = parseJ(c["資料繳交"], []), who = el.dataset.who;
-      const next = done.includes(who) ? done.filter(x => x !== who) : done.concat([who]);
-      c["資料繳交"] = JSON.stringify(next);
-      try { await T.store().update("cases", c.id, { "資料繳交": c["資料繳交"] }); } catch (e) { toast("沒有存成功"); }
-      refresh && refresh();
-    });
     const tpl = { i: f.i, t: f.t };
     const b1 = root.querySelector("#fmCrew"); if (b1) b1.onclick = () => shareText(crewMsg(tpl, c["案名"]));
-    const b2 = root.querySelector("#fmRemind"); if (b2) b2.onclick = () => { const done = parseJ(c["資料繳交"], []); const left = names.filter(x => !done.includes(x)); shareText(`《${c["案名"] || ""}》的資料表單還沒收到：${left.join("、")}\n\n有用劇場幫幫的，一鍵填好：\n${crewLink(f.i)}\n\n直接填表單：\n${formUrl(f.i)}\n\n麻煩有空填一下，謝謝！`); };
     const b3 = root.querySelector("#fmFillMe"); if (b3) b3.onclick = () => fill(f.i);
   }
 

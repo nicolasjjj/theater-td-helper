@@ -214,7 +214,7 @@
       ${main.map(([v, t]) => `<button class="it" data-v="${v}">${t}</button>`).join("")}
       ${UI === "D1" ? "" : `<button class="it" data-v="cases">我的案子</button>`}
       <button class="it" data-me="1" hidden>我的資料卡</button>
-      <button class="it" data-fill="1" hidden>填製作的資料表單</button>
+      <button class="it" data-fill="1" hidden>自動填寫製作表單</button>
       <div class="dv" data-mev hidden></div>
       <button class="it db" id="dbTog" ${SOLO ? "hidden" : ""}><span style="flex:1">資料庫</span><span class="car">${CHEV}</span></button>
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
