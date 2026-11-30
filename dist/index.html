@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1628";</script>
+<script>window.TDH_VERSION="2026.11.30-1636";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -3953,6 +3953,8 @@
   };
   function runTour(name, onDone) {
     if (document.querySelector(".tdh-tour")) return;
+    // 從「讀表單」書籤或一鍵填表的連結進來時，先不要跳教學（下次打開再看）
+    try { if (document.querySelector(".fm-ov, .me-ov") || ["tdh.pendingSaved", "tdh.pendingTpl", "tdh.pendingForm"].some(k => localStorage.getItem(k))) { if (onDone) onDone(); return; } } catch (e) {}
     const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || name === "main" || name === "news");
     if (!S.length) { if (onDone) onDone(); return; }
     let i = 0;

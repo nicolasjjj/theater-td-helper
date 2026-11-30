@@ -93,6 +93,8 @@
   };
   function runTour(name, onDone) {
     if (document.querySelector(".tdh-tour")) return;
+    // 從「讀表單」書籤或一鍵填表的連結進來時，先不要跳教學（下次打開再看）
+    try { if (document.querySelector(".fm-ov, .me-ov") || ["tdh.pendingSaved", "tdh.pendingTpl", "tdh.pendingForm"].some(k => localStorage.getItem(k))) { if (onDone) onDone(); return; } } catch (e) {}
     const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || name === "main" || name === "news");
     if (!S.length) { if (onDone) onDone(); return; }
     let i = 0;
