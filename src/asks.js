@@ -124,10 +124,13 @@
   function track(caseId) {
     const c = caseOf(caseId); if (!c) return;
     const s = sheet(`問人進度・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。");
+    let order = null;   // 打開時排一次；標了可以／不行先留在原位，關掉再重排
     const draw = () => {
       const ids = [...new Set(Object.keys(c._asks).concat([...c._booked]))];
       const rows = ids.map(id => ({ id, p: crew.find(x => x.id === id), a: c._asks[id] || {}, st: stOf(c, id) })).filter(x => x.p);
-      rows.sort((x, y) => (x.st === "ask" ? 0 : x.st === "" ? 1 : x.st === "yes" ? 2 : 3) - (y.st === "ask" ? 0 : y.st === "" ? 1 : y.st === "yes" ? 2 : 3) || String(x.a.at || "").localeCompare(String(y.a.at || "")));
+      if (order) rows.sort((x, y) => (order.indexOf(x.id) + 1 || 1e9) - (order.indexOf(y.id) + 1 || 1e9));
+      else rows.sort((x, y) => (x.st === "ask" ? 0 : x.st === "" ? 1 : x.st === "yes" ? 2 : 3) - (y.st === "ask" ? 0 : y.st === "" ? 1 : y.st === "yes" ? 2 : 3) || String(x.a.at || "").localeCompare(String(y.a.at || "")));
+      if (!order) order = rows.map(x => x.id);
       s.body.innerHTML = rows.map(({ id, p, a, st }) => {
         const n = daysAgo(a.at), late = st === "ask" && n >= 2;
         return `<div class="ak-tr"><div class="nm"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small></div>
