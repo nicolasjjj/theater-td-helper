@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1104";</script>
+<script>window.TDH_VERSION="2026.11.30-1112";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -5748,7 +5748,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   }
   function showWide(html) {
     const o = $("shotLayer");
-    o.innerHTML = `<div class="wide-box"><div class="shot-wide">${html}</div></div><div class="shot-hint">已經自動橫放，直接截圖・點一下關閉</div>`;
+    o.innerHTML = `<div class="wide-box"><div class="shot-wide">${html}</div></div><div class="shot-hint">已經自動橫放，直接截圖・兩指可以放大・點一下關閉</div>`;
     o.classList.add("show", "wide");
     const box = o.querySelector(".wide-box"), inner = o.querySelector(".shot-wide");
     // 手機直拿時把表格轉 90 度，整個畫面橫著放大；手機本來就橫放就不轉
@@ -5761,10 +5761,38 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       else { inner.style.transform = `scale(${k})`; box.style.width = w * k + "px"; box.style.height = h * k + "px"; }
     };
     fit();
-    const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 1800);
-    const onR = () => setTimeout(fit, 120); window.addEventListener("resize", onR);
-    o.onclick = () => { o.classList.remove("show", "wide"); window.removeEventListener("resize", onR); };
+    const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 2400);
+    // 兩指縮放、放大後一指拖曳；點兩下放大／還原；沒放大時點一下關閉
+    let z = 1, tx = 0, ty = 0, st = null, moved = false, lastTap = 0, tapT = null;
+    const apply = (anim) => { box.style.transition = anim ? "transform .25s cubic-bezier(.2,.8,.2,1)" : "none"; box.style.transform = z === 1 && !tx && !ty ? "" : `translate(${tx}px,${ty}px) scale(${z})`; };
+    const clampPan = () => { const r = box.getBoundingClientRect(), bw = r.width / z, bh = r.height / z;
+      const mx = Math.max(0, (bw * z - window.innerWidth) / 2 + 20), my = Math.max(0, (bh * z - window.innerHeight) / 2 + 20);
+      tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); if (z <= 1.01) { z = 1; tx = 0; ty = 0; } };
+    const cx = () => window.innerWidth / 2, cy = () => window.innerHeight / 2;
+    const zoomAt = (nz, px, py) => { nz = Math.max(1, Math.min(6, nz)); tx = px - cx() - (px - cx() - tx) * nz / z; ty = py - cy() - (py - cy() - ty) * nz / z; z = nz; };
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const mid = (t) => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+    const ts = (e) => { moved = false; const t = e.touches;
+      if (t.length === 2) st = { d: dist(t), z, m: mid(t), tx, ty };
+      else if (t.length === 1) st = { x: t[0].clientX, y: t[0].clientY, tx, ty }; };
+    const tm = (e) => { const t = e.touches; if (!st) return; e.preventDefault();
+      if (t.length === 2 && st.d) { const m = mid(t); z = st.z; tx = st.tx; ty = st.ty; zoomAt(st.z * dist(t) / st.d, st.m[0], st.m[1]); tx += m[0] - st.m[0]; ty += m[1] - st.m[1]; moved = true; apply(); }
+      else if (t.length === 1 && st.x !== undefined && z > 1) { const dx = t[0].clientX - st.x, dy = t[0].clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true; tx = st.tx + dx; ty = st.ty + dy; apply(); }
+      else if (t.length === 1 && st.x !== undefined && Math.abs(t[0].clientX - st.x) + Math.abs(t[0].clientY - st.y) > 10) moved = true; };
+    const te = (e) => { if (e.touches.length === 1) { ts(e); moved = true; return; } if (!e.touches.length) { clampPan(); apply(true); st = null; } };
+    o.addEventListener("touchstart", ts, { passive: true }); o.addEventListener("touchmove", tm, { passive: false }); o.addEventListener("touchend", te); o.addEventListener("touchcancel", te);
+    const close = () => { o.classList.remove("show", "wide"); window.removeEventListener("resize", onR);
+      o.removeEventListener("touchstart", ts); o.removeEventListener("touchmove", tm); o.removeEventListener("touchend", te); o.removeEventListener("touchcancel", te); box.style.transform = ""; };
+    const onR = () => setTimeout(() => { z = 1; tx = ty = 0; apply(); fit(); }, 120); window.addEventListener("resize", onR);
+    o.onclick = (e) => {
+      if (moved) { moved = false; return; }
+      const now = Date.now();
+      if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; if (z > 1) { z = 1; tx = ty = 0; } else zoomAt(2.5, e.clientX, e.clientY); clampPan(); apply(true); return; }
+      lastTap = now; clearTimeout(tapT);
+      tapT = setTimeout(() => { if (z > 1) { z = 1; tx = ty = 0; apply(true); } else close(); }, 300);
+    };
   }
+
   function showShot(html, land) {
     const o = $("shotLayer");
     o.innerHTML = `<div class="shot-in ${land ? "land" : ""}">${html}</div><div class="shot-hint">點一下關閉</div>`;
@@ -6569,7 +6597,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     };
     const grand = s.people.reduce((a, p) => a + (p.pay || 0), 0), segs = s.people.reduce((a, p) => a + p.total, 0);
     const vn = [...new Set(s.weeks.map(w => w.venue).filter(Boolean))];
-    let h = `<div class="tsc"><div class="k">舞台技術人員時段統計表</div><div class="t">${esc(s.short)}</div>${vn.length ? `<div class="v">@${esc(vn.join("、"))}</div>` : ""}
+    let h = `<div class="tsc"><div class="c-wm">劇場幫幫</div><div class="k">舞台技術人員時段統計表</div><div class="t">${esc(s.short)}</div>${vn.length ? `<div class="v">@${esc(vn.join("、"))}</div>` : ""}
       <table><tr class="c-h"><th rowspan="2" class="l">姓名</th><th rowspan="2">職稱</th><th rowspan="2">時段費</th><th rowspan="2">前置</th>${s.groups.map(g => `<th colspan="${g.n}" style="background:${gColor(g)}">${esc(g.glabel.replace("\n", ""))}</th>`).join("")}<th rowspan="2">時段數</th><th rowspan="2">金額</th></tr>
       <tr class="c-h d">${s.allCols.map(col => `<th>${md(col.d.date)}<small> ${wk(col.d.date)}</small></th>`).join("")}</tr>`;
     s.people.forEach((p, i) => {
@@ -6586,7 +6614,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     return h;
   }
   (() => { const st = document.createElement("style"); st.textContent = `
-  .shot-wide .tsc{display:inline-block;background:#fff;color:#1F1D1A;padding:18px 20px 24px;font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif;width:max-content}
+  .tsc .c-wm{position:absolute;top:14px;right:20px;font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#B8B1A6;opacity:.75}
+  .shot-wide .tsc{position:relative;display:inline-block;background:#fff;color:#1F1D1A;padding:18px 20px 24px;font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif;width:max-content}
   .tsc .k{font-size:11px;letter-spacing:.15em;color:#8a847a}.tsc .t{font-size:20px;font-weight:700;margin:2px 0 1px;white-space:nowrap}.tsc .v{font-size:12px;color:#6E685F}
   .tsc table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;margin-top:8px}
   .tsc th,.tsc td{white-space:nowrap;text-align:center;vertical-align:middle}

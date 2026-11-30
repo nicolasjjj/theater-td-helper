@@ -201,7 +201,7 @@
     };
     const grand = s.people.reduce((a, p) => a + (p.pay || 0), 0), segs = s.people.reduce((a, p) => a + p.total, 0);
     const vn = [...new Set(s.weeks.map(w => w.venue).filter(Boolean))];
-    let h = `<div class="tsc"><div class="k">舞台技術人員時段統計表</div><div class="t">${esc(s.short)}</div>${vn.length ? `<div class="v">@${esc(vn.join("、"))}</div>` : ""}
+    let h = `<div class="tsc"><div class="c-wm">劇場幫幫</div><div class="k">舞台技術人員時段統計表</div><div class="t">${esc(s.short)}</div>${vn.length ? `<div class="v">@${esc(vn.join("、"))}</div>` : ""}
       <table><tr class="c-h"><th rowspan="2" class="l">姓名</th><th rowspan="2">職稱</th><th rowspan="2">時段費</th><th rowspan="2">前置</th>${s.groups.map(g => `<th colspan="${g.n}" style="background:${gColor(g)}">${esc(g.glabel.replace("\n", ""))}</th>`).join("")}<th rowspan="2">時段數</th><th rowspan="2">金額</th></tr>
       <tr class="c-h d">${s.allCols.map(col => `<th>${md(col.d.date)}<small> ${wk(col.d.date)}</small></th>`).join("")}</tr>`;
     s.people.forEach((p, i) => {
@@ -218,7 +218,8 @@
     return h;
   }
   (() => { const st = document.createElement("style"); st.textContent = `
-  .shot-wide .tsc{display:inline-block;background:#fff;color:#1F1D1A;padding:18px 20px 24px;font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif;width:max-content}
+  .tsc .c-wm{position:absolute;top:14px;right:20px;font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#B8B1A6;opacity:.75}
+  .shot-wide .tsc{position:relative;display:inline-block;background:#fff;color:#1F1D1A;padding:18px 20px 24px;font-family:"Noto Sans TC",-apple-system,"PingFang TC",sans-serif;width:max-content}
   .tsc .k{font-size:11px;letter-spacing:.15em;color:#8a847a}.tsc .t{font-size:20px;font-weight:700;margin:2px 0 1px;white-space:nowrap}.tsc .v{font-size:12px;color:#6E685F}
   .tsc table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;margin-top:8px}
   .tsc th,.tsc td{white-space:nowrap;text-align:center;vertical-align:middle}
