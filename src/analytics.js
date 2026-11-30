@@ -50,6 +50,9 @@
   });
 
   T.track = (ev, props) => { try { ph.capture(ev, props || {}); } catch (e) {} };
+  // 比這支程式早執行的地方（例如內建瀏覽器提示頁）先把事件排在 T._phq，這裡一起送出
+  try { (T._phq || []).forEach(([ev, p]) => T.track(ev, p)); } catch (e) {}
+  T._phq = { push: ([ev, p]) => T.track(ev, p) };
 
   // ---------- 每個事件都帶的資訊：職稱、組別、資料存哪、介面版本、是否從主畫面打開 ----------
   const pwa = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -126,10 +129,14 @@
       T.track("case_completed", info);
     } catch (e) {}
   };
-  const changed = (st, id, vals) => {
+  // 這筆案子是不是【測試】資料（打卡、排班要分開算，不然試玩會被當成真的在用）
+  const sampleOf = async (st, id) => {
+    try { if (!st.load || !id) return false; const c = await st.load(); const rec = c && c.byId && c.byId[String(id).replace(/-/g, "").slice(0, 32).toLowerCase()]; return !!(rec && isSample(rec.v)); } catch (e) { return false; }
+  };
+  const changed = async (st, id, vals) => {
     if (!vals) return;
     const k = Object.keys(vals);
-    if (k.includes("打卡")) T.track("punch_recorded");
+    if (k.includes("打卡")) T.track("punch_recorded", { is_sample: await sampleOf(st, id) });
     if (k.includes("封存") && vals["封存"]) T.track("case_archived");
     if (k.includes("我的出席")) T.track("attendance_updated");
     checkDone(st, id);
@@ -149,7 +156,7 @@
     };
     if (update) st.update = async function (kind, id, vals) { const r = await update.apply(this, arguments); try { if (kind === "cases") changed(st, id, vals); } catch (e) {} return r; };
     if (updateProps) st.updateProps = async function (id, props) { const r = await updateProps.apply(this, arguments); try { const v = {}; Object.keys(props || {}).forEach(k => { v[(T.BACK || {})[k] || k] = props[k]; }); changed(st, id, v); } catch (e) {} return r; };
-    if (updateContent) st.updateContent = async function () { const r = await updateContent.apply(this, arguments); T.track("calltime_updated"); return r; };
+    if (updateContent) st.updateContent = async function (pageId) { const r = await updateContent.apply(this, arguments); T.track("calltime_updated", { is_sample: typeof pageId === "string" ? await sampleOf(st, pageId) : false }); return r; };
     if (remove) st.remove = async function (kind) { const r = await remove.apply(this, arguments); T.track("record_deleted", { kind }); return r; };
   };
   wrapStore(T.gstore); wrapStore(T.nstore);
@@ -167,7 +174,6 @@
     ["#drSync, #tdhCalNow", () => ["calendar_sync_clicked", {}]],
     ["#tdhCalOn", () => ["calendar_enabled", {}]],
     ["#tdhCalOff", () => ["calendar_disabled", {}]],
-    ["#tdhTour", () => ["tour_started", {}]],
     ["#findView .tab[data-f]", (el) => ["filter_used", { filter: el.dataset.f }]],
   ];
   document.addEventListener("click", (e) => {

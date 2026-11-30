@@ -185,8 +185,7 @@
       body = whoCard(c, false);
     } else body = chooseCard();
     ov.innerHTML = `<div class="tdh-in">
-      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1><div class="sub">給劇場人的排班、找人、時段表小幫手</div>`}
-      ${ios && !standalone && !force ? `<div class="tdh-tip"><b>📱 iPhone 請先加到主畫面再設定</b><br>Safari 和主畫面的捷徑各自存設定，在這裡設定好，從主畫面打開還要再設定一次。<br>做法：按下方的「分享」→「加入主畫面」→ 從主畫面打開「劇場幫幫」再設定。<br><button type="button" class="ghost" id="tdhTipOk" style="margin-top:8px;padding:6px 12px;font-size:13px;border:0;border-radius:999px;background:#f3e3bd">我只要在 Safari 用，繼續</button></div>` : ""}
+      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1><div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}
       ${body}
       <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、IG 裡面的內建瀏覽器不會記住登入。</div>
     </div>`;
@@ -212,10 +211,10 @@
         const done = async () => {
           // 換手機、重新加到主畫面：從雲端把之前的設定拿回來，直接進去
           const pf = await T.gstore.prefsGet();
-          if (pf && pf.tdName) {
+          if (pf && (pf.tdName || pf.role || pf.team)) {   // 名字可以留空：有任何一項設定就算設定過
             T.setCfg(Object.assign({}, pf, { named: true }));
             try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
-            $("tdhGStep").innerHTML = `<div class="ok">✓ 歡迎回來，${esc(pf.tdName)}！已經找回你的設定</div>`;
+            $("tdhGStep").innerHTML = `<div class="ok">✓ 歡迎回來${pf.tdName ? "，" + esc(pf.tdName) : ""}！已經找回你的設定</div>`;
             setTimeout(() => location.reload(), 900); return;
           }
           if (T.cfg.named && T.cfg.tdName) { await T.gstore.prefsSet(T.cfg).catch(() => {}); location.reload(); return; }   // 舊使用者搬完家：設定沿用

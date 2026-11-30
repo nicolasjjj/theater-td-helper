@@ -422,6 +422,7 @@
 <script>window.TDH_VERSION="2026.12.01-0135";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
+// 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
 (() => {
   const ua = navigator.userAgent || "";
   const inApp = /\bLine\//i.test(ua) ? "LINE" : /FBAN|FBAV|FB_IAB|Messenger/i.test(ua) ? "Facebook / Messenger" : /Instagram/i.test(ua) ? "Instagram" : /Notion/i.test(ua) ? "Notion" : /MicroMessenger/i.test(ua) ? "WeChat" : "";
@@ -431,41 +432,81 @@
     const u = new URL(location.href); u.searchParams.set("openExternalBrowser", "1");
     location.replace(u.toString()); return;
   }
-  const ios = /iPhone|iPad|iPod/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua), android = /Android/i.test(ua);
+  const br = ios ? "Safari" : "Chrome";
   const url = location.origin + "/";
+  // 使用分析：analytics.js 比這裡晚載入，先排隊，它載入後會一起送出
+  const track = (ev, p) => { try { const T = window.__tdh = window.__tdh || {}; (T._phq = T._phq || []).push([ev, Object.assign({ app: inApp, os: ios ? "ios" : android ? "android" : "other" }, p || {})]); } catch (e) {} };
+  // 直接跳到外部瀏覽器的網址
+  const outUrl = android
+    ? `intent://${location.host}/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`
+    : ios ? "x-safari-" + url : "";
   const show = () => {
     const ov = document.createElement("div"); ov.id = "tdhInApp";
     ov.innerHTML = `<style>
-      #tdhInApp{position:fixed;inset:0;z-index:2147483000;background:#f4f1ea;color:#1d1b18;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:auto;padding:calc(28px + env(safe-area-inset-top)) 22px 40px}
-      #tdhInApp .ic{width:64px;height:64px;border-radius:15px;display:block;margin-bottom:16px}
-      #tdhInApp h1{font-size:24px;margin:0 0 8px;font-weight:800}
-      #tdhInApp p{font-size:15.5px;line-height:1.7;margin:0 0 14px;color:#4a453e}
-      #tdhInApp .box{background:#fff;border:1.5px solid #e4ded2;border-radius:16px;padding:16px;margin:16px 0}
-      #tdhInApp ol{margin:0;padding-left:22px;font-size:15.5px;line-height:1.9}
+      #tdhInApp{position:fixed;inset:0;z-index:2147483000;background:#f4f1ea;color:#1d1b18;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:auto;padding:calc(22px + env(safe-area-inset-top)) 20px 40px}
+      #tdhInApp .hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+      #tdhInApp .ic{width:48px;height:48px;border-radius:12px;display:block}
+      #tdhInApp .nm{font-size:19px;font-weight:800;line-height:1.2}#tdhInApp .nm small{display:block;font-size:13px;font-weight:400;color:#6e685f;margin-top:2px}
+      #tdhInApp .ia-slogan{all:unset;display:block;font-size:23px;font-weight:800;line-height:1.3;margin:2px 0 4px;color:#2f5d50}
+      #tdhInApp .ia-slogan2{all:unset;display:block;font-size:14.5px;line-height:1.5;color:#4a453e;margin-bottom:12px}
+      #tdhInApp .peek{display:flex;gap:10px;overflow-x:auto;margin:4px -20px 16px;padding:2px 20px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+      #tdhInApp .peek::-webkit-scrollbar{display:none}
+      #tdhInApp .peek figure{margin:0;flex:0 0 33%;scroll-snap-align:start}
+      #tdhInApp .peek img{width:100%;display:block;border-radius:14px}
+      #tdhInApp .peek figcaption{font-size:12px;color:#4a453e;text-align:center;margin-top:6px;font-weight:600}
+      #tdhInApp h1{font-size:21px;margin:0 0 6px;font-weight:800}
+      #tdhInApp p{font-size:15px;line-height:1.65;margin:0 0 12px;color:#4a453e}
       #tdhInApp b{color:#2f5d50}
-      #tdhInApp .url{font-size:14px;background:#f4f1ea;border-radius:10px;padding:10px 12px;word-break:break-all;margin:10px 0}
-      #tdhInApp button{width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:16px;font-weight:700;background:#2f5d50;color:#fff;cursor:pointer}
-      #tdhInApp .skip{background:transparent;color:#8a8378;font-weight:400;font-size:13.5px;text-decoration:underline;margin-top:10px}
+      #tdhInApp button{width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:16.5px;font-weight:700;background:#2f5d50;color:#fff;cursor:pointer}
+      #tdhInApp .box{background:#fff;border:1.5px solid #e4ded2;border-radius:16px;padding:14px 16px;margin:14px 0}
+      #tdhInApp .box h2{font-size:15px;margin:0 0 8px}
+      #tdhInApp ol{margin:0 0 10px;padding-left:22px;font-size:15px;line-height:1.85}
+      #tdhInApp .url{font-size:14px;background:#f4f1ea;border-radius:10px;padding:10px 12px;word-break:break-all;margin:8px 0 10px}
+      #tdhInApp .ghost{background:#e7efe9;color:#2f5d50}
+      #tdhInApp .hint{display:none;font-size:14px;color:#9a4f0f;background:#fbe8d8;border-radius:10px;padding:9px 12px;margin:10px 0 0}
+      #tdhInApp .skip{background:transparent;color:#8a8378;font-weight:400;font-size:13.5px;text-decoration:underline;margin-top:6px}
+      @media (prefers-color-scheme:dark){#tdhInApp .ia-slogan{color:#8cc7ad}#tdhInApp .ia-slogan2{color:#c9c3b8}#tdhInApp{background:#1b1a18;color:#eee}#tdhInApp p,#tdhInApp .peek figcaption{color:#c9c3b8}#tdhInApp .box{background:#262522;border-color:#3a3833}#tdhInApp .url{background:#1b1a18}#tdhInApp b{color:#8cc7ad}#tdhInApp .ghost{background:#2c3a33;color:#bfe3d0}}
     </style>
-    <img class="ic" src="/icon-192.png?v=3" alt="">
-    <h1>請用 ${ios ? "Safari" : "Chrome"} 打開劇場幫幫</h1>
-    <p>你現在是在 <b>${inApp}</b> 裡面的瀏覽器。這裡沒辦法記住你的登入和設定，Google 登入也可能失敗。</p>
-    <div class="box"><ol>
-      <li>按下面的「複製網址」</li>
-      <li>打開 <b>${ios ? "Safari" : "Chrome"}</b></li>
-      <li>在上方網址列貼上，前往</li></ol>
+    <div class="hd"><img class="ic" src="/icon-192.png?v=3" alt=""><div class="nm">劇場幫幫<small>給劇場人的案子管理工具</small></div></div>
+    <div class="ia-slogan">一個 App 搞定所有案子管理</div>
+    <div class="ia-slogan2">找人、排班、打卡、時段表、日曆，全部在同一個地方</div>
+    <div class="peek" aria-label="App 畫面預覽">
+      <figure><img src="/peek/1.jpg?v=5" alt="找人" loading="lazy"><figcaption>找人：勾案子、複製訊息</figcaption></figure>
+      <figure><img src="/peek/2.jpg?v=5" alt="打卡" loading="lazy"><figcaption>每天打卡，段數自動算</figcaption></figure>
+      <figure><img src="/peek/3.jpg?v=5" alt="時段表" loading="lazy"><figcaption>時段表一鍵變 Google 試算表</figcaption></figure>
+    </div>
+    <h1>用 ${br} 打開就能開始</h1>
+    <p>你現在在 <b>${inApp}</b> 裡面的瀏覽器，這裡記不住登入，Google 登入也常常失敗。換到 ${br} 只要一下下。</p>
+    ${outUrl ? `<button id="tdhIAGo">用 ${br} 打開</button><div class="hint" id="tdhIAHint">沒有跳過去嗎？用下面的方法，一樣很快。</div>` : ""}
+    <div class="box">
+      ${outUrl ? "<h2>沒反應的話：</h2>" : ""}
+      <ol><li>按右上角或右下角的「⋯」</li><li>選「${ios ? "在外部瀏覽器開啟／在 Safari 中打開" : "用瀏覽器開啟／在 Chrome 中開啟"}」</li></ol>
+      <p style="font-size:14px;margin:0">找不到的話，複製網址到 ${br} 貼上：</p>
       <div class="url">${url}</div>
-      <button id="tdhIACopy">複製網址</button></div>
-    <p style="font-size:14px">也可以按右上角或右下角的「⋯」/ 分享按鈕，選「${ios ? "在 Safari 中打開" : "用瀏覽器開啟"}」。</p>
+      <button class="${outUrl ? "ghost" : ""}" id="tdhIACopy">複製網址</button></div>
     <button class="skip" id="tdhIASkip">我知道了，還是在這裡繼續</button>`;
     document.body.appendChild(ov);
+    track("inapp_wall_shown");
+    const go = ov.querySelector("#tdhIAGo");
+    if (go) go.onclick = () => {
+      track("inapp_open_clicked");
+      let left = false; const onHide = () => { left = true; };
+      document.addEventListener("visibilitychange", onHide, { once: true });
+      location.href = outUrl;
+      setTimeout(() => {
+        document.removeEventListener("visibilitychange", onHide);
+        if (!left && document.visibilityState === "visible") { ov.querySelector("#tdhIAHint").style.display = "block"; track("inapp_open_failed"); }
+      }, 1600);
+    };
     ov.querySelector("#tdhIACopy").onclick = async (e) => {
       const b = e.currentTarget;
       try { await navigator.clipboard.writeText(url); }
       catch (x) { const t = document.createElement("textarea"); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (y) {} t.remove(); }
-      b.textContent = "已複製！到 " + (ios ? "Safari" : "Chrome") + " 貼上";
+      b.textContent = "已複製！到 " + br + " 貼上";
+      track("inapp_copy_clicked");
     };
-    ov.querySelector("#tdhIASkip").onclick = () => ov.remove();
+    ov.querySelector("#tdhIASkip").onclick = () => { track("inapp_skip_clicked"); ov.remove(); };
   };
   if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
 })();
@@ -1968,8 +2009,7 @@
       body = whoCard(c, false);
     } else body = chooseCard();
     ov.innerHTML = `<div class="tdh-in">
-      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1><div class="sub">給劇場人的排班、找人、時段表小幫手</div>`}
-      ${ios && !standalone && !force ? `<div class="tdh-tip"><b>📱 iPhone 請先加到主畫面再設定</b><br>Safari 和主畫面的捷徑各自存設定，在這裡設定好，從主畫面打開還要再設定一次。<br>做法：按下方的「分享」→「加入主畫面」→ 從主畫面打開「劇場幫幫」再設定。<br><button type="button" class="ghost" id="tdhTipOk" style="margin-top:8px;padding:6px 12px;font-size:13px;border:0;border-radius:999px;background:#f3e3bd">我只要在 Safari 用，繼續</button></div>` : ""}
+      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1><div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}
       ${body}
       <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、IG 裡面的內建瀏覽器不會記住登入。</div>
     </div>`;
@@ -1995,10 +2035,10 @@
         const done = async () => {
           // 換手機、重新加到主畫面：從雲端把之前的設定拿回來，直接進去
           const pf = await T.gstore.prefsGet();
-          if (pf && pf.tdName) {
+          if (pf && (pf.tdName || pf.role || pf.team)) {   // 名字可以留空：有任何一項設定就算設定過
             T.setCfg(Object.assign({}, pf, { named: true }));
             try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
-            $("tdhGStep").innerHTML = `<div class="ok">✓ 歡迎回來，${esc(pf.tdName)}！已經找回你的設定</div>`;
+            $("tdhGStep").innerHTML = `<div class="ok">✓ 歡迎回來${pf.tdName ? "，" + esc(pf.tdName) : ""}！已經找回你的設定</div>`;
             setTimeout(() => location.reload(), 900); return;
           }
           if (T.cfg.named && T.cfg.tdName) { await T.gstore.prefsSet(T.cfg).catch(() => {}); location.reload(); return; }   // 舊使用者搬完家：設定沿用
@@ -4144,6 +4184,7 @@
     const tapSel = (st) => st[3] && String(st[3]).startsWith("tap:") ? st[3].slice(4) : "";
     const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || (tapSel(st) && vis(tapSel(st))) || name === "main" || name === "news");
     let undo = null;   // 教學時幫忙打開的畫面，離開這一步時關掉
+    try { T.track && T.track("tour_started", { tour: name, total: S.length }); } catch (e) {}
     if (!S.length) { if (onDone) onDone(); return; }
     let i = 0;
     const el = document.createElement("div"); el.className = "tdh-tour";
@@ -4204,10 +4245,11 @@
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
-    const done = () => { if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
-    el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else done(); };
+    let how = "todo";   // 使用分析：怎麼離開教學（done 看完、skip 跳過、todo 點了待辦）
+    const done = () => { try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else { how = "done"; done(); } };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
-    el.querySelector(".tt-skip").onclick = done;
+    el.querySelector(".tt-skip").onclick = () => { how = "skip"; done(); };
     draw(); requestAnimationFrame(() => el.classList.add("in"));
   }
   const showTour = (onDone) => runTour("main", onDone);
@@ -4300,7 +4342,60 @@
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
     if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); });
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
+    a2hsLater();
   }, 900));
+
+  // ---------- iPhone：設定好、教學看完之後，才建議「加到主畫面」 ----------
+  // 2026-12-01：原本在設定頁最上面就請大家先去加主畫面，很多人直接離開。現在設定存在雲端，從主畫面打開只要再登入一次就會找回設定。
+  const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isPWA = () => window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  function showA2HS(force) {
+    if (document.getElementById("tdhA2hs")) return;
+    if (!force) {
+      if (!isIOS || isPWA() || !T.cfg.named || ls("tdh.a2hs.off")) return;
+      const n = +(ls("tdh.a2hs.n") || 0), last = ls("tdh.a2hs.day") || "", today = new Date().toISOString().slice(0, 10);
+      if (n >= 3 || last === today) return;   // 一天最多一次，總共最多三次
+      ls("tdh.a2hs.n", String(n + 1)); ls("tdh.a2hs.day", today);
+    }
+    const SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+    const el = document.createElement("div"); el.id = "tdhA2hs";
+    el.innerHTML = `<style>
+      #tdhA2hs{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;opacity:0;transition:opacity .2s}
+      #tdhA2hs.in{opacity:1}
+      #tdhA2hs .sh{width:100%;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:20px 20px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s}
+      #tdhA2hs.in .sh{transform:none}
+      #tdhA2hs h2{font-size:19px;margin:0 0 6px}
+      #tdhA2hs p{font-size:14.5px;line-height:1.6;margin:0 0 10px;color:var(--muted,#6e685f)}
+      #tdhA2hs ol{margin:4px 0 12px;padding-left:22px;font-size:15px;line-height:1.9}
+      #tdhA2hs .ok{background:#e4f2e8;color:#23784b;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55;margin-bottom:14px}
+      #tdhA2hs button{width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:16px;font-weight:700;background:var(--accent,#2f5d50);color:var(--accent-ink,#fff)}
+      #tdhA2hs .no{background:transparent;color:var(--muted,#8a8378);font-weight:400;font-size:13.5px;padding:10px;margin-top:4px}
+    </style><div class="sh" role="dialog" aria-label="加到主畫面">
+      <h2>📱 加到主畫面，下次一點就開</h2>
+      <p>像 App 一樣全螢幕，打卡、找人都更快。</p>
+      <ol><li>按 Safari 下方的分享按鈕 ${SHARE}</li><li>往下滑，選「加入主畫面」</li><li>從主畫面打開「劇場幫幫」，按一次「登入 Google」</li></ol>
+      <div class="ok">✓ 你的設定和資料都存在雲端，從主畫面打開登入後會自動找回，不用重新設定。</div>
+      <button type="button" class="y">知道了</button><button type="button" class="no">不要再提醒</button></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("in"));
+    try { T.track && T.track("pwa_tip_shown", { n: +(ls("tdh.a2hs.n") || 0) }); } catch (e) {}
+    const close = (how) => { try { T.track && T.track("pwa_tip_dismissed", { how }); } catch (e) {} if (how === "never") ls("tdh.a2hs.off", "1"); el.classList.remove("in"); setTimeout(() => el.remove(), 220); };
+    el.querySelector(".y").onclick = () => close("ok");
+    el.querySelector(".no").onclick = () => close("never");
+    el.onclick = (e) => { if (e.target === el) close("outside"); };
+  }
+  // 等教學、設定畫面都關掉，再多等幾秒才出現（不要一進來就打斷）
+  function a2hsLater() {
+    if (!isIOS || isPWA()) return;
+    let calm = 0, tries = 0;
+    const tick = () => {
+      if (++tries > 120) return;   // 最多等 4 分鐘
+      const busy = document.querySelector(".tdh-tour,.tdh-ov,#tdhInApp,.modal.on,.mg-modal");
+      calm = busy ? 0 : calm + 1;
+      if (calm >= 3) showA2HS(false); else setTimeout(tick, 2000);
+    };
+    setTimeout(tick, 4000);
+  }
+  T.showA2HS = showA2HS;
 })();
 
 </script>
@@ -4357,6 +4452,9 @@
   });
 
   T.track = (ev, props) => { try { ph.capture(ev, props || {}); } catch (e) {} };
+  // 比這支程式早執行的地方（例如內建瀏覽器提示頁）先把事件排在 T._phq，這裡一起送出
+  try { (T._phq || []).forEach(([ev, p]) => T.track(ev, p)); } catch (e) {}
+  T._phq = { push: ([ev, p]) => T.track(ev, p) };
 
   // ---------- 每個事件都帶的資訊：職稱、組別、資料存哪、介面版本、是否從主畫面打開 ----------
   const pwa = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -4433,10 +4531,14 @@
       T.track("case_completed", info);
     } catch (e) {}
   };
-  const changed = (st, id, vals) => {
+  // 這筆案子是不是【測試】資料（打卡、排班要分開算，不然試玩會被當成真的在用）
+  const sampleOf = async (st, id) => {
+    try { if (!st.load || !id) return false; const c = await st.load(); const rec = c && c.byId && c.byId[String(id).replace(/-/g, "").slice(0, 32).toLowerCase()]; return !!(rec && isSample(rec.v)); } catch (e) { return false; }
+  };
+  const changed = async (st, id, vals) => {
     if (!vals) return;
     const k = Object.keys(vals);
-    if (k.includes("打卡")) T.track("punch_recorded");
+    if (k.includes("打卡")) T.track("punch_recorded", { is_sample: await sampleOf(st, id) });
     if (k.includes("封存") && vals["封存"]) T.track("case_archived");
     if (k.includes("我的出席")) T.track("attendance_updated");
     checkDone(st, id);
@@ -4456,7 +4558,7 @@
     };
     if (update) st.update = async function (kind, id, vals) { const r = await update.apply(this, arguments); try { if (kind === "cases") changed(st, id, vals); } catch (e) {} return r; };
     if (updateProps) st.updateProps = async function (id, props) { const r = await updateProps.apply(this, arguments); try { const v = {}; Object.keys(props || {}).forEach(k => { v[(T.BACK || {})[k] || k] = props[k]; }); changed(st, id, v); } catch (e) {} return r; };
-    if (updateContent) st.updateContent = async function () { const r = await updateContent.apply(this, arguments); T.track("calltime_updated"); return r; };
+    if (updateContent) st.updateContent = async function (pageId) { const r = await updateContent.apply(this, arguments); T.track("calltime_updated", { is_sample: typeof pageId === "string" ? await sampleOf(st, pageId) : false }); return r; };
     if (remove) st.remove = async function (kind) { const r = await remove.apply(this, arguments); T.track("record_deleted", { kind }); return r; };
   };
   wrapStore(T.gstore); wrapStore(T.nstore);
@@ -4474,7 +4576,6 @@
     ["#drSync, #tdhCalNow", () => ["calendar_sync_clicked", {}]],
     ["#tdhCalOn", () => ["calendar_enabled", {}]],
     ["#tdhCalOff", () => ["calendar_disabled", {}]],
-    ["#tdhTour", () => ["tour_started", {}]],
     ["#findView .tab[data-f]", (el) => ["filter_used", { filter: el.dataset.f }]],
   ];
   document.addEventListener("click", (e) => {

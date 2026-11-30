@@ -145,6 +145,7 @@
     const tapSel = (st) => st[3] && String(st[3]).startsWith("tap:") ? st[3].slice(4) : "";
     const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || (tapSel(st) && vis(tapSel(st))) || name === "main" || name === "news");
     let undo = null;   // 教學時幫忙打開的畫面，離開這一步時關掉
+    try { T.track && T.track("tour_started", { tour: name, total: S.length }); } catch (e) {}
     if (!S.length) { if (onDone) onDone(); return; }
     let i = 0;
     const el = document.createElement("div"); el.className = "tdh-tour";
@@ -205,10 +206,11 @@
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
-    const done = () => { if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
-    el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else done(); };
+    let how = "todo";   // 使用分析：怎麼離開教學（done 看完、skip 跳過、todo 點了待辦）
+    const done = () => { try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else { how = "done"; done(); } };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
-    el.querySelector(".tt-skip").onclick = done;
+    el.querySelector(".tt-skip").onclick = () => { how = "skip"; done(); };
     draw(); requestAnimationFrame(() => el.classList.add("in"));
   }
   const showTour = (onDone) => runTour("main", onDone);
@@ -301,5 +303,58 @@
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
     if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); });
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
+    a2hsLater();
   }, 900));
+
+  // ---------- iPhone：設定好、教學看完之後，才建議「加到主畫面」 ----------
+  // 2026-12-01：原本在設定頁最上面就請大家先去加主畫面，很多人直接離開。現在設定存在雲端，從主畫面打開只要再登入一次就會找回設定。
+  const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isPWA = () => window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  function showA2HS(force) {
+    if (document.getElementById("tdhA2hs")) return;
+    if (!force) {
+      if (!isIOS || isPWA() || !T.cfg.named || ls("tdh.a2hs.off")) return;
+      const n = +(ls("tdh.a2hs.n") || 0), last = ls("tdh.a2hs.day") || "", today = new Date().toISOString().slice(0, 10);
+      if (n >= 3 || last === today) return;   // 一天最多一次，總共最多三次
+      ls("tdh.a2hs.n", String(n + 1)); ls("tdh.a2hs.day", today);
+    }
+    const SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+    const el = document.createElement("div"); el.id = "tdhA2hs";
+    el.innerHTML = `<style>
+      #tdhA2hs{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;opacity:0;transition:opacity .2s}
+      #tdhA2hs.in{opacity:1}
+      #tdhA2hs .sh{width:100%;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:20px 20px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s}
+      #tdhA2hs.in .sh{transform:none}
+      #tdhA2hs h2{font-size:19px;margin:0 0 6px}
+      #tdhA2hs p{font-size:14.5px;line-height:1.6;margin:0 0 10px;color:var(--muted,#6e685f)}
+      #tdhA2hs ol{margin:4px 0 12px;padding-left:22px;font-size:15px;line-height:1.9}
+      #tdhA2hs .ok{background:#e4f2e8;color:#23784b;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55;margin-bottom:14px}
+      #tdhA2hs button{width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:16px;font-weight:700;background:var(--accent,#2f5d50);color:var(--accent-ink,#fff)}
+      #tdhA2hs .no{background:transparent;color:var(--muted,#8a8378);font-weight:400;font-size:13.5px;padding:10px;margin-top:4px}
+    </style><div class="sh" role="dialog" aria-label="加到主畫面">
+      <h2>📱 加到主畫面，下次一點就開</h2>
+      <p>像 App 一樣全螢幕，打卡、找人都更快。</p>
+      <ol><li>按 Safari 下方的分享按鈕 ${SHARE}</li><li>往下滑，選「加入主畫面」</li><li>從主畫面打開「劇場幫幫」，按一次「登入 Google」</li></ol>
+      <div class="ok">✓ 你的設定和資料都存在雲端，從主畫面打開登入後會自動找回，不用重新設定。</div>
+      <button type="button" class="y">知道了</button><button type="button" class="no">不要再提醒</button></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("in"));
+    try { T.track && T.track("pwa_tip_shown", { n: +(ls("tdh.a2hs.n") || 0) }); } catch (e) {}
+    const close = (how) => { try { T.track && T.track("pwa_tip_dismissed", { how }); } catch (e) {} if (how === "never") ls("tdh.a2hs.off", "1"); el.classList.remove("in"); setTimeout(() => el.remove(), 220); };
+    el.querySelector(".y").onclick = () => close("ok");
+    el.querySelector(".no").onclick = () => close("never");
+    el.onclick = (e) => { if (e.target === el) close("outside"); };
+  }
+  // 等教學、設定畫面都關掉，再多等幾秒才出現（不要一進來就打斷）
+  function a2hsLater() {
+    if (!isIOS || isPWA()) return;
+    let calm = 0, tries = 0;
+    const tick = () => {
+      if (++tries > 120) return;   // 最多等 4 分鐘
+      const busy = document.querySelector(".tdh-tour,.tdh-ov,#tdhInApp,.modal.on,.mg-modal");
+      calm = busy ? 0 : calm + 1;
+      if (calm >= 3) showA2HS(false); else setTimeout(tick, 2000);
+    };
+    setTimeout(tick, 4000);
+  }
+  T.showA2HS = showA2HS;
 })();
