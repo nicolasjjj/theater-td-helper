@@ -399,13 +399,19 @@
   #shotLayer{z-index:10050}
   .tdh-crewcase .day .crew,.tdh-crewcase .day .crewx{display:none!important}
   .tax-hint{margin-top:1.2em;font-size:.8em;color:#8a8378;line-height:1.5}
+  .crewlist .shot-tb.grid{border:1.5px solid #d9d4ca;margin-top:.3em}
+  .crewlist .shot-tb.grid th,.crewlist .shot-tb.grid td{border:1px solid #e3ded5;padding:.5em .65em;vertical-align:middle}
+  .crewlist .shot-tb.grid th{background:#faf8f4}
+  .crewlist .shot-tb.grid tr.hd th,.crewlist .shot-tb.grid tr.hd td{background:#f3efe6;color:#2f5d50;font-size:.78em;font-weight:700;letter-spacing:.05em;padding:.45em .65em}
+  .crewlist .shot-tb.grid tr.hd td.n{color:#2f5d50}
+  .crewlist .shot-tb.grid td.n{color:#a29b90}.crewlist .shot-tb.grid td.n b{color:#1d1b18}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="劇場幫幫">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1015";</script>
+<script>window.TDH_VERSION="2026.11.30-1020";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -5722,9 +5728,11 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const wOf = (r) => { if (wks.length < 2) return 0; const k = r.date ? monday(r.date) : null;
       if (k === null) return /拆台|卸車/.test(r.label) ? wks.length : 1; if (k < wks[0]) return 1; const i = wks.indexOf(k); return i >= 0 ? i + 1 : (k > wks[wks.length - 1] ? wks.length : 1); };
     let prevW = null;
-    const tb = (rs) => `<table class="shot-tb">${rs.map(r => { const w = wOf(r), brk = w && prevW !== null && w !== prevW; prevW = w;
+    const fq = new Map(); rows.forEach((r, i) => r.names.forEach((n, j) => { const o = fq.get(n) || { c: 0, f: i * 1000 + j }; o.c++; fq.set(n, o); }));
+    rows.forEach(r => { r.names = [...r.names].sort((a, b) => (fq.get(b).c - fq.get(a).c) || (fq.get(a).f - fq.get(b).f)); });   // 全程的人排前面
+    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td></tr>${rs.map(r => { const w = wOf(r), brk = w && prevW !== null && w !== prevW; prevW = w;
       return `<tr class="${w ? `cwk cwk${((w - 1) % 4) + 1}` : ""}${brk ? " cwk-brk" : ""}"><th>${esc(r.when)}${r.label ? `<em>${esc(r.label)}</em>` : ""}</th>
-        <td>${tdOf(r) ? `<span class="nm"><mark class="hl">${esc(tdOf(r))}</mark>${r.names.length ? "、" : ""}</span>` : ""}${r.names.filter(n => n !== tdOf(r)).map((n, k, a) => `<span class="nm">${esc(n)}${k < a.length - 1 ? "、" : ""}</span>`).join("")}</td><td class="n"><b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>人</td></tr>`; }).join("")}</table>`;
+        <td>${tdOf(r) ? `<span class="nm"><mark class="hl">${esc(tdOf(r))}</mark>${r.names.length ? "、" : ""}</span>` : ""}${r.names.filter(n => n !== tdOf(r)).map((n, k, a) => `<span class="nm">${esc(n)}${k < a.length - 1 ? "、" : ""}</span>`).join("")}</td><td class="n"><b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>位</td></tr>`; }).join("")}</table>`;
     const vn = [...new Set((c.venueIds || []).map(id => venueNames[id]).filter(Boolean))].join("、");
     return `<div class="shot-card crewlist"><div class="shot-k">${window.TEAM()}人員名單</div><div class="shot-t">${esc(showName(c))}</div>${vn ? `<div class="shot-v">@${esc(vn)}</div>` : ""}
       <div class="shot-s">${md(c.start)}${c.end > c.start ? " – " + md(c.end) : ""}・<mark class="hl">${window.ROLE()} ${tdAll}</mark>・人數含${window.ROLE()}</div>

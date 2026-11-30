@@ -134,3 +134,14 @@ _a = """      <div class="tax-l">統編</div><div class="tax-v num">${esc(inf.ta
 assert h.count(_a) == 1
 h = h.replace(_a, """      <div class="tax-l">統編</div><div class="tax-v num">${esc(inf.tax || "（未填）")}</div>${!inf.head || !inf.tax ? `<div class="tax-hint">到案子看板的「基本資料」填好抬頭、統編，這裡就會出現</div>` : ""}</div>`;""", 1)
 h = h.replace("</style>", "  .tax-hint{margin-top:1.2em;font-size:.8em;color:#8a8378;line-height:1.5}\n</style>", 1)
+
+# 人員名單截圖：格子表（日期／人員／人數），全程的人排前面，單位「位」
+_a = '    let prevW = null;\n    const tb = (rs) => `<table class="shot-tb">${rs.map(r => { const w = wOf(r), brk = w && prevW !== null && w !== prevW; prevW = w;'
+assert _a in h
+h = h.replace(_a, '    let prevW = null;\n    const fq = new Map(); rows.forEach((r, i) => r.names.forEach((n, j) => { const o = fq.get(n) || { c: 0, f: i * 1000 + j }; o.c++; fq.set(n, o); }));\n    rows.forEach(r => { r.names = [...r.names].sort((a, b) => (fq.get(b).c - fq.get(a).c) || (fq.get(a).f - fq.get(b).f)); });   // 全程的人排前面\n    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td></tr>${rs.map(r => { const w = wOf(r), brk = w && prevW !== null && w !== prevW; prevW = w;', 1)
+_a = '<td class="n"><b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>人</td></tr>`; }).join("")}</table>`;\n    const vn = [...new Set((c.venueIds'
+assert _a in h
+h = h.replace(_a, '<td class="n"><b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>位</td></tr>`; }).join("")}</table>`;\n    const vn = [...new Set((c.venueIds', 1)
+_a = '</style>'
+assert _a in h
+h = h.replace(_a, '  .crewlist .shot-tb.grid{border:1.5px solid #d9d4ca;margin-top:.3em}\n  .crewlist .shot-tb.grid th,.crewlist .shot-tb.grid td{border:1px solid #e3ded5;padding:.5em .65em;vertical-align:middle}\n  .crewlist .shot-tb.grid th{background:#faf8f4}\n  .crewlist .shot-tb.grid tr.hd th,.crewlist .shot-tb.grid tr.hd td{background:#f3efe6;color:#2f5d50;font-size:.78em;font-weight:700;letter-spacing:.05em;padding:.45em .65em}\n  .crewlist .shot-tb.grid tr.hd td.n{color:#2f5d50}\n  .crewlist .shot-tb.grid td.n{color:#a29b90}.crewlist .shot-tb.grid td.n b{color:#1d1b18}\n</style>', 1)

@@ -51,6 +51,7 @@ async def main():
         print("overflow", await pg.evaluate("(()=>{const w=document.querySelector('.mg-ctw');return [w.scrollWidth,w.clientWidth]})()"))
         await pg.evaluate("document.querySelector('.mg-ctw').scrollLeft=400"); await pg.wait_for_timeout(300); await shot("ct2")
         print("rows", await pg.evaluate("[...document.querySelectorAll('.mg-ct.wide tr')].map(r=>[...r.cells].map(c=>c.textContent).join('|'))"))
+        await pg.click('[data-shot="crew"]'); await pg.wait_for_timeout(3500); await shot("ct_shot")
         print("errors:", errs[:10])
         await b.close()
 asyncio.run(main())
