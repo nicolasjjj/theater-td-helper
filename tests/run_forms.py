@@ -102,6 +102,8 @@ async def main():
         print("checklist gone:", await pg.locator("#fmCaseSec .fm-done, #fmRemind").count() == 0, "| buttons:", await pg.locator("#fmCrew").count(), await pg.locator("#fmFillMe").count())
         await pg.evaluate("window.__shared=[]; navigator.share = function(o){window.__shared.push(o.text); return Promise.resolve()}; 1")
         await pg.click("#fmCrew"); await pg.wait_for_timeout(300); print("crew msg ok:", bool(await pg.evaluate("window.__shared[0]")))
+        await pg.evaluate("window.__tdh.forms.guide()"); await pg.wait_for_timeout(500); await shot("fm_guide")
+        print("guide link:", await pg.locator('.fm-ov a.fm-go[href*="icloud.com/shortcuts"]').count())
         await pg.goto(U + "/?f=" + TPL["i"]); await pg.wait_for_timeout(9000); await shot("fm_crewlink")
         print("crew link opened fill:", await pg.locator(".fm-ov").count())
         print("errors:", errs[:10])

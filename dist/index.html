@@ -411,7 +411,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.11.30-1726";</script>
+<script>window.TDH_VERSION="2026.11.30-1735";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 (() => {
@@ -5036,6 +5036,7 @@
   // 捷徑：把題目直接傳到劇場幫幫存好，只回傳短網址給「打開 URL」（網址太長 iPhone 會打不開）
   const SHORTCUT_JS = `function R(u){if(!u){completion('${SITE}/#ftpl=none');return}var j=decodeURIComponent(u.split('#ftpl=')[1]);fetch('${SITE}/api/forms',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:JSON.parse(j)})}).then(function(r){return r.json()}).then(function(x){completion(x&&x.t?'${SITE}/#fsaved='+x.t.i:'${SITE}/#ftpl=none')}).catch(function(){completion('${SITE}/#ftpl=none')})}${CORE}`;
   // 書籤：在表單頁面上把題目傳到劇場幫幫存好，再跳到短網址（iPhone 的 Safari 書籤也能用）
+  const SHORTCUT_URL = "https://www.icloud.com/shortcuts/c92db60f3294495b8de6a62305a987d5";
   const BOOKMARK_JS = `javascript:(function(){function R(u){if(!u){alert('讀不到題目：請確認這是 Google 表單，而且已經登入、看得到題目');return}var j=decodeURIComponent(u.split('#ftpl=')[1]);fetch('${SITE}/api/forms',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:JSON.parse(j)})}).then(function(r){return r.json()}).then(function(x){if(x&&x.t){location.href='${SITE}/#fsaved='+x.t.i}else{alert('沒有存成功，請再試一次')}}).catch(function(e){alert('沒有存成功：'+e.message)})}${CORE}})()`;
 
   // ---------- 範本 ----------
@@ -5177,23 +5178,27 @@
   function guide() {
     const [, b] = shell("讀取製作的表單");
     b.innerHTML = `<div class="fm-small">每份製作表單只要讀一次題目，之後大家點同一個連結就能一鍵填好。讀到的只有題目，沒有任何人的資料。</div>
-      <div class="fm-sec"><h2>第一次：在 Safari 加一個「讀表單」書籤</h2>
+      <div class="fm-sec"><h2>第一次：加入「劇場幫幫讀表單」捷徑（iPhone）</h2>
         <ol class="fm-steps">
-          <li>按下面的「複製書籤程式」。</li>
-          <li>在 <b>Safari</b> 隨便打開一個網頁，按下方的分享 → <b>加入書籤</b>，名稱改成 <b>劇場幫幫讀表單</b>，儲存。</li>
-          <li>按 Safari 下方的書籤圖示（打開的書本）→ 右下角 <b>編輯</b> → 點「劇場幫幫讀表單」。</li>
-          <li>把下面那一格的網址<b>全部刪掉</b>，貼上剛剛複製的程式，按完成。</li>
+          <li>按下面的「加入捷徑」，在捷徑 App 裡按 <b>加入捷徑</b>。</li>
+          <li>到「<b>設定</b>」→「<b>App</b>」→「<b>捷徑</b>」→「<b>進階</b>」，打開「<b>允許執行指令碼</b>」。</li>
         </ol>
-        <textarea class="fm-code" readonly id="fmBm">${esc(BOOKMARK_JS)}</textarea>
-        <button class="fm-go ghost" data-copy="fmBm">複製書籤程式</button>
-        <div class="fm-small" style="margin:4px 0">電腦也一樣：把這段存成瀏覽器書籤的網址就好。</div></div>
+        <a class="fm-go" href="${SHORTCUT_URL}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">加入捷徑</a></div>
       <div class="fm-sec"><h2>每次收到製作的表單</h2>
         <ol class="fm-steps">
           <li>一定要在 <b>Safari</b> 打開表單。在 Messenger、LINE 裡要先按 <b>⋯／指南針</b>，選「<b>在 Safari 中打開</b>」。</li>
           <li>確認已經登入 Google、看得到題目。</li>
-          <li>點網址列，在上面出現的書籤裡點 <b>劇場幫幫讀表單</b>（或打開書籤列表點它）。</li>
+          <li>按 Safari 的 <b>分享</b> → 往下找到 <b>劇場幫幫讀表單</b>。第一次會問能不能存取，兩次都按「允許」。</li>
           <li>會跳到劇場幫幫的「讀到表單了」，題目已經存好。</li>
         </ol></div>
+      <details class="fm-sec"><summary style="font-weight:700;cursor:pointer">Android 或電腦：用書籤</summary>
+        <ol class="fm-steps">
+          <li>按下面的「複製書籤程式」。</li>
+          <li>隨便把一個網頁加入書籤，名稱改成 <b>劇場幫幫讀表單</b>，再編輯這個書籤，把網址<b>全部換成</b>剛剛複製的程式。</li>
+          <li>之後打開表單、確認看得到題目，再點這個書籤（Android 可以在網址列打「劇場幫幫」叫出它）。</li>
+        </ol>
+        <textarea class="fm-code" readonly id="fmBm">${esc(BOOKMARK_JS)}</textarea>
+        <button class="fm-go ghost" data-copy="fmBm">複製書籤程式</button></details>
       <div class="fm-sec"><h2>也可以直接貼連結試試</h2>
         <div class="fm-small" style="margin:4px 0">如果製作的表單「不用登入」就能填，直接貼連結也讀得到。</div>
         <input class="fm-sel" id="fmLink" placeholder="貼上 Google 表單連結" autocomplete="off">
@@ -5203,7 +5208,7 @@
       const msg = b.querySelector("#fmMsg"); msg.textContent = "讀取中…";
       try {
         const r = await fetch("/api/form?u=" + encodeURIComponent(b.querySelector("#fmLink").value.trim())).then(x => x.json());
-        if (!r.ok) { msg.textContent = r.login ? "這份表單要登入 Google 才看得到題目，請用上面的捷徑讀。" : (r.detail || "讀不到"); return; }
+        if (!r.ok) { msg.textContent = r.login ? "這份表單要登入 Google 才看得到題目，請用上面的捷徑（或書籤）讀。" : (r.detail || "讀不到"); return; }
         const id = (String(r.url).match(/\/forms\/d\/e\/([\w-]+)/) || [])[1];
         const t = { i: id, t: r.title || "", q: r.items.filter(x => x.entry).map(x => [x.title, x.type, x.entry, x.options || [], x.required ? 1 : 0]) };
         b.closest(".fm-ov").remove(); gotTemplate(t);
