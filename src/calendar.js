@@ -32,7 +32,7 @@
     const base = (lines) => lines.concat(names.venue ? [`場館：${names.venue}`] : [], r["人力分配"] ? [`人力：${r["人力分配"]}`] : [], ["", "（劇場幫幫自動同步；在日曆上拖動日期，App 裡也會跟著改）"]).join("\n");
     const out = [];
     if (l && !att.off.includes("裝車")) out.push({
-      id: cid + "l0", summary: "裝車｜" + ttl, location: r["裝車地點"] || names.venue || "", description: base([`裝車 ${md(l)}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
+      id: cid + "l0", summary: "裝車｜" + ttl + ((r["裝車地點"] || names.venue) ? "@" + (r["裝車地點"] || names.venue) : ""), location: r["裝車地點"] || names.venue || "", description: base([`裝車 ${md(l)}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
       start: { date: l }, end: { date: plus(l, 1) }, status: "confirmed", transparency: "transparent",
       extendedProperties: { private: { tdh: "1", cid, k: "load", l } },
     });
@@ -45,7 +45,7 @@
     }
     const whole = blocks.length === 1 && blocks[0].s === s && blocks[0].e === e;
     blocks.forEach((bk, i) => out.push({
-      id: cid + "m" + i, summary: ttl, location: names.venue || "",
+      id: cid + "m" + i, summary: ttl + (names.venue ? "@" + names.venue : ""), location: names.venue || "",
       description: base([`進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`].concat(whole ? [] : [`我在：${md(bk.s)}${bk.e !== bk.s ? "–" + md(bk.e) : ""}${att.sub ? `（其他天 ${att.sub} 代班）` : ""}`])),
       start: { date: bk.s }, end: { date: plus(bk.e, 1) }, status: "confirmed", transparency: "transparent",
       extendedProperties: { private: { tdh: "1", cid, k: whole ? "main" : "part", s, e } },

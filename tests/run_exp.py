@@ -64,7 +64,7 @@ async def main():
         await pg.click('#punchView .ptabs button[data-t="exp"]'); await pg.wait_for_timeout(1500); await shot("ex0")
         img = str(ROOT / "tests" / "out" / "ct1.png")
         await pg.set_input_files("#exPick", img); await pg.wait_for_timeout(2500); await shot("ex_qr_card")
-        print("card", await pg.evaluate("[...document.querySelectorAll('.ex-card [data-k]')].map(i=>i.dataset.k+'='+i.value).join(' | ')"))
+        print("card", await pg.evaluate("[...document.querySelectorAll('.ex-card .kv.ie')].map(i=>i.dataset.ie+'='+i.querySelector('b').textContent).join(' | ')"))
         await pg.click('.ex-card [data-a="ok"]'); await pg.wait_for_timeout(2000)
         await pg.evaluate("window.__qrOff=true")
         await pg.set_input_files("#exPick", img); await pg.wait_for_timeout(2500); await shot("ex_ai_card")
@@ -74,12 +74,14 @@ async def main():
         await pg.click("#tsMake"); await pg.wait_for_timeout(5000)
         book = [b for b in fg.sheets.values() if any(v["title"] == "支出明細表" for v in b.values())][0]
         ex = [v for v in book.values() if v["title"] == "支出明細表"][0]["grid"]
+        ts = [v for v in book.values() if v["title"] == "時段表"][0]["grid"]
+        print("legend row", [r for r in ts if any("總計" == str(x) for x in r)][0][:6], "| next rows", [r[1][:20] if len(r)>1 else r for r in ts[-2:]])
         print("sheet exp", [r[1:8] for r in ex[2:5]], ex[2+15+ (0)][1:8] if len(ex)>17 else "")
         await pg.click('#punchView .ptabs button[data-t="exp"]'); await pg.wait_for_timeout(1500)
         await pg.evaluate("window.__qrOff=false")
         # 修改第一筆的日期成更早，看試算表會不會重新排序
         await pg.locator(".ex-it").nth(1).click(); await pg.wait_for_timeout(500)
-        await pg.fill('.ex-card [data-k="date"]', "2026-11-10"); await pg.click('.ex-card [data-a="ok"]'); await pg.wait_for_timeout(3000)
+        await pg.click('.ex-card .kv.ie[data-ie="date"]'); await pg.wait_for_timeout(500); await shot("ex_edit_open"); await pg.fill('.ex-card .ie-ed.open [data-v]', "2026-11-10"); await pg.click('.ex-card .ie-ed.open [data-ok]'); await pg.wait_for_timeout(400); await pg.click('.ex-card [data-a="ok"]'); await pg.wait_for_timeout(3000)
         print("after edit", [r[1:8] for r in ex[2:5]])
         await shot("ex_list2")
         print("errors:", errs[:10])

@@ -221,6 +221,7 @@
   .ex-card .ph img{width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:0 0 auto;cursor:zoom-in}
   .ex-card .ph .pdf{width:72px;height:96px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);flex:0 0 auto}
   .ex-card .tg{font-size:12px;line-height:1.6;color:var(--muted)}.ex-card .tg b{color:var(--accent)}.ex-card .tg .w{color:#c0803a}
+  .ex-kvs{margin:2px 0 0}.ex-kvs .kv>span{flex:0 0 68px}.ex-kvs .kv>b{word-break:break-all}
   .ex-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .ex-f label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
   .ex-f label.w2{grid-column:span 2}
@@ -233,6 +234,42 @@
   .ex-spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:exSpin .8s linear infinite;flex:0 0 auto}
   @keyframes exSpin{to{transform:rotate(360deg)}}`;
   document.head.appendChild(css);
+
+  // 卡片欄位：跟案子看板一樣，一列一個欄位、實線分隔，點一下展開編輯
+  const FIELDS = [["type", "單據類型"], ["date", "發票日期"], ["amount", "金額"], ["vendor", "廠商"], ["content", "內容"], ["number", "發票號碼"], ["note", "備註"]];
+  const showOf = (k, v) => {
+    if (v === "" || v === null || v === undefined) return `<i class="ph">點一下填寫</i>`;
+    if (k === "date") return esc(String(v).replace(/-/g, "/"));
+    if (k === "amount") return "$" + money(v);
+    return esc(v);
+  };
+  function editorOf(k, v) {
+    if (k === "type") return `<select data-v>${["", ...TYPES].map(t => `<option value="${esc(t)}" ${t === v ? "selected" : ""}>${t || "（選一個）"}</option>`).join("")}</select>`;
+    if (k === "date") return `<input type="date" data-v value="${esc(v)}">`;
+    if (k === "amount") return `<input inputmode="decimal" data-v value="${esc(v)}" placeholder="含稅總金額">`;
+    const ph = { vendor: "店名或公司名", content: "例如：電工膠帶、束帶", number: "AB12345678", note: "" }[k] || "";
+    return `<input data-v value="${esc(v)}" placeholder="${ph}" autocomplete="off"${k === "number" ? ' autocapitalize="characters"' : ""}>`;
+  }
+  function bindRows(el, x) {
+    const closeAll = () => el.querySelectorAll(".ie-ed.open").forEach(b => { b.classList.remove("open"); b.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!b.classList.contains("open")) b.firstElementChild.innerHTML = ""; }, 300); });
+    el.querySelectorAll(".kv.ie").forEach(row => row.onclick = () => {
+      const k = row.dataset.ie, box = el.querySelector(`[data-ied="${k}"]`);
+      if (box.classList.contains("open")) { closeAll(); return; }
+      closeAll();
+      box.firstElementChild.innerHTML = `<div class="ie-in">${editorOf(k, x[k] ?? "")}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" data-x>取消</button><button type="button" class="pri" data-ok>好</button></div>`;
+      row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
+      const f = box.querySelector("[data-v]"); if (f.tagName === "INPUT" && f.type !== "date") setTimeout(() => { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} }, 280);
+      box.querySelector("[data-x]").onclick = closeAll;
+      const ok = () => {
+        let v = f.value.trim();
+        if (k === "amount" && v !== "") { v = +v.replace(/[^\d.]/g, ""); if (isNaN(v)) { box.querySelector(".ie-err").textContent = "請填數字"; return; } }
+        if (k === "number") v = v.toUpperCase();
+        x[k] = v; row.querySelector("b").innerHTML = showOf(k, v); closeAll();
+      };
+      box.querySelector("[data-ok]").onclick = ok;
+      if (f.tagName === "INPUT") f.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) ok(); });
+    });
+  }
 
   function mount(box, c) {
     if (!box) return;
@@ -263,22 +300,16 @@
 
     function openCard(r, editing) {
       const x = r.x, el = document.createElement("div"); el.className = "ex-card";
+      const aiNote = editing ? "" : (x.note || ""); if (!editing) x.note = "";   // AI 的提醒放在上面，備註留給自己寫
       const dup = !editing && x.number && list.some(y => y.number === x.number);
       el.innerHTML = `<div class="ph">${r.thumb ? `<img src="${r.thumb}" alt="單據">` : r.isPdf ? `<div class="pdf">PDF</div>` : x.photo ? `<a href="${esc(x.photo)}" target="_blank" rel="noopener" class="pdf" style="text-decoration:none">照片 ↗</a>` : ""}
-        <div class="tg">${editing ? "修改這筆支出" : r.qr ? "<b>讀到電子發票 QR code</b>，日期、號碼、金額都是 QR 上的資料" : r.aiErr ? `<span class="w">${esc(r.aiErr)}</span>` : "<b>AI 讀好了</b>，請確認一下"}${dup ? `<br><span class="w">這張發票號碼已經記過了，確定要再加一次嗎？</span>` : ""}${x.note && !editing ? `<br><span class="w">${esc(x.note)}</span>` : ""}</div></div>
-        <div class="ex-f">
-          <label class="w2">單據類型<select data-k="type"><option value="">（選一個）</option>${TYPES.map(t => `<option ${x.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-          <label>發票日期<input type="date" data-k="date" value="${esc(x.date)}"></label>
-          <label>金額<input inputmode="decimal" data-k="amount" value="${esc(x.amount)}" placeholder="含稅總額"></label>
-          <label class="w2">廠商<input data-k="vendor" value="${esc(x.vendor)}" placeholder="店名或公司名"></label>
-          <label class="w2">內容<input data-k="content" value="${esc(x.content)}" placeholder="例如：電工膠帶、束帶"></label>
-          <label>發票號碼<input data-k="number" value="${esc(x.number)}" placeholder="AB12345678" autocapitalize="characters"></label>
-          <label>備註<input data-k="note" value="${esc(editing ? x.note : "")}"></label>
-        </div>
+        <div class="tg">${editing ? "修改這筆支出" : r.qr ? "<b>讀到電子發票 QR code</b>，日期、號碼、金額都是 QR 上的資料" : r.aiErr ? `<span class="w">${esc(r.aiErr)}</span>` : "<b>AI 讀好了</b>，請確認一下"}${dup ? `<br><span class="w">這張發票號碼已經記過了，確定要再加一次嗎？</span>` : ""}${aiNote ? `<br><span class="w">${esc(aiNote)}</span>` : ""}</div></div>
+        <div class="mg-kvs ex-kvs">${FIELDS.map(([k, lb]) => `<div class="kv ie" data-ie="${k}"><span>${lb}</span><b>${showOf(k, x[k])}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${k}"><div></div></div>`).join("")}</div>
         <div class="ex-btn">${editing ? `<button type="button" class="del" data-a="del">刪除</button>` : ""}<button type="button" data-a="no">${editing ? "取消" : "不要了"}</button><button type="button" class="pri" data-a="ok">${editing ? "儲存" : "確定加入"}</button></div>`;
       if (editing) { $("exNew").prepend(el); el.scrollIntoView({ behavior: "smooth", block: "center" }); } else $("exNew").appendChild(el);
       const im = el.querySelector(".ph img"); if (im) im.onclick = () => window.open(r.thumb, "_blank");
-      const read = () => { const o = Object.assign({}, x); el.querySelectorAll("[data-k]").forEach(i => { o[i.dataset.k] = i.value.trim(); }); o.number = o.number.toUpperCase(); o.amount = o.amount === "" ? "" : +String(o.amount).replace(/[^\d.]/g, ""); return o; };
+      bindRows(el, x);
+      const read = () => Object.assign({}, x);
       el.querySelector('[data-a="no"]').onclick = () => { el.remove(); if (r.thumb) URL.revokeObjectURL(r.thumb); };
       const del = el.querySelector('[data-a="del"]');
       if (del) del.onclick = async () => { if (!confirm(`刪除「${x.vendor || "這筆支出"}」$${money(x.amount)}？`)) return; el.remove(); await commit(list.filter(y => y.id !== x.id), "已刪除"); };

@@ -66,9 +66,10 @@
     const last = rows.length;
     const ft = row(), sumCol = (c) => `=SUM(${colL(c)}${personStart + 1}:${colL(c)}${last})`;
     ft[C.dEnd - 1 >= C.day0 ? C.dEnd - 1 : C.prep] = "總計"; ft[C.total] = sumCol(C.total); ft[C.pay] = sumCol(C.pay); ft[C.send] = sumCol(C.send);
+    const legEnd = C.dEnd - 1 >= C.day0 ? C.prep + 1 : C.prep;   // 午+／晚+／超+ 說明放在總計列左邊（姓名～前置）
+    ft[C.name] = "午+ 午餐誤餐　晚+ 晚餐誤餐　超+ 超過 22:00";
     rows.push(ft);
     rows.push(row());
-    const legR = rows.length; const lg = row(); lg[C.name] = "午+ 午餐誤餐　／　晚+ 晚餐誤餐　／　超+ 22:00後超時　／　空白：當天沒來"; rows.push(lg);
     const ruleR = rows.length; const ru = row(); ru[C.name] = ruleLines(s.late).join("\n"); rows.push(ru);
 
     // 支出明細表
@@ -113,16 +114,17 @@
         bg(G(last, last + 1, 0, W), P.totRow),
         tx(G(last, last + 1, 0, W), { fontSize: 12, bold: true }),
         tx(G(last, last + 1, C.send, C.send + 1), { fontSize: 12, bold: true, color: P.red }),
-        al(G(last, last + 1, C.prep, C.dEnd), "RIGHT"),
+        al(G(last, last + 1, legEnd, C.dEnd), "RIGHT"),
+        merge(G(last, last + 1, C.name, legEnd)),
+        tx(G(last, last + 1, C.name, legEnd), { color: P.warn, fontSize: 9 }, { horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE", wrapStrategy: "WRAP" }, "horizontalAlignment,verticalAlignment,wrapStrategy"),
         rowH(last, last + 1, 36),
         { updateBorders: { range: G(last, last + 1, 0, W), top: line(P.ink, "SOLID_MEDIUM"), bottom: line(P.ink, "SOLID_MEDIUM") } },
         rowH(last + 1, last + 2, 10),
         // 說明
-        merge(G(legR, legR + 1, C.name, W)), merge(G(ruleR, ruleR + 1, C.name, W)),
-        fmt(G(legR, ruleR + 1, 0, W), { horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" }, "horizontalAlignment,verticalAlignment"),
-        tx(G(legR, legR + 1, 0, W), { color: P.warn, fontSize: 9 }),
+        merge(G(ruleR, ruleR + 1, C.name, W)),
+        fmt(G(ruleR, ruleR + 1, 0, W), { horizontalAlignment: "LEFT", verticalAlignment: "MIDDLE" }, "horizontalAlignment,verticalAlignment"),
         tx(G(ruleR, ruleR + 1, 0, W), { color: P.muted, fontSize: 9 }),
-        rowH(legR, legR + 1, 24), rowH(ruleR, ruleR + 1, ruleLines(s.late).length * 15 + 12),
+        rowH(ruleR, ruleR + 1, ruleLines(s.late).length * 15 + 12),
         ...CW.map((px, k) => colW(k, k + 1, px)),
       ];
       // 組別：彩色色塊（表頭第一列）
