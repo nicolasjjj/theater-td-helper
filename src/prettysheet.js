@@ -1,6 +1,7 @@
   // ---------- 劇場幫幫：時段表（Google 試算表與 Excel 共用） ----------
   // 這段程式由 build.py 插進網頁本體，可以直接用網頁裡的 SLOTS、fmtSeg、lateSeg、md、wk、ruleLines、colL、rgb、EXP_TAB、EXP_ROWS。
   // 版面：一行標題 → 深色表頭（組別色塊＋日期）→ 每人兩列（上：上下班時間，下：段數）→ 總計 → 說明。不凍結。
+  const T_EXP = () => window.__tdh && window.__tdh.expense;
   function prettyPlan(s) {
     const P = { ink: "#1F1D1A", muted: "#6E685F", time: "#3F3B35", line: "#DDD8CE", head: "#2B2A27", head2: "#3A3833", white: "#FFFFFF",
       zebra: "#F6F4EF", seg: "#DDEBE3", segInk: "#24513F", totRow: "#E8E4DB", warn: "#C0803A", red: "#B3261E" };
@@ -14,7 +15,8 @@
     const CW = Array(W).fill(72);
     CW[C.pad] = 18; CW[C.name] = 118; CW[C.rate] = 64; CW[C.prep] = 104; CW[C.total] = 70; CW[C.pay] = 92; CW[C.send] = 92; CW[C.note] = 170;
     s.allCols.forEach((col, k) => { CW[C.day0 + k] = col.d.slot ? 64 : 72; });
-    const expRef = `'${EXP_TAB}'!G${2 + EXP_ROWS + 1}`;
+    const EXPS = (s.exps || []).slice(), NX = Math.max(EXP_ROWS, EXPS.length + 3);   // 支出明細：有記帳的話先填進去，格子不夠就多開幾列
+    const expRef = `'${EXP_TAB}'!G${2 + NX + 1}`;
     const lead = window.TDN();
 
     const rows = [];
@@ -71,8 +73,8 @@
 
     // 支出明細表
     const rows2 = [["", `${s.short}・支出明細`, "", "", "", "", "", ""], ["", "發票日期", "廠商", "內容", "單據類型", "發票號碼", "金額", "備註"]];
-    for (let i = 0; i < EXP_ROWS; i++) rows2.push(["", "", "", "", "", "", "", ""]);
-    rows2.push(["", "總計", "", "", "", "", `=SUM(G3:G${2 + EXP_ROWS})`, `←${lead}墊付總金額`]);
+    for (let i = 0; i < NX; i++) rows2.push(EXPS[i] && T_EXP() ? T_EXP().sheetRow(EXPS[i]) : ["", "", "", "", "", "", "", ""]);
+    rows2.push(["", "總計", "", "", "", "", `=SUM(G3:G${2 + NX})`, `←${lead}墊付總金額`]);
 
     const reqs = (SID, SID2, target = "sheets") => {
       const G = (a, b, c, d, sid = SID) => ({ sheetId: sid, startRowIndex: a, endRowIndex: b, startColumnIndex: c, endColumnIndex: d });

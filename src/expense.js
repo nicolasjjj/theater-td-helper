@@ -1,0 +1,316 @@
+// 劇場幫幫｜支出明細：拍發票／收據 → 讀 QR code（電子發票）或交給 AI 辨識 → 可編輯的卡片 → 存進案子
+// 存在案子的「支出」欄位（JSON 陣列）；照片存到「劇場幫幫 / 案名 / 支出單據」；
+// 已經建好時段表試算表的話，同步改寫「支出明細表」分頁（依日期由舊到新）。
+(() => {
+  const T = window.__tdh;
+  const TYPES = ["電子發票證明聯", "三聯式發票", "收銀機發票", "免用統一發票收據", "電子發票（QR 圖片）", "電子發票（文字表格）"];
+  const EXP_TAB = "支出明細表";
+  const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const idOf = (u) => { const m = String(u || "").replace(/-/g, "").match(/[0-9a-f]{32}/i); return m ? m[0].toLowerCase() : String(u || ""); };
+  const money = (n) => Math.round(+n || 0).toLocaleString("en-US");
+  const rid = () => Math.random().toString(36).slice(2, 10);
+  const toast = (m) => T.toast && T.toast(m);
+
+  // ---------- 誰可以用（先只開放給冠佑：Cloudflare 的 RECEIPT_USERS） ----------
+  let allowP = null;
+  T.expenseAllowed = () => allowP || (allowP = (async () => {
+    try {
+      if (!T.cfg || T.cfg.mode !== "google" || !T.google) return { ok: false };
+      const tok = await T.google.session();
+      const r = await fetch("/api/receipt/check", { headers: { Authorization: "Bearer " + tok } });
+      return r.ok ? await r.json() : { ok: false };
+    } catch (e) { return { ok: false }; }
+  })());
+  document.addEventListener("DOMContentLoaded", () => setTimeout(() => T.expenseAllowed().then(a => {
+    if (!a.ok) return;
+    T.expOn = true;
+    // 結案頁已經畫好了：重畫一次，讓「支出」分頁出現
+    if (document.querySelector('#punchView .ptabs button[data-t="sheet"]') && !document.querySelector('#punchView .ptabs button[data-t="exp"]')) { const b = document.querySelector("#punchView .ptabs button.on"); if (b) b.click(); }
+  }), 1500));
+
+  // ---------- 資料 ----------
+  async function recOf(caseId) {
+    const rows = await T.store().list("cases");
+    return rows.find(r => idOf(r.id) === idOf(caseId)) || null;
+  }
+  const parse = (r) => { try { const a = JSON.parse((r && r["支出"]) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const sorted = (a) => a.slice().sort((x, y) => String(x.date || "9999").localeCompare(String(y.date || "9999")) || (x.at || 0) - (y.at || 0));
+  async function listFor(caseId) { return sorted(parse(await recOf(caseId))); }
+  async function saveList(caseId, list) {
+    await T.store().update("cases", idOf(caseId), { "支出": list.length ? JSON.stringify(sorted(list)) : "" });
+  }
+
+  // ---------- 試算表的「支出明細表」每一列 ----------
+  const q = (s) => String(s).replace(/"/g, '""');
+  function sheetRow(x) {
+    const d = x.date ? x.date.replace(/-/g, "/") : "";
+    const note = String(x.note || "");
+    const nt = x.photo ? `=HYPERLINK("${q(x.photo)}","${q(note ? note + "（單據）" : "單據照片")}")` : note;
+    return ["", d, x.vendor || "", x.content || "", x.type || "", x.number || "", x.amount === "" || x.amount === null || x.amount === undefined ? "" : +x.amount, nt];
+  }
+  const sheetIdOf = (u) => { const m = String(u || "").match(/spreadsheets\/d\/([\w-]{20,})/); return m ? m[1] : (/^[\w-]{20,}$/.test(String(u || "")) ? String(u) : ""); };
+  // 已經建好的時段表：改寫支出明細表（格子不夠就在總計前面插入列，總計公式會自動跟著變）
+  async function syncSheet(rec, list) {
+    const sid = sheetIdOf(rec && rec["時段表試算表"]);
+    if (!sid) return "none";
+    const G = T.google, SS = `https://sheets.googleapis.com/v4/spreadsheets/${sid}`;
+    const meta = await G.api(`${SS}?fields=sheets.properties(sheetId,title)`);
+    const tab = (meta.sheets || []).map(s => s.properties).find(p => p.title === EXP_TAB);
+    if (!tab) return "none";
+    const col = await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B1:B1000`)}`);
+    const vals = (col.values || []).map(r => String((r || [])[0] || "").trim());
+    const tot = vals.findIndex((v, i) => i >= 2 && v === "總計");
+    if (tot < 0) return "none";
+    let cap = tot - 2;
+    const rows = sorted(list).map(sheetRow);
+    if (rows.length > cap) {
+      const add = rows.length - cap + 3;
+      await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: [{ insertDimension: { range: { sheetId: tab.sheetId, dimension: "ROWS", startIndex: tot - 1, endIndex: tot - 1 + add }, inheritFromBefore: true } }] } });
+      cap += add;
+    }
+    const blank = ["", "", "", "", "", "", "", ""];
+    const data = Array.from({ length: cap }, (_, i) => (rows[i] || blank).slice(1));
+    await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B3:H${2 + cap}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: data } });
+    return "ok";
+  }
+
+  // ---------- 照片：縮小、轉成 base64、上傳到雲端硬碟 ----------
+  function loadImg(file) {
+    return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res({ im, u }); im.onerror = () => rej(new Error("這張照片打不開")); im.src = u; });
+  }
+  function canvasOf(im, max) {
+    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement("canvas"); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); return cv;
+  }
+  const b64OfBlob = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
+  const blobOf = (cv) => new Promise(res => cv.toBlob(res, "image/jpeg", 0.85));
+  async function uploadPhoto(blob, name, caseTitle) {
+    const G = T.google, root = await G.rootFolder();
+    const nm = String(caseTitle || "案子").replace(/[\\/]/g, "／").trim() || "案子";
+    const dir = await G.folder("支出單據", await G.folder(nm, root));
+    const meta = { name, parents: [dir] };
+    const bd = "tdh" + rid(), tok = await G.token();
+    const body = new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: ${blob.type || "application/octet-stream"}\r\n\r\n`, blob, `\r\n--${bd}--`]);
+    const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": `multipart/related; boundary=${bd}` }, body });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.id) throw new Error((j.error && j.error.message) || "照片沒有上傳成功");
+    return `https://drive.google.com/file/d/${j.id}/view`;
+  }
+
+  // ---------- 電子發票 QR code ----------
+  let qrLib = null;
+  const loadJsQR = () => window.jsQR ? Promise.resolve(window.jsQR) : (qrLib || (qrLib = new Promise((res) => {
+    const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+    s.onload = () => res(window.jsQR || null); s.onerror = () => { qrLib = null; res(null); }; document.head.appendChild(s);
+  })));
+  async function readQRs(im) {
+    const out = [];
+    const add = (text, bytes) => { if (text && !out.some(o => o.text === text)) out.push({ text, bytes }); };
+    if ("BarcodeDetector" in window) {
+      try { const bd = new window.BarcodeDetector({ formats: ["qr_code"] }); (await bd.detect(im)).forEach(r => add(r.rawValue, null)); } catch (e) {}
+    }
+    if (out.length >= 2) return out;
+    const jsQR = await loadJsQR(); if (!jsQR) return out;
+    for (const max of [1400, 900, 2000]) {
+      const cv = canvasOf(im, max), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+      // 整張、左半、右半各找一次（證明聯有兩個 QR code）
+      for (const [x, w] of [[0, W], [0, Math.ceil(W * 0.55)], [Math.floor(W * 0.45), W - Math.floor(W * 0.45)]]) {
+        const d = ctx.getImageData(x, 0, w, H), r = jsQR(d.data, w, H, { inversionAttempts: "dontInvert" });
+        if (r) add(r.data, r.binaryData);
+      }
+      if (out.length >= 2) break;
+    }
+    return out;
+  }
+  const decodeName = (bytes, enc, fallback) => {
+    try { if (enc === "0" && bytes) return new TextDecoder("big5").decode(new Uint8Array(bytes)); } catch (e) {}
+    return fallback;
+  };
+  // 左邊 QR：發票號碼(10) 民國日期(7) 隨機碼(4) 銷售額(8,16進位) 總計(8,16進位) 買方統編(8) 賣方統編(8) 加密(24) :自訂:品項數:總品項數:編碼:品名:數量:單價…
+  function parseInvoice(qrs) {
+    let L = null, R = null;
+    for (const q0 of qrs) {
+      if (/^[A-Z]{2}\d{8}\d{7}\d{4}[0-9A-Fa-f]{16}\d{16}/.test(q0.text)) L = q0;
+      else if (/^\*\*/.test(q0.text)) R = q0;
+    }
+    if (!L) return null;
+    const s = L.text, roc = s.slice(10, 17);
+    const y = +roc.slice(0, 3) + 1911, date = `${y}-${roc.slice(3, 5)}-${roc.slice(5, 7)}`;
+    const amount = parseInt(s.slice(29, 37), 16);
+    const seller = s.slice(45, 53), buyer = s.slice(37, 45);
+    let items = [];
+    const tail = s.slice(77).split(":");
+    const enc = tail[4] || "1";
+    let rest = tail.slice(5);
+    if (R) rest = rest.concat(R.text.replace(/^\*\*/, "").split(":"));
+    if (enc === "2") rest = rest.map((v, i) => i % 3 === 0 ? (() => { try { return decodeURIComponent(escape(atob(v))); } catch (e) { return v; } })() : v);
+    for (let i = 0; i + 2 < rest.length + 2; i += 3) { const n = String(rest[i] || "").trim(); if (n && !/^\d+(\.\d+)?$/.test(n)) items.push(n); }
+    if (enc === "0" && L.bytes) {   // Big5：用原始位元組重新解一次品名
+      const t = decodeName(L.bytes, "0", ""); if (t) { const p = t.slice(77).split(":").slice(5); items = []; for (let i = 0; i < p.length; i += 3) if (p[i] && !/^\d+(\.\d+)?$/.test(p[i])) items.push(p[i].trim()); }
+    }
+    return { number: s.slice(0, 10), date, amount: isNaN(amount) ? "" : amount, vendorId: seller, buyerId: /^0+$/.test(buyer) ? "" : buyer, content: [...new Set(items)].join("、").slice(0, 40) };
+  }
+  const VK = "tdh.vendors";
+  const vendors = () => { try { return JSON.parse(localStorage.getItem(VK) || "{}"); } catch (e) { return {}; } };
+  const rememberVendor = (id, name) => { if (!/^\d{8}$/.test(String(id || "")) || !name) return; const v = vendors(); v[id] = name; try { localStorage.setItem(VK, JSON.stringify(v)); } catch (e) {} };
+
+  // ---------- AI 辨識 ----------
+  async function askAI(mime, b64, qr) {
+    const tok = await T.google.session();
+    const r = await fetch("/api/receipt", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ mime, data: b64, qr: qr || undefined }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail || j.error || ("AI " + r.status));
+    return j.r || {};
+  }
+
+  // 一張單據：讀 QR → 不夠的交給 AI → 回傳卡片用的資料
+  async function recognize(file, onStep) {
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+    const allow = await T.expenseAllowed();
+    let blob, b64, mime, thumb = "", qr = null;
+    if (isPdf) {
+      blob = file; mime = "application/pdf"; b64 = await b64OfBlob(file);
+    } else {
+      onStep("讀取照片…");
+      const { im, u } = await loadImg(file);
+      thumb = u;
+      onStep("找電子發票的 QR code…");
+      try { qr = parseInvoice(await readQRs(im)); } catch (e) { qr = null; }
+      const cv = canvasOf(im, 1800); blob = await blobOf(cv); mime = "image/jpeg"; b64 = await b64OfBlob(blob);
+    }
+    let x = { id: rid(), at: Date.now(), type: "", date: "", vendor: "", vendorId: "", content: "", number: "", amount: "", note: "", photo: "" };
+    if (qr) {
+      Object.assign(x, { type: "電子發票證明聯", date: qr.date, number: qr.number, amount: qr.amount, vendorId: qr.vendorId, content: qr.content });
+      x.vendor = vendors()[qr.vendorId] || "";
+    }
+    const needAI = !qr || !x.vendor || !x.content;
+    let aiErr = "";
+    if (needAI && allow.ai) {
+      onStep(qr ? "QR code 讀到了，請 AI 補上店名…" : "請 AI 讀這張單據…");
+      try {
+        const a = await askAI(mime, b64, qr);
+        if (!qr) Object.assign(x, { type: TYPES.includes(a.type) ? a.type : "", date: a.date || "", number: a.number || "", amount: a.amount === 0 || a.amount ? a.amount : "", vendorId: a.vendorId || "" });
+        x.vendor = x.vendor || a.vendor || ""; x.content = x.content || a.content || ""; x.note = a.note || "";
+        if (qr && TYPES.includes(a.type) && a.type !== "電子發票證明聯") x.type = a.type;   // 例如手機截圖的 QR
+      } catch (e) { aiErr = String(e.message || e); }
+    } else if (needAI && !qr) aiErr = allow.ai ? "" : "AI 辨識還沒開通，請自己填";
+    if (isPdf && !x.type) x.type = "電子發票（文字表格）";
+    return { x, blob, mime, thumb, isPdf, qr: !!qr, aiErr };
+  }
+
+  // ---------- 畫面 ----------
+  const css = document.createElement("style");
+  css.textContent = `
+  .ex-top{display:flex;align-items:flex-end;justify-content:space-between;margin:4px 2px 10px}
+  .ex-top .s{font-size:13px;color:var(--muted)}.ex-top b{display:block;font-size:24px;color:var(--ink)}
+  .ex-add{display:flex;gap:8px;margin-bottom:12px}
+  .ex-add label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:12px 8px;font-weight:700;font-size:15px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+  .ex-add label.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .ex-add input{display:none}
+  .ex-sync{font-size:12px;color:var(--muted);margin:-4px 2px 12px;line-height:1.6}
+  .ex-it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+  .ex-it .d{flex:0 0 auto;font-size:12px;color:var(--muted);width:42px;line-height:1.3}
+  .ex-it .m{flex:1;min-width:0}.ex-it .m b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-it .m small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ex-it .a{font-weight:800;font-size:16px;white-space:nowrap}
+  .ex-empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);padding:22px 12px;font-size:14px;line-height:1.7}
+  .ex-card{background:var(--card);border:2px solid var(--accent);border-radius:16px;padding:12px;margin-bottom:12px;animation:tdhViewIn .3s backwards}
+  .ex-card.busy{border-style:dashed;border-color:var(--line);color:var(--muted);font-size:14px;display:flex;gap:12px;align-items:center}
+  .ex-card .ph{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+  .ex-card .ph img{width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:0 0 auto;cursor:zoom-in}
+  .ex-card .ph .pdf{width:72px;height:96px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);flex:0 0 auto}
+  .ex-card .tg{font-size:12px;line-height:1.6;color:var(--muted)}.ex-card .tg b{color:var(--accent)}.ex-card .tg .w{color:#c0803a}
+  .ex-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ex-f label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+  .ex-f label.w2{grid-column:span 2}
+  .ex-f input,.ex-f select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;width:100%;box-sizing:border-box}
+  .ex-f input:focus,.ex-f select:focus{outline:none;border-color:var(--accent)}
+  .ex-btn{display:flex;gap:8px;margin-top:10px}
+  .ex-btn button{flex:1;border-radius:12px;padding:11px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:var(--ink)}
+  .ex-btn button.pri{flex:1.6;background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .ex-btn button.del{flex:0 0 auto;color:#c0392b;border-color:transparent}
+  .ex-spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:exSpin .8s linear infinite;flex:0 0 auto}
+  @keyframes exSpin{to{transform:rotate(360deg)}}`;
+  document.head.appendChild(css);
+
+  function mount(box, c) {
+    if (!box) return;
+    const caseId = idOf(c.id || c.url);
+    let list = [], rec = null, pending = 0;
+    box.innerHTML = `<div class="ex-top"><div class="s">支出合計<b id="exTot">—</b></div><div class="s" id="exN"></div></div>
+      <div class="ex-add"><label class="pri">📷 拍單據<input type="file" accept="image/*" capture="environment" id="exCam"></label><label>選照片／PDF<input type="file" accept="image/*,application/pdf" multiple id="exPick"></label></div>
+      <div class="ex-sync" id="exSync"></div><div id="exNew"></div><div id="exList"><div class="ex-empty">讀取中…</div></div>`;
+    const $ = (id) => box.querySelector("#" + id);
+    const draw = () => {
+      $("exTot").textContent = "$" + money(list.reduce((a, x) => a + (+x.amount || 0), 0));
+      $("exN").textContent = list.length ? `${list.length} 筆` : "";
+      $("exSync").textContent = sheetIdOf(rec && rec["時段表試算表"]) ? "已經建好時段表試算表：新增或修改的支出會自動寫進「支出明細表」分頁（依日期排序）。" : "建立時段表試算表時，這些支出會自動寫進「支出明細表」分頁（依日期排序）。";
+      $("exList").innerHTML = list.length ? list.map(x => `<button type="button" class="ex-it" data-id="${esc(x.id)}"><span class="d">${x.date ? esc(x.date.slice(5).replace("-", "/")) : "沒有日期"}</span><span class="m"><b>${esc(x.vendor || "（沒有廠商）")}</b><small>${esc([x.content, x.type].filter(Boolean).join("・"))}</small></span><span class="a">$${money(x.amount)}</span></button>`).join("")
+        : `<div class="ex-empty">還沒有支出。<br>按「📷 拍單據」拍發票或收據，會自動讀出日期、店名、金額。</div>`;
+      $("exList").querySelectorAll("[data-id]").forEach(b => b.onclick = () => { const x = list.find(y => y.id === b.dataset.id); if (x) openCard({ x: Object.assign({}, x) }, true); });
+    };
+    const reload = async () => { rec = await recOf(caseId); list = sorted(parse(rec)); draw(); };
+    reload().catch(e => { $("exList").innerHTML = `<div class="ex-empty">讀取失敗：${esc(e.message || e)}</div>`; });
+
+    async function commit(next, msg) {
+      await saveList(caseId, next);
+      list = sorted(next); draw();
+      rec = await recOf(caseId);
+      try { const r = await syncSheet(rec, list); toast(r === "ok" ? msg + "，已同步到試算表" : msg); }
+      catch (e) { toast(msg + "，但試算表沒有同步成功：" + String(e.message || e).slice(0, 60)); }
+    }
+
+    function openCard(r, editing) {
+      const x = r.x, el = document.createElement("div"); el.className = "ex-card";
+      const dup = !editing && x.number && list.some(y => y.number === x.number);
+      el.innerHTML = `<div class="ph">${r.thumb ? `<img src="${r.thumb}" alt="單據">` : r.isPdf ? `<div class="pdf">PDF</div>` : x.photo ? `<a href="${esc(x.photo)}" target="_blank" rel="noopener" class="pdf" style="text-decoration:none">照片 ↗</a>` : ""}
+        <div class="tg">${editing ? "修改這筆支出" : r.qr ? "<b>讀到電子發票 QR code</b>，日期、號碼、金額都是 QR 上的資料" : r.aiErr ? `<span class="w">${esc(r.aiErr)}</span>` : "<b>AI 讀好了</b>，請確認一下"}${dup ? `<br><span class="w">這張發票號碼已經記過了，確定要再加一次嗎？</span>` : ""}${x.note && !editing ? `<br><span class="w">${esc(x.note)}</span>` : ""}</div></div>
+        <div class="ex-f">
+          <label class="w2">單據類型<select data-k="type"><option value="">（選一個）</option>${TYPES.map(t => `<option ${x.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+          <label>發票日期<input type="date" data-k="date" value="${esc(x.date)}"></label>
+          <label>金額<input inputmode="decimal" data-k="amount" value="${esc(x.amount)}" placeholder="含稅總額"></label>
+          <label class="w2">廠商<input data-k="vendor" value="${esc(x.vendor)}" placeholder="店名或公司名"></label>
+          <label class="w2">內容<input data-k="content" value="${esc(x.content)}" placeholder="例如：電工膠帶、束帶"></label>
+          <label>發票號碼<input data-k="number" value="${esc(x.number)}" placeholder="AB12345678" autocapitalize="characters"></label>
+          <label>備註<input data-k="note" value="${esc(editing ? x.note : "")}"></label>
+        </div>
+        <div class="ex-btn">${editing ? `<button type="button" class="del" data-a="del">刪除</button>` : ""}<button type="button" data-a="no">${editing ? "取消" : "不要了"}</button><button type="button" class="pri" data-a="ok">${editing ? "儲存" : "確定加入"}</button></div>`;
+      if (editing) { $("exNew").prepend(el); el.scrollIntoView({ behavior: "smooth", block: "center" }); } else $("exNew").appendChild(el);
+      const im = el.querySelector(".ph img"); if (im) im.onclick = () => window.open(r.thumb, "_blank");
+      const read = () => { const o = Object.assign({}, x); el.querySelectorAll("[data-k]").forEach(i => { o[i.dataset.k] = i.value.trim(); }); o.number = o.number.toUpperCase(); o.amount = o.amount === "" ? "" : +String(o.amount).replace(/[^\d.]/g, ""); return o; };
+      el.querySelector('[data-a="no"]').onclick = () => { el.remove(); if (r.thumb) URL.revokeObjectURL(r.thumb); };
+      const del = el.querySelector('[data-a="del"]');
+      if (del) del.onclick = async () => { if (!confirm(`刪除「${x.vendor || "這筆支出"}」$${money(x.amount)}？`)) return; el.remove(); await commit(list.filter(y => y.id !== x.id), "已刪除"); };
+      el.querySelector('[data-a="ok"]').onclick = async (ev) => {
+        const o = read();
+        if (!o.date || o.amount === "" || isNaN(o.amount)) { alert("請至少填好日期和金額"); return; }
+        const btn = ev.currentTarget; btn.disabled = true; btn.textContent = "儲存中…";
+        try {
+          if (!editing && r.blob && !o.photo) {
+            btn.textContent = "上傳照片…";
+            try { o.photo = await uploadPhoto(r.blob, `${o.date || "單據"} ${o.vendor || ""} ${money(o.amount)}${r.isPdf ? ".pdf" : ".jpg"}`.trim(), c.title || c.name); }
+            catch (e) { if (!confirm("照片沒有存到雲端硬碟（" + String(e.message || e).slice(0, 60) + "）。還是要加入這筆支出嗎？")) { btn.disabled = false; btn.textContent = "確定加入"; return; } }
+          }
+          rememberVendor(o.vendorId, o.vendor);
+          el.remove(); if (r.thumb) URL.revokeObjectURL(r.thumb);
+          await commit(editing ? list.map(y => y.id === o.id ? o : y) : list.concat([o]), editing ? "已儲存" : "已加入支出");
+        } catch (e) { btn.disabled = false; btn.textContent = editing ? "儲存" : "確定加入"; alert("沒有存成功：" + (e.message || e)); }
+      };
+    }
+
+    async function handle(files) {
+      for (const f of files) {
+        pending++;
+        const ph = document.createElement("div"); ph.className = "ex-card busy"; ph.innerHTML = `<span class="ex-spin"></span><span>準備中…</span>`;
+        $("exNew").appendChild(ph);
+        try { const r = await recognize(f, (t) => { ph.querySelector("span:last-child").textContent = t; }); ph.remove(); openCard(r, false); }
+        catch (e) { ph.innerHTML = `<span>讀不到這張：${esc(e.message || e)}</span>`; setTimeout(() => ph.remove(), 4000); }
+        pending--;
+      }
+    }
+    ["exCam", "exPick"].forEach(id => $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) handle(fs); });
+  }
+
+  T.expense = { mount, listFor, sheetRow, recognize, parseInvoice, syncSheet, TYPES };
+})();

@@ -58,6 +58,9 @@ class FakeGoogle:
                         if "title" in p: book[p["sheetId"]]["title"] = p["title"]
                     elif k == "addSheet":
                         p = v["properties"]; book[p.get("sheetId", max(book) + 1)] = {"title": p["title"], "grid": []}
+                    elif k == "insertDimension":
+                        r = v["range"]; g = book[r["sheetId"]]["grid"]
+                        for _ in range(r["endIndex"] - r["startIndex"]): g.insert(r["startIndex"], [])
                     elif k == "deleteDimension":
                         r = v["range"]; g = book[r["sheetId"]]["grid"]; del g[r["startIndex"]:r["endIndex"]]
                 return 200, {}
@@ -93,16 +96,20 @@ class FakeGoogle:
                 return 200, {"updates": {"updatedRange": f"'{tab}'!A{n}:Z{n}"}}
             if one:
                 from urllib.parse import unquote
-                tab, c0, r0, _, r1 = parse_range(unquote(one))
+                tab, c0, r0, c1, r1 = parse_range(unquote(one))
                 if tab not in by_title: return 400, {"error": {"message": "Unable to parse range: " + tab}}
                 g = by_title[tab]["grid"]
                 if method == "PUT":
                     for i, row in enumerate(body["values"]):
                         while len(g) <= r0 + i: g.append([])
-                        g[r0 + i] = list(row)
+                        if c0 == 0: g[r0 + i] = list(row); continue
+                        rr = g[r0 + i]
+                        for j, val in enumerate(row):
+                            while len(rr) <= c0 + j: rr.append("")
+                            rr[c0 + j] = val
                     return 200, {}
                 rows = g[r0:(r1 + 1 if r1 is not None else r0 + 1)]
-                return 200, {"values": [x[:] for x in rows]}
+                return 200, {"values": [x[c0:(c1 + 1 if c1 is not None else None)] for x in rows]}
             if method == "GET":
                 return 200, {"sheets": [{"properties": {"sheetId": sid, "title": v["title"]}} for sid, v in book.items()]}
         return 404, {"error": {"message": "unknown " + url}}

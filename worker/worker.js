@@ -2,6 +2,7 @@
 // /api/data*    → 劇場幫幫雲端資料庫（Cloudflare D1）。用 Google 登入辨識身分，每個人只讀寫得到自己的資料。
 // /api/google/* → Google 登入換取權杖（用戶端密碼只存在 Cloudflare 的 Secret，不會出現在網頁裡）
 // /api/v1/*     → 轉送到 Notion 官方 API（只剩「從 Notion 搬資料過來」會用到）
+// /api/receipt  → 拍發票／收據，用 AI 讀出日期、廠商、金額…（只開放給 RECEIPT_USERS 或 ADMINS 裡的帳號）
 // 其他路徑      → 網頁檔案（dist/）
 export default {
   async fetch(request, env) {
@@ -9,6 +10,7 @@ export default {
     try {
       if (url.pathname.startsWith("/api/data")) return await data(url, request, env);
       if (url.pathname.startsWith("/api/admin/")) return await admin(url, request, env);
+      if (url.pathname.startsWith("/api/receipt")) return await receipt(url, request, env);
       if (url.pathname.startsWith("/api/google/")) return await google(url, request, env);
       if (url.pathname.startsWith("/api/v1/")) return await notion(url, request);
     } catch (e) {
@@ -192,4 +194,49 @@ async function admin(url, request, env) {
   }
   const users = Object.values(map).map(o => Object.assign(o, { last: Math.max(o.seen || 0, o.lastEdit || 0, o.prefsAt || 0) }));
   return J({ users, at: Date.now() });
+}
+
+// ---------- 支出明細：AI 讀發票／收據（Anthropic API；金鑰只存在 Cloudflare 秘密變數 ANTHROPIC_API_KEY） ----------
+const RECEIPT_TYPES = ["電子發票證明聯", "三聯式發票", "收銀機發票", "免用統一發票收據", "電子發票（QR 圖片）", "電子發票（文字表格）"];
+async function receipt(url, request, env) {
+  const m = /^Bearer (.+)$/.exec(request.headers.get("authorization") || "");
+  const who = m && await verify(env, m[1]);
+  if (!who) return J({ error: "login" }, 401);
+  const allow = String(env.RECEIPT_USERS || env.ADMINS || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
+  const ok = allow.includes(String(who.email || "").toLowerCase());
+  const path = url.pathname.replace(/\/+$/, "");
+  if (path === "/api/receipt/check") return J({ ok, ai: ok && !!env.ANTHROPIC_API_KEY });
+  if (!ok) return J({ error: "forbidden" }, 403);
+  if (!env.ANTHROPIC_API_KEY) return J({ error: "no_key", detail: "還沒在 Cloudflare 設定 ANTHROPIC_API_KEY" }, 503);
+  if (request.method !== "POST") return J({ error: "method" }, 405);
+  const raw = await request.text();
+  if (raw.length > 8e6) return J({ error: "too_large", detail: "檔案太大了（上限約 5MB）" }, 413);
+  let b; try { b = JSON.parse(raw); } catch (e) { return J({ error: "bad_json" }, 400); }
+  const mime = String(b.mime || "");
+  const isPdf = mime === "application/pdf";
+  if (!isPdf && !/^image\/(jpeg|png|webp|gif)$/.test(mime)) return J({ error: "bad_type", detail: "只能讀照片或 PDF" }, 400);
+  const hint = b.qr ? `\n已經從 QR code 讀到（以這些為準，不用改）：${JSON.stringify(b.qr).slice(0, 600)}` : "";
+  const prompt = `這是台灣的一張發票或收據（劇場工作的支出單據）。請讀出下面的欄位，只回傳一個 JSON 物件，不要其他文字：
+{"type": 單據類型，從這幾個選一個：${RECEIPT_TYPES.map(t => `"${t}"`).join("、")},
+ "date": 開立日期，西元 YYYY-MM-DD（民國年要加 1911），讀不到給 "",
+ "vendor": 賣方店名或公司名（簡短，例如「全聯福利中心」「特力屋」），
+ "vendorId": 賣方統一編號 8 碼，沒有給 "",
+ "content": 買了什麼，簡短摘要（例如「電工膠帶、束帶」），20 字以內,
+ "number": 發票號碼（兩個英文字母＋8 碼數字，例如 AB12345678），收據沒有就給 "",
+ "amount": 含稅總金額（數字）,
+ "note": 有需要提醒的事（例如字跡不清、金額可能讀錯），沒有給 ""}
+判斷類型：紙本有兩個 QR code 的是「電子發票證明聯」；有「三聯式」字樣或買方統編欄、手寫或打字的大張發票是「三聯式發票」；收銀機印的長條、沒有 QR 的是「收銀機發票」；寫著「免用統一發票」或手寫收據是「免用統一發票收據」；手機截圖、只有 QR 圖片的是「電子發票（QR 圖片）」；Email 或 PDF 只有表格文字的是「電子發票（文字表格）」。${hint}`;
+  const src = { type: "base64", media_type: mime, data: String(b.data || "") };
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({ model: env.RECEIPT_MODEL || "claude-sonnet-5-5", max_tokens: 600,
+      messages: [{ role: "user", content: [isPdf ? { type: "document", source: src } : { type: "image", source: src }, { type: "text", text: prompt }] }] }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) return J({ error: "ai_error", detail: (j.error && j.error.message) || ("AI " + res.status) }, 502);
+  const text = (j.content || []).map(x => x.text || "").join("");
+  const mm = text.match(/\{[\s\S]*\}/);
+  let out = {}; try { out = mm ? JSON.parse(mm[0]) : {}; } catch (e) { return J({ error: "ai_parse", detail: "AI 回傳的格式讀不懂", raw: text.slice(0, 300) }, 502); }
+  return J({ ok: true, r: out });
 }

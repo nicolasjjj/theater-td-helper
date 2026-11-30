@@ -27,6 +27,7 @@
   .tdh-tabbar.text button::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--accent);transform:scaleX(0);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
   .tdh-tabbar.text button.on::after{transform:scaleX(1)}
   .tdh-tabbar button:active{transform:scale(.94)}
+  .tdh-close-ph #pSum{display:none!important}
   .tdh-tabbar.cl{background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:.5px solid var(--line)}
   .tdh-tabbar.cl button{gap:4px;padding-top:2px;color:color-mix(in srgb,var(--muted) 85%,transparent);font-size:10.5px;font-weight:500;letter-spacing:.02em;transition:color .2s ease,transform .12s}
   .tdh-tabbar.cl button svg{width:25px;height:25px;stroke-width:1.6;transition:stroke-width .2s}
