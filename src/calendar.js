@@ -31,10 +31,16 @@
     const ttl = r["案名"] || "（未命名）";   // 標題只放案名＠地點；劇團、職位寫在說明裡
     const base = (lines) => lines.concat(names.troupe ? [`劇團：${names.troupe}`] : [], crew ? ["職位：Crew"] : [], names.venue ? [`場館：${names.venue}`] : [], r["人力分配"] ? [`人力：${r["人力分配"]}`] : [], ["", "（劇場幫幫自動同步；在日曆上拖動日期，App 裡也會跟著改）"]).join("\n");
     const out = [];
+    const lt = /^\d{1,2}:\d{2}$/.test(String(r["裝車時刻"] || "")) ? String(r["裝車時刻"]).padStart(5, "0") : "";
+    const hh = (t, h) => { const [x1, x2] = t.split(":").map(Number), m = x1 * 60 + x2 + h * 60; return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+    // 裝車：例「洋基之子裝車@五股亦樂工廠」，沒填地點寫「@待確認」
     if (l && !att.off.includes("裝車")) out.push({
-      id: cid + "l0", summary: "《" + ttl + "》裝車" + ((r["裝車地點"] || names.venue) ? "@" + (r["裝車地點"] || names.venue) : ""),   // 例：《洋基之子》裝車@五股亦樂工廠 location: r["裝車地點"] || names.venue || "", description: base([`裝車 ${md(l)}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
-      start: { date: l }, end: { date: plus(l, 1) }, status: "confirmed", transparency: "transparent",
-      extendedProperties: { private: { tdh: "1", cid, k: "load", l } },
+      id: cid + "l0", summary: ttl + "裝車@" + (r["裝車地點"] || "待確認"),
+      location: r["裝車地點"] || "", description: base([`裝車 ${md(l)}${lt ? " " + lt : ""}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
+      // 有填幾點：有時間的活動（預設一小時）；沒填：整天
+      ...(lt ? { start: { dateTime: `${l}T${lt}:00`, timeZone: "Asia/Taipei" }, end: { dateTime: `${hh(lt, 1) < lt ? plus(l, 1) : l}T${hh(lt, 1)}:00`, timeZone: "Asia/Taipei" } } : { start: { date: l }, end: { date: plus(l, 1) } }),
+      status: "confirmed", transparency: "transparent",
+      extendedProperties: { private: { tdh: "1", cid, k: "load", l, t: lt } },
     });
     // 進場：我在的日子連成一段一段
     const blocks = []; let cur = null;
@@ -113,13 +119,16 @@
     catch (e) { if (e.code === "not_found") T.setCfg({ calOn: false }); return 0; }
     let n = 0; const redo = new Set();
     for (const ev of res.items || []) {
-      const p = (ev.extendedProperties || {}).private || {}, a = (ev.start || {}).date, z = (ev.end || {}).date;
+      const p = (ev.extendedProperties || {}).private || {};
+      // 裝車可能在日曆上被改成有時間的活動（只看開始時間）
+      const dt = (ev.start || {}).dateTime || "", a = (ev.start || {}).date || (dt ? dt.slice(0, 10) : ""), z = (ev.end || {}).date || ((ev.end || {}).dateTime || "").slice(0, 10);
       if (!a || !z || !p.cid) continue;
       const lastE = plus(z, -1);
       try {
         if (p.k === "load") {
-          if (a === p.l) continue;
-          await applyLoad(p.cid, a); n++;
+          const t = dt ? dt.slice(11, 16) : "";
+          if (a === p.l && t === (p.t || "")) continue;
+          await applyLoad(p.cid, a, t, a !== p.l); n++;
         } else if (p.k === "main") {
           if (a === p.s && lastE === p.e) continue;
           const all = await T.store().list("cases"), r = all.find(x => x.id === p.cid);
@@ -162,9 +171,10 @@
     await st.update("cases", id, { "內容": { notes: ct.notes, table: rows } });
   }
 
-  async function applyLoad(id, l) {
+  async function applyLoad(id, l, t, dayChanged = true) {
     const st = T.store(); if (!st.getContent) return;
-    await st.update("cases", id, { "裝車時間": { start: l } });
+    await st.update("cases", id, { "裝車時間": { start: l }, "裝車時刻": t || "" });
+    if (!dayChanged) return;   // 只改了幾點：表格不用動
     const ct = await st.getContent(id), d = day(l);
     const table = (ct.table || []).map(q => T.ctKey(q[0]) === "裝車" ? [`裝車 ${d.getMonth() + 1}/${d.getDate()} (${"日一二三四五六"[d.getDay()]})`, q[1]] : q);
     await st.update("cases", id, { "內容": { notes: ct.notes, table } });
@@ -182,7 +192,7 @@
   T.cal = { on, changed, pushAll, pull, enable, disable, eventsOf };
   // 打開 App：看看日曆上有沒有被拖動過的活動
   // 日曆標題的格式改過：已經在日曆上的活動自動重新同步一次（不用自己按）
-  const FMT = "2026-12-01b";
+  const FMT = "2026-12-01c";
   setTimeout(() => {
     try { if (!on() || localStorage.getItem("tdh.calFmt") === FMT) return; } catch (e) { return; }
     pushAll().then(() => { try { localStorage.setItem("tdh.calFmt", FMT); } catch (e) {} }).catch(() => {});

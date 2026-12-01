@@ -9,7 +9,7 @@
   const SCHEMA = {
     cases: { db: "劇場の案子", tab: "案子", label: "案子", icon: "🎪", fields: [
       ["案名", "title"], ["職位", "select", ["負責人", "Crew"]], ["劇團", "rel:troupe"], ["進場日期", "date"], ["進場地點", "rel:venue"],
-      ["裝車時間", "date"], ["裝車地點", "text"], ["人力分配", "text"], ["Crew 狀態", "multi", STATUS.map(x => x[0])],
+      ["裝車時間", "date"], ["裝車時刻", "text"], ["裝車地點", "text"], ["人力分配", "text"], ["Crew 狀態", "multi", STATUS.map(x => x[0])],
       ["問過的人", "rel:crew"], ["摳的人", "rel:crew"], ["負責人姓名", "text"], ["負責人時段費", "number"], ["負責人整筆費用", "number"],
       ["Crew時段費", "number"], ["前置", "text"], ["前置段數", "number"], ["打卡", "text"], ["時段表資料夾", "url"], ["巡演", "select", []],
       ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"], ["支出", "text"], ["時段表試算表", "url"], ["製作資料表單", "text"], ["資料繳交", "text"], ["問人紀錄", "text"], ["Crew 時段", "text"]] },

@@ -810,7 +810,8 @@
       ct.rows = rows; await saveCT(id);
     };
     const loadMain = !!ld.start || !!r["裝車地點"];
-    const loadRow = ieRow("load", "裝車", ld.start ? esc(md(ld.start) + (r["裝車地點"] ? "・" + r["裝車地點"] : "")) : (r["裝車地點"] ? esc(r["裝車地點"]) : ""), { editor: () => `<div class="ie-2"><label>裝車日期${ieIn("ie_l", ld.start, "", "date")}</label><label>裝車地點${ieIn("ie_lp", r["裝車地點"], "沒有就空白")}</label></div>`, read: (b) => ({ "裝車時間": v(b, "#ie_l") ? { start: v(b, "#ie_l") } : null, "裝車地點": v(b, "#ie_lp") }), save: (x) => saveDates(x) });
+    const lt = String(r["裝車時刻"] || "");   // 裝車幾點（可以從日曆改）
+    const loadRow = ieRow("load", "裝車", ld.start ? esc(md(ld.start) + (lt ? " " + lt : "") + (r["裝車地點"] ? "・" + r["裝車地點"] : "")) : (r["裝車地點"] ? esc(r["裝車地點"]) : ""), { editor: () => `<div class="ie-2"><label>裝車日期${ieIn("ie_l", ld.start, "", "date")}</label><label>幾點（可以空白）${ieIn("ie_lt", lt, "", "time")}</label><label style="grid-column:1/-1">裝車地點${ieIn("ie_lp", r["裝車地點"], "沒有就空白")}</label></div>`, read: (b) => ({ "裝車時間": v(b, "#ie_l") ? { start: v(b, "#ie_l") } : null, "裝車時刻": v(b, "#ie_l") ? v(b, "#ie_lt") : "", "裝車地點": v(b, "#ie_lp") }), save: (x) => saveDates(x) });
     const subRow = ieRow("sub", `代班${T.help("這一檔你自己不帶、請別人代你當技術頭時才填，填代班的人名字。時段表和明細會用他的名字。一般不用填。")}`, r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) });
     const tourRow = ieRow("tour", `巡演${T.help("同一次巡演的每一站（每個案子）填一樣的名稱，例如「2026午後的信」，結案時可以把各站合併成一張時段表。不是巡演就空白。")}`, r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) });
     // 基本資料只留職位、案名、進場日期、演出場館；其他收在下面（標題列出已經填了什麼）
