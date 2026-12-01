@@ -426,3 +426,9 @@ h = h.replace(_a, '${k < a.length - 1 ? "、" : ""}</span>`).join("")}${r.gap &&
 _a = '  .shot-card.tax{padding:1.8em 1.4em}'
 assert _a in h
 h = h.replace(_a, '  .shot-tb .gapo{color:#d64545;font-weight:700}.shot-tb b.gapn{color:#d64545}\n  .shot-card.tax{padding:1.8em 1.4em}', 1)
+_a = '      ${tb(rows)}</div>`;\n  }\n  function taxShotHtml(c) {'
+assert _a in h
+h = h.replace(_a, '      ${tb(rows)}${rows.some(r => r.gap && r.gap.short) ? `<div class="shot-gapn"><b>O</b>＝還沒找到的人</div>` : ""}</div>`;\n  }\n  function taxShotHtml(c) {', 1)
+_a = '  .shot-tb .gapo{color:#d64545;font-weight:700}'
+assert _a in h
+h = h.replace(_a, '  .shot-gapn{margin-top:.7em;font-size:.8em;color:#8a847a}.shot-gapn b{color:#d64545;margin-right:.15em}\n  .shot-tb .gapo{color:#d64545;font-weight:700}', 1)
