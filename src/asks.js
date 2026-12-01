@@ -269,7 +269,7 @@
         let row = card.querySelector(".ak-row");
         if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
-        const html = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        const html = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
         if (row.innerHTML !== html) row.innerHTML = html;
       });
     }

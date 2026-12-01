@@ -113,6 +113,10 @@
   .gt.g-裝台,.bk-g .pchip.on.g-裝台{background:color-mix(in srgb,#3f9a5a 26%,var(--card));border-color:#3f9a5a;color:var(--ink)}
   .gt.g-拆台,.bk-g .pchip.on.g-拆台{background:color-mix(in srgb,#d9662b 26%,var(--card));border-color:#d9662b;color:var(--ink)}
   .gt.g-na,.bk-g .pchip.on.g-na{background:var(--bg);border-color:var(--line);color:var(--muted)}
+  .nt-l{font-size:13px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .nt-base{margin:0;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--muted);font:inherit;font-size:14px;line-height:1.6;white-space:pre-wrap;max-height:34vh;overflow:auto}
+  #ntIn{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.55;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+  .nt-b{display:flex;gap:8px} .nt-b button{flex:1;border:0;border-radius:12px;padding:11px 0;font:inherit;font-size:15px;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer} .nt-b button.pri{background:var(--accent);color:var(--accent-ink)}
   .bk-h{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--accent-ink)} .bk-h i{display:none}
   .bk-r{display:flex;gap:8px;font-size:13px;margin-top:4px;line-height:1.45} .bk-r b{flex:none;font-weight:600;min-width:3.6em} .bk-r span{color:var(--muted)}
   .bk-l{display:block;font-size:13px;color:var(--muted);margin-top:4px}
@@ -431,7 +435,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-2045";</script>
+<script>window.TDH_VERSION="2026.12.01-2050";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -4245,7 +4249,7 @@
     find: () => [
       ["#findView .tabs", "篩選", "只看全程或裝拆缺人的案子。"],
       ["#list .card", "點卡片就是勾選", "可以一次勾好幾張。勾好後，下面會出現「複製」按鈕，複製的訊息直接貼給你想問的人。"],
-      ["#list .card .bookBar", "對方答應了：＋ Crew", "選人、再勾他可以哪幾天，就會排進這個案子的 Call Time 表格。"],
+      ["#list .card .bookBar", "編輯文字內容", "想補充的話寫在這裡，會空一行接在找人訊息下面，主要訊息不會被改到。"],
       ["#list .card .tblBtn", "目前人力", "跳到這個案子的看板，看 Call Time 排了誰。"],
     ],
     live: () => [
@@ -6164,7 +6168,7 @@
         let row = card.querySelector(".ak-row");
         if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
-        const html = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        const html = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
         if (row.innerHTML !== html) row.innerHTML = html;
       });
     }
@@ -6396,6 +6400,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     if (!cases) { list.innerHTML = `<div class="state">讀取中…</div>`; return; }
 
     items = build();
+    // 加註：自己補在訊息下面的文字（空一行接在主要訊息後面，主要訊息不動）
+    { const nt = noteMap(); items.forEach(i => { const n = (nt[i.key] || "").trim(); i.base = i.text; i.note = n; if (n) i.text = i.text + "\n\n" + n; }); }
     const keys = new Set(items.map(i => i.key));
     [...selected].forEach(k => { if (!keys.has(k)) selected.delete(k); });
 
@@ -6419,7 +6425,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         c.addEventListener("click", (e) => {
           if (e.target.closest("a")) return;
           if (e.target.closest(".askBtn")) { e.stopPropagation(); openAsk(i); return; }
-          if (e.target.closest(".bookBar")) { e.stopPropagation(); openBook(i); return; }
+          if (e.target.closest(".bookBar")) { e.stopPropagation(); openNote(i); return; }
           if (e.target.closest(".tblBtn")) { e.stopPropagation(); const T2 = window.__tdh, m = String(i.url || "").replace(/-/g, "").match(/[0-9a-f]{32}/i); if (T2 && T2.showTab && m) T2.showTab("cases", { caseId: m[0].toLowerCase(), scrollTo: "ct" }); else openTable(i); return; }
           if (e.target.closest(".infoTog")) { e.stopPropagation(); openInfo.has(i.key) ? openInfo.delete(i.key) : openInfo.add(i.key); fillInfo(c.querySelector(".info"), i); return; }
           selected.has(i.key) ? selected.delete(i.key) : selected.add(i.key);
@@ -6494,7 +6500,21 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   }
   // 卡片最下面：確定人選（Call Time 表格裡已經排的人）
   function fillBook(el, i) {
-    el.innerHTML = `<div class="bk-h"><span>+ Crew</span></div>`;
+    el.innerHTML = `<div class="bk-h"><span>${i.note ? "編輯文字內容・已加註" : "編輯文字內容"}</span></div>`;
+  }
+  const NOTE_K = "tdh.findNote";
+  function noteMap() { try { return JSON.parse(localStorage.getItem(NOTE_K) || "{}") || {}; } catch (e) { return {}; } }
+  function openNote(i) {
+    const sheet = sheetFrame(i.title, false), body = sheet.querySelector(".sh-body");
+    const help = window.__tdh && window.__tdh.help ? window.__tdh.help("上面灰色的是自動產生的找人訊息，會跟著案子的日期、地點、缺人自動更新，所以這裡不能改。想補充的話（例如：這檔有加班費、請自備工具、可以只來幾天）寫在下面，複製時會空一行接在主要訊息後面。只存在這支手機上，清空就會拿掉。") : "";
+    body.innerHTML = `<div class="nt-l">主要訊息（自動產生）${help}</div><pre class="nt-base"></pre>
+      <div class="nt-l">加註</div><textarea id="ntIn" rows="4" placeholder="例如：這檔有提供便當、請自備工具"></textarea>
+      <div class="nt-b"><button type="button" id="ntClr">清空</button><button type="button" id="ntOk" class="pri">好</button></div>`;
+    body.querySelector(".nt-base").textContent = i.base || i.text;
+    const ta = body.querySelector("#ntIn"); ta.value = i.note || "";
+    const save = (v) => { const m = noteMap(); v = String(v || "").trim(); if (v) m[i.key] = v; else delete m[i.key]; try { localStorage.setItem(NOTE_K, JSON.stringify(m)); } catch (e) {} sheet.classList.remove("show"); render(); };
+    body.querySelector("#ntOk").onclick = () => save(ta.value);
+    body.querySelector("#ntClr").onclick = () => { ta.value = ""; ta.focus(); };
   }
 
   // ---------- 問過的人 ----------
