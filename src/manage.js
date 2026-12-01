@@ -153,6 +153,28 @@
   .cf-tg em{font-style:normal;font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff)}
   .cf-tg i{display:inline-block;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
   .cf-tg.open i{transform:rotate(-135deg) translateY(-2px)}
+  .nd-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted);margin:2px 0 6px}
+  .nd-row{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .nd-k{flex:0 0 5.4em;font-weight:700;font-size:14.5px}
+  .nd-st{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+  .nd-st button{width:34px;height:30px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:17px;font-weight:700;cursor:pointer;padding:0}
+  .nd-st button:active{background:var(--bg)}
+  .nd-st b{min-width:38px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}.nd-st b small{font-size:12px;font-weight:600;margin-left:1px}
+  .nd-y{font-size:12.5px;color:var(--muted);white-space:nowrap}
+  @media (max-width:360px){.nd-row{gap:7px}.nd-k{flex-basis:4.7em;font-size:13.5px}.nd-st button{width:27px}.nd-st b{min-width:32px}}
+  .nd-s{margin-left:auto;font-size:13px}.nd-s em{font-style:normal;color:var(--muted)}.nd-s .mg-tag{margin:0;cursor:default}
+  .nd-pt{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e0a030 16%,transparent);font-size:12.5px;line-height:1.5}
+  .nd-auto .mg-tagrow{margin-top:10px}
+  .nd-ptx{display:block;font-size:11.5px;color:#b07818;margin-top:2px}
+  .mg-cfm{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .18s}
+  .mg-cfm.show{opacity:1}
+  .mg-cfc{background:var(--card);color:var(--ink);border-radius:18px;width:100%;max-width:310px;padding:20px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:scale(.94);transition:transform .2s cubic-bezier(.2,.9,.3,1);font-family:"Noto Sans TC",-apple-system,sans-serif}
+  .mg-cfm.show .mg-cfc{transform:none}
+  .mg-cfc b{display:block;font-size:16px;line-height:1.4}
+  .mg-cfc p{margin:6px 0 14px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+  .mg-cfb{display:flex;gap:8px}
+  .mg-cfb button{flex:1;border:0;border-radius:12px;padding:11px 0;font:inherit;font-size:15px;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer}
+  .mg-cfb button.pri{background:var(--accent);color:var(--accent-ink,#fff)}
   .cf-slot{display:flex;gap:4px;margin:-2px 0 8px 34px;flex-wrap:wrap}
   .cf-slot button{border:1.2px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
   .cf-slot button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
@@ -559,15 +581,7 @@
   async function loadCT(r, isNew) {
     const d = r["進場日期"] || {}, ld = r["裝車時間"] || {};
     ct = { mode: isNew ? "new" : T.cfg.mode, rows: [], notes: null, orig: {} };
-    if (!isNew && T.cfg.mode === "google") { const c = await T.gstore.getContent(r.id); ct.rows = c.table.map((x, i) => ({ key: "ROW" + i, a: x[0] || "", b: x[1] || "" })); ct.notes = c.notes; }
-    else if (!isNew) {
-      try {
-        const m = await window.claude.use("mcp"); const res = await m.callTool("Notion", "notion-fetch", { id: r.id });
-        const text = (res && ((res.payload && res.payload.text) || res.text)) || "";
-        const strip = (x) => x.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
-        ct.rows = [...text.matchAll(/<tr data-b="([^"]+)">([\s\S]*?)<\/tr>/g)].map(mm => { const cells = [...mm[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(c => strip(c[1])); return { key: mm[1], a: cells[0] || "", b: cells[1] || "" }; });
-      } catch (e) { ct.err = String(e.message || e); }
-    } else ct.rows = T.callRows(d.start, d.end, ld.start).map(x => ({ key: "", a: x[0], b: "" }));
+    if (!isNew) { try { const x = await readCT(r); ct.rows = x.rows; ct.notes = x.notes; } catch (e) { if (T.cfg.mode === "google") throw e; ct.err = String(e.message || e); } } else ct.rows = T.callRows(d.start, d.end, ld.start).map(x => ({ key: "", a: x[0], b: "" }));
     ct.rows.forEach(x => { ct.orig[x.key] = x.a + "\u0001" + x.b; });
     if (d.start) ct.rows.forEach(x => {   // 「Day 1」這類標籤 → 照進場日期換成「12/14 (一)」
       const m = String(x.a).match(/^day\s*(\d+)$/i); if (!m) return;
@@ -633,6 +647,14 @@
       try { await store().remove(kind, id); dirty = true; await loadKind(kind, true); if (T.toast) T.toast("已刪除"); list(); }
       catch (e) { b.disabled = false; b.textContent = "刪除失敗，再試一次"; }
     };
+  }
+  // 讀某個案子的 Call Time 表格（不動到看板上的 ct）
+  async function readCT(r) {
+    if (T.cfg.mode === "google") { const c = await T.gstore.getContent(r.id); return { rows: c.table.map((x, i) => ({ key: "ROW" + i, a: x[0] || "", b: x[1] || "" })), notes: c.notes }; }
+    const m = await window.claude.use("mcp"); const res = await m.callTool("Notion", "notion-fetch", { id: r.id });
+    const text = (res && ((res.payload && res.payload.text) || res.text)) || "";
+    const strip = (x) => x.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+    return { rows: [...text.matchAll(/<tr data-b="([^"]+)">([\s\S]*?)<\/tr>/g)].map(mm => { const cells = [...mm[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(c => strip(c[1])); return { key: mm[1], a: cells[0] || "", b: cells[1] || "" }; }), notes: null };
   }
   async function saveCT(id) {   // 看板上改 Call Time：馬上存回去
     const table = ct.rows.filter(x => x.a || x.b).map(x => [x.a, x.b]);
@@ -707,7 +729,7 @@
       + (showLoad() ? field("裝車日期", `<input id="qn_l" type="date">`, "沒有裝車就空白") : "")
       : field(TF[k], `<input id="qn_name" placeholder="${k === "crew" ? "例如：王小明" : k === "venue" ? "例如：水源劇場" : "例如：光點劇團"}" autocomplete="off">`, "先填名字就好，其他資料建好後點一下再補。");
     md.innerHTML = `<div class="mg-dlg mg-qn"><div class="mg-dlg-h"><span>新增${K[k]}</span><button type="button" class="mg-x" id="qnX" aria-label="關閉"></button></div>
-      <div class="mg-dlg-b">${body}<div class="ie-err" id="qnErr"></div>${k === "cases" ? `<div class="mg-note" style="margin-top:4px">其他像人力分配、缺人、Call Time，建好後在看板上點一下就能填。</div>` : ""}</div>
+      <div class="mg-dlg-b">${body}<div class="ie-err" id="qnErr"></div>${k === "cases" ? `<div class="mg-note" style="margin-top:4px">其他像人力需求、缺人、Call Time，建好後在看板上點一下就能填。</div>` : ""}</div>
       <div class="mg-dlg-f"><button type="button" class="ghost" id="qnCancel">取消</button><button type="button" class="pri" id="qnOk">建立</button></div></div>`;
     document.body.appendChild(md); requestAnimationFrame(() => md.classList.add("in"));
     bindCombos(md);
@@ -763,6 +785,64 @@
       save: async (vals) => { const nid = await comboVal(vals.__cb, "ie_cb", kind); await store().update("cases", caseId, { [field]: nid ? [nid] : [] }); },
     };
   }
+  // ---------- 還缺幾人：填需要幾人，照 Call Time 自動算 ----------
+  const needOf = (r) => { try { const o = JSON.parse((r && r["需要人數"]) || ""); return o && typeof o === "object" ? o : null; } catch (e) { return null; } };
+  const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
+  const exclOf = (r) => [(T.cfg.tdName || "").trim(), T.attOf(r).sub];
+  const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
+  const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：每一天都要在的人；裝台、拆台、裝車、卸車：全程以外另外要找的人。旁邊的「1帶幾」是那天你帶幾個人（全程＋額外）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變。只來部分時段（早、午、晚）的人不會算進去，會提醒你那幾天自己確認。卸車預設跟拆台一樣：卸車那一列沒排人時，就當拆台的人會去。";
+  function needAutoHtml(need, calc, stt) {
+    return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k]; return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${n ? (s ? `<span class="mg-tag on c-${NCOL(k)}">缺 ${s} 人</span>` : `<em>齊了</em>`) : ""}</span></div>`; }).join("")
+      + (calc.partial.length ? `<div class="nd-pt">${esc(calc.partial.join("、"))} 有人只來部分時段，沒算進去，請自己確認</div>` : "")
+      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button>`}<button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
+  }
+  // ctx：{ need, rows(), slots, plan(), excl, stt }
+  function bindNeedAuto(root, ctx) {
+    const need = {}; T.NEED_AUTO.forEach(k => { need[k] = +((ctx.need || {})[k] || 0); });
+    const other = () => [...root.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag);
+    const draw = (stt) => { root.innerHTML = needAutoHtml(need, T.needCalc(need, ctx.rows(), ctx.slots, ctx.plan(), ctx.excl), stt); hook(); };
+    const hook = () => { root.querySelectorAll(".nd-st button").forEach(b => b.onclick = () => { const k = b.closest(".nd-row").dataset.k; const was = need[k]; need[k] = Math.max(0, Math.min(30, need[k] + +b.dataset.d)); if (k === "拆台" && need["卸車"] === was) need["卸車"] = need[k];   /* 卸車預設跟拆台一樣 */ if (T.haptic) T.haptic(); draw(other()); }); bindNeed(root); };
+    root._read = () => { const calc = T.needCalc(need, ctx.rows(), ctx.slots, ctx.plan(), ctx.excl); return { "需要人數": JSON.stringify(need), "Crew 狀態": T.needTags(other(), calc.short) }; };
+    root._reset = () => { T.NEED_AUTO.forEach(k => { need[k] = 0; }); draw([]); };
+    draw(ctx.stt || []);
+  }
+  // 好看一點的確認視窗
+  function askSure(title, body, ok) {
+    return new Promise(res => {
+      const cf = document.createElement("div"); cf.className = "mg-cfm";
+      cf.innerHTML = `<div class="mg-cfc" role="dialog"><b>${esc(title)}</b><p>${esc(body)}</p><div class="mg-cfb"><button type="button" data-k="no">先不要</button><button type="button" data-k="yes" class="pri">${esc(ok)}</button></div></div>`;
+      document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
+      const close = (v) => { if (T.haptic) T.haptic(); cf.classList.remove("show"); setTimeout(() => cf.remove(), 200); res(v); };
+      cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
+    });
+  }
+  // 本來還缺、現在排齊了：先問一次要不要標「人都找齊了」
+  async function maybeDone(r, prev, next, need) {
+    const gap = (t) => (t || []).some(x => /缺\d+$/.test(x));
+    const tot = Object.values(need || {}).reduce((a, b) => a + (+b || 0), 0);
+    if (!gap(prev) || gap(next) || !tot || next.includes("全部完成")) return false;
+    if (!await askSure("人都排齊了", `「${r["案名"] || ""}」需要的人都排進 Call Time 了，要標成「人都找齊了」嗎？標了之後找人頁就不會再出現這一檔。`, "標成找齊了")) return false;
+    await store().update("cases", r.id, { "Crew 狀態": ["全部完成"].concat(next.filter(t => t !== "全部完成" && t !== "尚未開始")) }); dirty = true;
+    return true;
+  }
+  // Call Time 改了之後重算（看板、找人頁排人都會呼叫）
+  async function needSync(id) {
+    try {
+      await loadKind("cases", true);
+      const hx = (s) => String(s || "").replace(/-/g, "").toLowerCase();
+      const r = (data.cases || []).find(x => x.id === id || hx(x.id) === hx(id)); if (!r) return;
+      const stt = r["Crew 狀態"] || [], rows = (await readCT(r)).rows, sl = slotsOf(r), ex = exclOf(r);
+      let need = needOf(r), mig = false;
+      if (!need) { need = T.needMigrate(stt, T.needCalc({}, rows, sl, r["人力分配"], ex).have); if (!need) return; mig = true; }
+      const calc = T.needCalc(need, rows, sl, r["人力分配"], ex), next = T.needTags(stt, calc.short);
+      const patch = {}; if (mig) patch["需要人數"] = JSON.stringify(need);
+      if (JSON.stringify(next) !== JSON.stringify(stt)) patch["Crew 狀態"] = next;
+      if (Object.keys(patch).length) { await store().update("cases", r.id, patch); dirty = true; }
+      await maybeDone(r, stt, next, need);
+      await loadKind("cases", true);
+    } catch (e) { console.warn("還缺幾人沒算成功", e); }
+  }
+  T.needSync = needSync;
   // 還缺幾人：同一列（全程、裝拆…）只能選一個；「人都找齊了」選了，上面的缺人就清掉、不能選；「人數尚未確認」不受影響
   function bindNeed(root) {
     const btns = [...root.querySelectorAll(".mg-tag")], done = btns.find(b => b.dataset.tag === "全部完成");
@@ -809,7 +889,10 @@
     const vOpts = (data.venue || []).map(x => [x.id, x["場館名稱"] || "（未命名）"]).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
     const tOpts = (data.troupe || []).map(x => [x.id, x["劇團名稱"] || "（未命名）"]).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
     const v = (box, sel) => box.querySelector(sel).value.trim();
-    const needShow = stt.includes("全部完成") ? `<span class="mg-tag on c-default">人都找齊了</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="mg-tag on c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
+    // 還缺幾人：有填「需要人數」就照 Call Time 自動算；舊案子先用目前的標籤推回去
+    const need0 = needOf(r) || (ct.err ? null : T.needMigrate(stt, T.needCalc({}, ct.rows, slots, r["人力分配"], exclOf(r)).have)) || {};
+    const needCalc0 = ct.err ? { partial: [] } : T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r));
+    const needShow = !needOf(r) && !stt.some(x => /缺\d+$/.test(x)) && !stt.includes("全部完成") && !ct.err ? `<span style="color:var(--muted)">還沒填需要幾人</span>` : stt.includes("全部完成") ? `<span class="mg-tag on c-default">人都找齊了</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="mg-tag on c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
     // 日期改了：Call Time 表格照新日期重排，已經排好的人留著
     const saveDates = async (x) => {
       const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
@@ -820,7 +903,7 @@
       const rows = T.callRows(dd.start, dd.end || dd.start, ll.start).map(q => ({ key: "", a: q[0], b: keep[lab(q[0])] || "" }));
       const have = new Set(rows.map(q => lab(q.a)));
       ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著
-      ct.rows = rows; await saveCT(id);
+      ct.rows = rows; await saveCT(id); await needSync(id);
     };
     const loadMain = !!ld.start || !!r["裝車地點"];
     const lt = String(r["裝車時刻"] || "");   // 裝車幾點（可以從日曆改）
@@ -842,9 +925,10 @@
           ${isCrew ? "" : subRow}${tourRow}${loadRow}
         </details>
       </div>
-      ${isCrew ? "" : `<div class="mg-h">人力分配</div><div class="mg-card mg-kvs">
+      ${isCrew ? "" : `<div class="mg-h">人力需求</div><div class="mg-card mg-kvs">
         ${ieRow("plan", `筆記${T.help("建議用「1 帶幾」的方式寫，一眼就知道每天要幾個人。例如「全程1帶2，裝2天+拆台1帶6」：全程是你帶 2 個人；裝台前 2 天和最後一天拆台是你帶 6 個人（其中 4 個人只來裝台和拆台，2 個人全程都在）。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
-        ${ieRow("need", "還缺", needShow, { auto: true, editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
+        ${ct.err ? ieRow("need", "還缺", needShow, { auto: true, editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })
+          : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (needCalc0.partial.length && !stt.includes("全部完成") ? `<small class="nd-ptx">${esc(needCalc0.partial.join("、"))} 有部分時段，請確認</small>` : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, slots, plan: () => r["人力分配"], excl: exclOf(r), stt }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; })}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
@@ -880,6 +964,7 @@
           if (set && set.size) cur.add(cr.id); else cur.delete(cr.id);
           if (cur.size !== before || (set && set.size && !(r["摳的人"] || []).includes(cr.id))) { await store().update("cases", id, { "摳的人": [...cur] }); await loadKind("cases", true); }
         }
+        await needSync(id);
         dirty = true;
         if (T.toast) T.toast(set && set.size ? `已把 ${n} 排進 ${set.size} 列` : `已移除 ${n}`);
       } catch (e) { alert("Call Time 沒存成功：" + ((e && e.message) || e)); }
@@ -962,10 +1047,9 @@
         <div id="c_tourBox" style="${r["巡演"] ? "" : "display:none"}">${inp("c_tour", "巡演名稱（每一站都填一樣的名字，結案時可以合併成一張時段表）", r["巡演"], 'placeholder="例如：2026午後的信"')}</div>` : ""}
       <div class="mg-cardfoot"><button type="button" class="mg-clr2" data-clear="basic">清除資料</button></div>
       </div>
-      <div class="mg-h">人力分配填寫</div><div class="mg-card">
+      <div class="mg-h">人力需求填寫</div><div class="mg-card">
       ${has("cases", "人力分配") ? inp("c_plan", "人力分配（寫給自己看的筆記）", r["人力分配"], 'placeholder="例如：全程1帶2 / 裝2天+拆台1帶4"') : ""}
-      <label>目前還缺幾人？（每一類選一個）</label>
-      <div id="c_need">${T.NEED_KINDS.map(([kind, n, col]) => `<div class="mg-tagrow"><span>${kind}</span><div>${Array.from({ length: n }, (_, i) => `${kind}缺${i + 1}`).map(tg => `<button type="button" class="mg-tag c-${col} ${st.includes(tg) ? "on" : ""}" data-tag="${tg}">${tg}</button>`).join("")}</div></div>`).join("")}
+      <div id="c_need" class="nd-auto" style="display:none"></div><div id="c_needOld" hidden>${T.NEED_KINDS.map(([kind, n, col]) => `<div class="mg-tagrow"><span>${kind}</span><div>${Array.from({ length: n }, (_, i) => `${kind}缺${i + 1}`).map(tg => `<button type="button" class="mg-tag c-${col} ${st.includes(tg) ? "on" : ""}" data-tag="${tg}">${tg}</button>`).join("")}</div></div>`).join("")}
         <div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${st.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag c-gray ${st.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div></div>
       <div class="mg-cardfoot"><button type="button" class="mg-clr2" data-clear="need">清除資料</button></div>
       </div>
@@ -982,6 +1066,7 @@
     card.querySelectorAll(".mg-tag.on").forEach(x => x.classList.remove("on"));
     card.querySelectorAll(".mg-tag.dis").forEach(x => { x.classList.remove("dis"); x.disabled = false; });
     card.querySelectorAll(".mg-newrow").forEach(x => { x.style.display = "none"; });
+    { const nd = card.querySelector("#c_need"); if (nd && nd._reset) nd._reset(); }
     if (which === "basic" && $("c_e") && $("c_e").onchange) $("c_e").onchange();
   }
   let ct = null;
@@ -1074,7 +1159,7 @@
       B.querySelector("#etOk").onclick = async () => {
         read(); const ok = B.querySelector("#etOk"); ok.disabled = true; ok.textContent = "儲存中…";
         ct.rows = rows.filter(x => x.a.trim() || x.b).map(x => ({ key: "", a: x.a.trim(), b: x.b }));
-        try { await saveCT(id); dirty = true; await loadKind("cases", true); shut(); if (T.toast) T.toast("表格已儲存"); keepScroll = true; caseBoard(id); }
+        try { await saveCT(id); await needSync(id); dirty = true; await loadKind("cases", true); shut(); if (T.toast) T.toast("表格已儲存"); keepScroll = true; caseBoard(id); }
         catch (e) { ok.disabled = false; ok.textContent = "儲存"; alert("沒存成功：" + ((e && e.message) || e)); }
       };
     };
@@ -1220,7 +1305,7 @@
       else if (who) pickCrew(who.dataset.who);
       else if (add) pickCrew();
     };
-    if ($("c_need")) bindNeed($("c_need"));
+    if ($("c_need")) { $("c_need").style.display = ""; bindNeedAuto($("c_need"), { need: needOf(r) || (ct.err ? null : T.needMigrate(r["Crew 狀態"] || [], T.needCalc({}, ct.rows, slotsOf(r), r["人力分配"], exclOf(r)).have)) || {}, rows: () => { try { ctRead(); } catch (e) {} return ct.rows || []; }, slots: slotsOf(r), plan: () => ($("c_plan") ? $("c_plan").value : r["人力分配"]), excl: exclOf(r), stt: r["Crew 狀態"] || [] }); }
     [["c_subOn", "c_subBox", "c_td"], ["c_tourOn", "c_tourBox", "c_tour"]].forEach(([ck, box, input]) => { if ($(ck)) $(ck).onchange = () => { $(box).style.display = $(ck).checked ? "" : "none"; if ($(ck).checked) $(input).focus(); }; });
     const regen = () => {   // 新增時：日期改了就重新產生表格（已經填的名字照日期保留）
       if (ct.mode !== "new") return;
@@ -1254,9 +1339,8 @@
       if ($("c_plan")) vals["人力分配"] = $("c_plan").value.trim();
       if ($("c_tour")) vals["巡演"] = $("c_tourOn").checked ? ($("c_tour").value.trim() || null) : null;
       if (!id) vals["職位"] = "負責人";
-      const tags = [...ov.querySelectorAll("#c_need .mg-tag.on")].map(b => b.dataset.tag);
-      if (!tags.length) tags.push("尚未開始");
-      vals["Crew 狀態"] = tags;
+      if ($("c_need") && $("c_need")._read) Object.assign(vals, $("c_need")._read());
+      if (!vals["Crew 狀態"] || !vals["Crew 狀態"].length) vals["Crew 狀態"] = ["尚未開始"];
       if ($("c_tdr")) { vals["負責人時段費"] = num($("c_tdr").value); vals["負責人整筆費用"] = num($("c_flat").value); }
       if ($("c_td")) vals["負責人姓名"] = $("c_subOn").checked ? ($("c_td").value.trim() || null) : null;
       ctRead();
