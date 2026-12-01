@@ -85,6 +85,15 @@
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del.all{background:#b83232}
+  .ak-cf{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .18s}
+  .ak-cf.show{opacity:1}
+  .ak-cfc{background:var(--card);color:var(--ink);border-radius:18px;width:100%;max-width:300px;padding:20px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:scale(.94);transition:transform .2s cubic-bezier(.2,.9,.3,1)}
+  .ak-cf.show .ak-cfc{transform:none}
+  .ak-cfc b{display:block;font-size:16px;line-height:1.4}
+  .ak-cfc p{margin:6px 0 14px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+  .ak-cfb{display:flex;gap:8px}
+  .ak-cfb button{flex:1;border:0;border-radius:12px;padding:11px 0;font:inherit;font-size:15px;font-weight:700;background:var(--bg);color:inherit;cursor:pointer}
+  .ak-cfb button.red{background:#d64545;color:#fff}
   .ak-tr .nm{cursor:pointer}
   .ak-nt{display:block;font-style:normal;font-size:12.5px;color:var(--accent);margin-top:2px;line-height:1.4}
   .ak-nt.ph{color:var(--muted);opacity:.7}
@@ -174,8 +183,17 @@
       });
       // 左滑：右邊出現刪除（滑到底直接刪）；右滑：左邊出現加入（滑到底直接打開「＋ Crew」選日期）
       const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到找人頁再試一次"); }, 300); };
+      // 刪除前先確認（滑過頭或按到垃圾桶都會先問一次）
       const del = (sw) => {
-        const id = sw.dataset.id; if (T.haptic) T.haptic();
+        const id = sw.dataset.id, nmEl = sw.querySelector(".nm b"), who = nmEl ? nmEl.textContent : ""; if (T.haptic) T.haptic();
+        const back = () => { sw.classList.remove("open", "openL"); const r2 = sw.querySelector(".ak-tr"), b2 = sw.querySelector(".ak-del"); r2.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1)"; r2.style.transform = ""; if (b2) { b2.classList.remove("all"); b2.style.width = W + "px"; } };
+        const cf = document.createElement("div"); cf.className = "ak-cf";
+        cf.innerHTML = `<div class="ak-cfc" role="dialog"><b>刪除「${esc(who)}」的問人紀錄？</b><p>刪掉之後這個案子就不會記得問過他${(c._asks[id] || {}).note ? "，註記也會一起刪掉" : ""}。</p><div class="ak-cfb"><button type="button" data-k="no">取消</button><button type="button" data-k="yes" class="red">刪除</button></div></div>`;
+        document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
+        const close = (ok) => { if (T.haptic) T.haptic(); cf.classList.remove("show"); setTimeout(() => cf.remove(), 200); if (ok) gone(sw, id); else back(); };
+        cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
+      };
+      const gone = (sw, id) => {
         sw.style.transition = "height .22s ease, opacity .22s"; sw.style.height = sw.offsetHeight + "px"; sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0";
         setTimeout(() => { delete c._asks[id]; if (order) order = order.filter(x => x !== id); saveCase(c); draw(); }, 230);
       };

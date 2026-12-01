@@ -221,7 +221,7 @@
   .shot-tb .x{color:#c9c3b8}
   .shot-card.tax{padding:1.8em 1.4em}
   .tax-l{font-size:.8em;color:#8a847a;margin-top:1.1em}
-  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;white-space:nowrap}
+  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;min-width:0}
   .tax-v.num{font-size:2em;letter-spacing:.06em;font-variant-numeric:tabular-nums}
   .fd-list{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
   .fd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer} .fd b{font-size:15px} .fd small{font-size:12px;color:var(--muted)}
@@ -431,7 +431,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-2035";</script>
+<script>window.TDH_VERSION="2026.12.01-2045";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -4403,7 +4403,7 @@
   .tt-spot::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:3px solid #f2c46d}
   .tt-spot.pulse::after{animation:ttPulse 1.6s ease-out 2}
   @keyframes ttPulse{0%{transform:scale(1);opacity:1}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
-  .tt-card{position:relative;width:100%;max-width:440px;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:24px;padding:24px 22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.25,1.05),opacity .25s}
+  .tt-card{position:relative;width:100%;max-width:440px;background:var(--card);color:var(--ink);border-radius:24px;padding:24px 22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5);transform:translateY(40px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.25,1.05),opacity .25s}
   .tt-card.top{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;width:auto;margin:0 auto}
   .tdh-tour.in .tt-card{transform:none;opacity:1}
   .tt-card.r{animation:ttR .32s cubic-bezier(.2,.8,.2,1)}.tt-card.l{animation:ttL .32s cubic-bezier(.2,.8,.2,1)}
@@ -4475,7 +4475,7 @@
     el.innerHTML = `<style>
       #tdhA2hs{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;opacity:0;transition:opacity .2s}
       #tdhA2hs.in{opacity:1}
-      #tdhA2hs .sh{width:100%;background:var(--card,#fff);color:var(--ink,#1d1b18);border-radius:20px 20px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s}
+      #tdhA2hs .sh{width:100%;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .25s}
       #tdhA2hs.in .sh{transform:none}
       #tdhA2hs h2{font-size:19px;margin:0 0 6px}
       #tdhA2hs p{font-size:14.5px;line-height:1.6;margin:0 0 10px;color:var(--muted,#6e685f)}
@@ -5980,6 +5980,15 @@
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del.all{background:#b83232}
+  .ak-cf{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .18s}
+  .ak-cf.show{opacity:1}
+  .ak-cfc{background:var(--card);color:var(--ink);border-radius:18px;width:100%;max-width:300px;padding:20px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:scale(.94);transition:transform .2s cubic-bezier(.2,.9,.3,1)}
+  .ak-cf.show .ak-cfc{transform:none}
+  .ak-cfc b{display:block;font-size:16px;line-height:1.4}
+  .ak-cfc p{margin:6px 0 14px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+  .ak-cfb{display:flex;gap:8px}
+  .ak-cfb button{flex:1;border:0;border-radius:12px;padding:11px 0;font:inherit;font-size:15px;font-weight:700;background:var(--bg);color:inherit;cursor:pointer}
+  .ak-cfb button.red{background:#d64545;color:#fff}
   .ak-tr .nm{cursor:pointer}
   .ak-nt{display:block;font-style:normal;font-size:12.5px;color:var(--accent);margin-top:2px;line-height:1.4}
   .ak-nt.ph{color:var(--muted);opacity:.7}
@@ -6069,8 +6078,17 @@
       });
       // 左滑：右邊出現刪除（滑到底直接刪）；右滑：左邊出現加入（滑到底直接打開「＋ Crew」選日期）
       const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到找人頁再試一次"); }, 300); };
+      // 刪除前先確認（滑過頭或按到垃圾桶都會先問一次）
       const del = (sw) => {
-        const id = sw.dataset.id; if (T.haptic) T.haptic();
+        const id = sw.dataset.id, nmEl = sw.querySelector(".nm b"), who = nmEl ? nmEl.textContent : ""; if (T.haptic) T.haptic();
+        const back = () => { sw.classList.remove("open", "openL"); const r2 = sw.querySelector(".ak-tr"), b2 = sw.querySelector(".ak-del"); r2.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1)"; r2.style.transform = ""; if (b2) { b2.classList.remove("all"); b2.style.width = W + "px"; } };
+        const cf = document.createElement("div"); cf.className = "ak-cf";
+        cf.innerHTML = `<div class="ak-cfc" role="dialog"><b>刪除「${esc(who)}」的問人紀錄？</b><p>刪掉之後這個案子就不會記得問過他${(c._asks[id] || {}).note ? "，註記也會一起刪掉" : ""}。</p><div class="ak-cfb"><button type="button" data-k="no">取消</button><button type="button" data-k="yes" class="red">刪除</button></div></div>`;
+        document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
+        const close = (ok) => { if (T.haptic) T.haptic(); cf.classList.remove("show"); setTimeout(() => cf.remove(), 200); if (ok) gone(sw, id); else back(); };
+        cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
+      };
+      const gone = (sw, id) => {
         sw.style.transition = "height .22s ease, opacity .22s"; sw.style.height = sw.offsetHeight + "px"; sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0";
         setTimeout(() => { delete c._asks[id]; if (order) order = order.filter(x => x !== id); saveCase(c); draw(); }, 230);
       };
@@ -7662,6 +7680,13 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       { const tt = card.querySelector(".crewlist .shot-t, .shot-t"); if (tt && card.classList.contains("crewlist")) { let k = 1.2; while (tt.scrollWidth > tt.clientWidth + 1 && k > 0.6) { k -= 0.05; tt.style.fontSize = k + "em"; } } }
     };
     fit();
+    // 抬頭統編：固定直的，名字太長就逐行縮小到放得下；縮到 1em 還放不下才換行（字型載入後再算一次）
+    const fitTax = () => { card.querySelectorAll(".tax-v").forEach(el => {
+      const big = el.classList.contains("num") ? 2 : 1.45; let k = big;
+      el.style.whiteSpace = "nowrap"; el.style.fontSize = k + "em";
+      while (el.scrollWidth > el.clientWidth + 1 && k > 1) { k -= 0.05; el.style.fontSize = k + "em"; }
+      if (el.scrollWidth > el.clientWidth + 1) { el.style.whiteSpace = "normal"; el.style.fontSize = "1.15em"; el.style.wordBreak = "break-all"; } }); };
+    if (card.classList.contains("tax")) { fitTax(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTax); }
     // 人太多、直的放不下（字會縮到太小或還是超出）：自動改成橫放，一樣可以縮放
     if (land && !document.documentElement.classList.contains("tt-sheet")) {
       const fs = parseFloat(card.style.fontSize) || 17, cr = card.getBoundingClientRect();
@@ -7669,7 +7694,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const overflow = card.scrollWidth > card.clientWidth + 1 || [...card.querySelectorAll(".shot-tb, .shot-tb td.n")].some(el => el.getBoundingClientRect().right > cr.right + 1);
       if (tooSmall || overflow) { o.classList.remove("show"); showWide(`<div class="shot-in land as-wide">${html}</div>`); return; }
     }
-    const onR = () => setTimeout(fit, 120); window.addEventListener("resize", onR);
+    const onR = () => setTimeout(() => { fit(); if (card.classList.contains("tax")) fitTax(); }, 120); window.addEventListener("resize", onR);
     const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 1600);
     o.onclick = () => { o.classList.remove("show"); window.removeEventListener("resize", onR); };
   }

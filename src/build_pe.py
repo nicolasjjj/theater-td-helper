@@ -380,3 +380,13 @@ h = h.replace(_a, '    fit();\n    // 人太多、直的放不下（字會縮到
 _a = '  .shot-wide .tsx{margin:0;border:0;border-radius:0}'
 assert _a in h
 h = h.replace(_a, '  .shot-wide .tsx{margin:0;border:0;border-radius:0}\n  .shot-wide .shot-in.as-wide{margin:0;padding:0;max-width:none;width:max-content;display:block}\n  .shot-wide .shot-in.as-wide .crewlist{width:max-content!important;max-width:none!important;font-size:17px!important;margin:0;border-radius:0;box-shadow:none}\n  .shot-wide .shot-in.as-wide .crewlist .shot-tb td{white-space:nowrap}', 1)
+
+_a = '    fit();\n    // 人太多、直的放不下'
+assert _a in h
+h = h.replace(_a, '    fit();\n    // 抬頭統編：固定直的，名字太長就逐行縮小到放得下；縮到 1em 還放不下才換行（字型載入後再算一次）\n    const fitTax = () => { card.querySelectorAll(".tax-v").forEach(el => {\n      const big = el.classList.contains("num") ? 2 : 1.45; let k = big;\n      el.style.whiteSpace = "nowrap"; el.style.fontSize = k + "em";\n      while (el.scrollWidth > el.clientWidth + 1 && k > 1) { k -= 0.05; el.style.fontSize = k + "em"; }\n      if (el.scrollWidth > el.clientWidth + 1) { el.style.whiteSpace = "normal"; el.style.fontSize = "1.15em"; el.style.wordBreak = "break-all"; } }); };\n    if (card.classList.contains("tax")) { fitTax(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTax); }\n    // 人太多、直的放不下', 1)
+_a = '  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;white-space:nowrap}'
+assert _a in h
+h = h.replace(_a, '  .tax-v{font-size:1.45em;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;min-width:0}', 1)
+_a = '    const onR = () => setTimeout(fit, 120); window.addEventListener("resize", onR);'
+assert _a in h
+h = h.replace(_a, '    const onR = () => setTimeout(() => { fit(); if (card.classList.contains("tax")) fitTax(); }, 120); window.addEventListener("resize", onR);', 1)
