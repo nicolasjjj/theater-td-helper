@@ -28,8 +28,8 @@
     const d = r["進場日期"] || {}, l = (r["裝車時間"] || {}).start || "";
     if (!d.start) return [];
     const s = d.start, e = d.end || d.start, cid = String(r.id).replace(/-/g, ""), att = T.attOf(r), crew = r["職位"] === "Crew";
-    const ttl = (crew ? "［Crew］" : "") + (names.troupe ? names.troupe + "《" + (r["案名"] || "") + "》" : r["案名"] || "（未命名）");
-    const base = (lines) => lines.concat(names.venue ? [`場館：${names.venue}`] : [], r["人力分配"] ? [`人力：${r["人力分配"]}`] : [], ["", "（劇場幫幫自動同步；在日曆上拖動日期，App 裡也會跟著改）"]).join("\n");
+    const ttl = r["案名"] || "（未命名）";   // 標題只放案名＠地點；劇團、職位寫在說明裡
+    const base = (lines) => lines.concat(names.troupe ? [`劇團：${names.troupe}`] : [], crew ? ["職位：Crew"] : [], names.venue ? [`場館：${names.venue}`] : [], r["人力分配"] ? [`人力：${r["人力分配"]}`] : [], ["", "（劇場幫幫自動同步；在日曆上拖動日期，App 裡也會跟著改）"]).join("\n");
     const out = [];
     if (l && !att.off.includes("裝車")) out.push({
       id: cid + "l0", summary: "裝車｜" + ttl + ((r["裝車地點"] || names.venue) ? "@" + (r["裝車地點"] || names.venue) : ""), location: r["裝車地點"] || names.venue || "", description: base([`裝車 ${md(l)}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
@@ -181,5 +181,11 @@
 
   T.cal = { on, changed, pushAll, pull, enable, disable, eventsOf };
   // 打開 App：看看日曆上有沒有被拖動過的活動
+  // 日曆標題的格式改過：已經在日曆上的活動自動重新同步一次（不用自己按）
+  const FMT = "2026-12-01";
+  setTimeout(() => {
+    try { if (!on() || localStorage.getItem("tdh.calFmt") === FMT) return; } catch (e) { return; }
+    pushAll().then(() => { try { localStorage.setItem("tdh.calFmt", FMT); } catch (e) {} }).catch(() => {});
+  }, 6000);
   setTimeout(() => { pull().then(n => { if (n) { if (T.toast) T.toast(`已照日曆更新 ${n} 個案子的日期`); if (T.refreshNow) T.refreshNow(); } }).catch(() => {}); }, 3500);
 })();
