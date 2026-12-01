@@ -428,7 +428,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-1850";</script>
+<script>window.TDH_VERSION="2026.12.01-2000";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -2413,6 +2413,7 @@
   .ie-newrow small{display:block;font-size:12px;color:var(--muted);margin-top:6px}
   .ie-need .mg-tagrow{margin:4px 0}
   .ie-err{color:#c0392b;font-size:13px;margin-top:6px}.ie-err:empty{display:none}
+  .ie-auto{flex:1;align-self:center;font-size:12.5px;color:var(--muted)}
   .ie-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
   .ie-btns button{border-radius:10px;padding:8px 18px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:inherit}
   .ie-btns .pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:transparent}
@@ -2876,17 +2877,29 @@
   const ieSel = (id, opts, v, empty) => `<select id="${id}"><option value="">${esc(empty || "（不選）")}</option>${opts.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
   function bindIE(kind, id) {
     const body = $("mgBody");
-    const closeAll = () => body.querySelectorAll(".ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!x.classList.contains("open")) x.firstElementChild.innerHTML = ""; }, 300); });
+    // 自動存的欄位（還缺）：點了就存，不用按儲存；關掉時重畫一次
+    let autoT = null, autoP = null, autoDirty = false;
+    const autoSave = (box, spec) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; autoP = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => T.toast && T.toast("沒有存成功：" + ((x && x.message) || x))); }, 350); };
+    const flushAuto = async () => {
+      const open = body.querySelector(".ie-ed.open"), key = open && open.dataset.ied, spec = key && IE[key];
+      if (spec && spec.auto) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) {} if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; autoP = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
+      if (!autoDirty) return; autoDirty = false;
+      try { await autoP; } catch (x) {}
+      await loadKind(kind, true); if (T.toast) T.toast("已自動儲存"); keepScroll = true; reBoard && reBoard();
+    };
+    const closeAll = () => { flushAuto(); body.querySelectorAll(".ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!x.classList.contains("open")) x.firstElementChild.innerHTML = ""; }, 300); }); };
     body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
       if (e.target.closest("a")) return;
       const key = row.dataset.ie, spec = IE[key], box = body.querySelector(`[data-ied="${key}"]`);
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
-      box.firstElementChild.innerHTML = `<div class="ie-in">${spec.editor()}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>儲存</button></div>`;
+      box.firstElementChild.innerHTML = `<div class="ie-in">${spec.editor()}</div><div class="ie-err"></div>${spec.auto ? `<div class="ie-btns"><span class="ie-auto">點了就會自動儲存</span><button type="button" class="pri" data-x>完成</button></div>` : `<div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>儲存</button></div>`}`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const f = box.querySelector("input:not([type=checkbox]),textarea,select"); if (f && f.tagName !== "SELECT") setTimeout(() => { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (x) {} }, 280);
       if (spec.bind) spec.bind(box);
+      if (spec.auto) { try { box.dataset.saved = JSON.stringify(spec.read(box)); } catch (x) {} box.querySelector(".ie-in").addEventListener("click", () => autoSave(box, spec)); }
       box.querySelector("[data-x]").onclick = closeAll;
+      if (spec.auto) return;
       box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) box.querySelector("[data-ok]").click(); }));
       box.querySelector("[data-ok]").onclick = async () => {
         const ok = box.querySelector("[data-ok]"), er = box.querySelector(".ie-err"); er.textContent = "";
@@ -3124,7 +3137,7 @@
       </div>
       ${isCrew ? "" : `<div class="mg-h">人力分配</div><div class="mg-card mg-kvs">
         ${ieRow("plan", `筆記${T.help("建議用「1 帶幾」的方式寫，一眼就知道每天要幾個人。例如「全程1帶2，裝2天+拆台1帶6」：全程是你帶 2 個人；裝台前 2 天和最後一天拆台是你帶 6 個人（其中 4 個人只來裝台和拆台，2 個人全程都在）。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
-        ${ieRow("need", "還缺", needShow, { editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
+        ${ieRow("need", "還缺", needShow, { auto: true, editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; })}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
