@@ -298,3 +298,11 @@ h = h.replace(_a, '  .offbtn.on{border-style:solid;border-color:var(--muted);col
 _a = '  .day.off{background:var(--bg);border-style:dashed}'
 assert _a in h
 h = h.replace(_a, '  .day.off{background:var(--bg)}', 1)
+
+# 找人頁＋Crew：沒在做劇場了的人搜尋才出現
+_a = 'area: x["居住地區"] || "", booked: 0 }; });'
+assert _a in h
+h = h.replace(_a, 'area: x["居住地區"] || "", ring: String(x["找人圈"] || ""), booked: 0 }; });', 1)
+_a = '      const rest = all.filter(p => !bk.has(p.id) && (!q || p.name.includes(q))).sort(crewSort);'
+assert _a in h
+h = h.replace(_a, '      const rest = all.filter(p => !bk.has(p.id) && (q ? p.name.includes(q) : p.ring !== "x")).sort(crewSort);   // 沒在做劇場了：搜尋才出現', 1)

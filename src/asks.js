@@ -3,7 +3,8 @@
 // 資料：案子的「問人紀錄」（JSON：{ crewId: { at: "YYYY-MM-DD", st: "ask" | "yes" | "no" } }）、Crew 的「找人圈」（1–4）、Crew 的「備註」。
 (() => {
   const T = window.__tdh;
-  const RINGS = [["1", "強TD"], ["2", "固定班底"], ["3", "合作過"], ["4", "朋友介紹"]];
+  const RINGS = [["1", "可以獨立作業"], ["2", "固定班底"], ["3", "合作過"], ["4", "朋友介紹"]];
+  const OUT = "x";   // 沒在做劇場了：平常不出現，搜尋才出現
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const today = () => T.isoDay(new Date());
   const daysAgo = (d) => d ? Math.round((new Date(today() + "T00:00:00") - new Date(d + "T00:00:00")) / 864e5) : null;
@@ -99,9 +100,9 @@
     const draw = () => {
       ringBtn.textContent = editRing ? "分圈完成" : "分圈";
       s.body.classList.toggle("ak-edit", editRing);
-      const ps = crew.filter(p => p["姓名"] && (!q || String(p["姓名"]).includes(q)));
-      const groups = RINGS.map(([k, t]) => [k, t, ps.filter(p => String(p["找人圈"] || "") === k)]).concat([["", "還沒分圈", ps.filter(p => !RINGS.some(r => r[0] === String(p["找人圈"] || "")))]]);
-      s.body.innerHTML = (editRing ? `<div class="ak-sub" style="margin-top:6px">點名字換圈：① → ② → ③ → ④ → 不分圈</div>` : "") + groups.filter(g => g[2].length).map(([k, t, list]) => `<div class="ak-g">${k ? `<i>${k}</i>` : ""}${t}</div><div class="ak-chips">${list.map(p => {
+      const ps = crew.filter(p => p["姓名"] && (q ? String(p["姓名"]).includes(q) : editRing || String(p["找人圈"] || "") !== OUT));
+      const groups = RINGS.map(([k, t]) => [k, t, ps.filter(p => String(p["找人圈"] || "") === k)]).concat([["", "還沒分圈", ps.filter(p => !RINGS.some(r => r[0] === String(p["找人圈"] || "")) && String(p["找人圈"] || "") !== OUT)], ["", "沒在做劇場了", ps.filter(p => String(p["找人圈"] || "") === OUT)]]);
+      s.body.innerHTML = (editRing ? `<div class="ak-sub" style="margin-top:6px">點名字換圈：① → ② → ③ → ④ → 沒在做劇場了 → 不分圈。「沒在做劇場了」平常不會出現，搜尋名字才找得到。</div>` : "") + groups.filter(g => g[2].length).map(([k, t, list]) => `<div class="ak-g">${k ? `<i>${k}</i>` : ""}${t}</div><div class="ak-chips">${list.map(p => {
         const hs = hintOf(p, targets[0]), note = String(p["備註"] || "").trim();
         const st = targets.length === 1 ? stOf(targets[0], p.id) : "";
         return `<button type="button" class="ak-c ${asked(p) ? "on" : ""} ${st}" data-id="${esc(p.id)}">${esc(p["姓名"])}${hs.map(h => `<small class="${/已排/.test(h) ? "w" : ""}">${esc(h)}</small>`).join("")}${note ? `<small>${esc(note)}</small>` : ""}</button>`;
@@ -109,7 +110,7 @@
       s.body.querySelectorAll(".ak-c").forEach(b => b.onclick = () => {
         const p = crew.find(x => x.id === b.dataset.id); if (!p) return;
         if (editRing) {
-          const cur = String(p["找人圈"] || ""), nx = cur === "" ? "1" : cur === "4" ? "" : String(+cur + 1);
+          const cur = String(p["找人圈"] || ""), nx = cur === "" ? "1" : cur === "4" ? OUT : cur === OUT ? "" : String(+cur + 1);
           p["找人圈"] = nx; T.store().update("crew", p.id, { "找人圈": nx }).catch(() => {});
         } else {
           const was = asked(p);

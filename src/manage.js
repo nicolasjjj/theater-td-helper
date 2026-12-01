@@ -891,7 +891,7 @@
     const tf = T.SCHEMA[k].fields[0][0];
     head(r[tf] || "（未命名）", () => list());
     const HIDE = { venue: ["地址"], crew: ["時段費", "電話"].concat(T.expOn ? [] : ["找人圈"]) };
-    const RING_LB = { "1": "① 強TD", "2": "② 固定班底", "3": "③ 合作過", "4": "④ 朋友介紹" };
+    const RING_LB = { "1": "① 可以獨立作業", "2": "② 固定班底", "3": "③ 合作過", "4": "④ 朋友介紹", "x": "沒在做劇場了" };
     IE = {};
     let rows = "";
     for (const [name, type, opts] of T.SCHEMA[k].fields) {
@@ -906,7 +906,7 @@
       if (k === "crew" && name === "時段費紀錄") { rows += `<div class="kv"><span>時段費紀錄${T.help("系統自動記錄：在「結案 → 時段費」填了他的時段費，就會記下哪一檔、多少錢，下次會提示「上次」多少。這裡不能手動改。")}</span><b>${show || `<i class="ph">還沒有紀錄</i>`}</b></div>`; continue; }
       const long = /備註|說明|地址|資料/.test(name);
       if (k === "crew" && name === "找人圈") {   // 問人時依圈排列（測試中）
-        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 強TD、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個分組。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
+        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個分組。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
         continue;
       }
       const lab = k === "crew" && name === "備註" ? `備註${T.help("可以寫他哪一段時間不行、哪一段時間比較可以，或是只接裝拆的案子。例如：1 月要考試比較不行、只接裝拆。問人時會顯示在他名字下面。")}` : name;
@@ -1109,6 +1109,7 @@
     ctRead();
     const freq = {}; (data.cases || []).forEach(c => new Set([...(c["摳的人"] || []), ...(c["問過的人"] || [])]).forEach(id => { freq[id] = (freq[id] || 0) + 1; }));
     const crew = (data.crew || []).slice().sort((a, b) => (freq[b.id] || 0) - (freq[a.id] || 0)).map(c => c["姓名"]).filter(Boolean);
+    const gone = new Set((data.crew || []).filter(c => String(c["找人圈"] || "") === "x").map(c => c["姓名"]));   // 沒在做劇場了：搜尋才出現
     const inTbl = [...new Set(ct.rows.flatMap(x => splitNames(x.b)))];
     const md = document.createElement("div"); md.className = "mg-modal mg-pk";
     md.innerHTML = `<div class="mg-dlg"><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉"></button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
@@ -1122,7 +1123,7 @@
       B.innerHTML = `<div class="mg-sbox"><input class="mg-search" id="pkQ" placeholder="搜尋姓名" autocomplete="off" value="${esc(qq)}"></div><div id="pkL"></div>`;
       const qi = B.querySelector("#pkQ");
       const draw = () => {
-        const all = crew.filter(n => !qq || n.includes(qq)), has = inTbl.filter(n => !qq || n.includes(qq));
+        const all = crew.filter(n => qq ? n.includes(qq) : !gone.has(n)), has = inTbl.filter(n => !qq || n.includes(qq));
         const rest = all.filter(n => !inTbl.includes(n));
         const btn = (n) => `<button type="button" class="pchip${crew.includes(n) ? "" : " unk"}" data-n="${esc(n)}">${esc(n)}</button>`;
         B.querySelector("#pkL").innerHTML =

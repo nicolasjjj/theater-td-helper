@@ -419,7 +419,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-1400";</script>
+<script>window.TDH_VERSION="2026.12.01-1605";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -3159,7 +3159,7 @@
     const tf = T.SCHEMA[k].fields[0][0];
     head(r[tf] || "（未命名）", () => list());
     const HIDE = { venue: ["地址"], crew: ["時段費", "電話"].concat(T.expOn ? [] : ["找人圈"]) };
-    const RING_LB = { "1": "① 強TD", "2": "② 固定班底", "3": "③ 合作過", "4": "④ 朋友介紹" };
+    const RING_LB = { "1": "① 可以獨立作業", "2": "② 固定班底", "3": "③ 合作過", "4": "④ 朋友介紹", "x": "沒在做劇場了" };
     IE = {};
     let rows = "";
     for (const [name, type, opts] of T.SCHEMA[k].fields) {
@@ -3174,7 +3174,7 @@
       if (k === "crew" && name === "時段費紀錄") { rows += `<div class="kv"><span>時段費紀錄${T.help("系統自動記錄：在「結案 → 時段費」填了他的時段費，就會記下哪一檔、多少錢，下次會提示「上次」多少。這裡不能手動改。")}</span><b>${show || `<i class="ph">還沒有紀錄</i>`}</b></div>`; continue; }
       const long = /備註|說明|地址|資料/.test(name);
       if (k === "crew" && name === "找人圈") {   // 問人時依圈排列（測試中）
-        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 強TD、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個分組。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
+        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個分組。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
         continue;
       }
       const lab = k === "crew" && name === "備註" ? `備註${T.help("可以寫他哪一段時間不行、哪一段時間比較可以，或是只接裝拆的案子。例如：1 月要考試比較不行、只接裝拆。問人時會顯示在他名字下面。")}` : name;
@@ -3377,6 +3377,7 @@
     ctRead();
     const freq = {}; (data.cases || []).forEach(c => new Set([...(c["摳的人"] || []), ...(c["問過的人"] || [])]).forEach(id => { freq[id] = (freq[id] || 0) + 1; }));
     const crew = (data.crew || []).slice().sort((a, b) => (freq[b.id] || 0) - (freq[a.id] || 0)).map(c => c["姓名"]).filter(Boolean);
+    const gone = new Set((data.crew || []).filter(c => String(c["找人圈"] || "") === "x").map(c => c["姓名"]));   // 沒在做劇場了：搜尋才出現
     const inTbl = [...new Set(ct.rows.flatMap(x => splitNames(x.b)))];
     const md = document.createElement("div"); md.className = "mg-modal mg-pk";
     md.innerHTML = `<div class="mg-dlg"><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉"></button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
@@ -3390,7 +3391,7 @@
       B.innerHTML = `<div class="mg-sbox"><input class="mg-search" id="pkQ" placeholder="搜尋姓名" autocomplete="off" value="${esc(qq)}"></div><div id="pkL"></div>`;
       const qi = B.querySelector("#pkQ");
       const draw = () => {
-        const all = crew.filter(n => !qq || n.includes(qq)), has = inTbl.filter(n => !qq || n.includes(qq));
+        const all = crew.filter(n => qq ? n.includes(qq) : !gone.has(n)), has = inTbl.filter(n => !qq || n.includes(qq));
         const rest = all.filter(n => !inTbl.includes(n));
         const btn = (n) => `<button type="button" class="pchip${crew.includes(n) ? "" : " unk"}" data-n="${esc(n)}">${esc(n)}</button>`;
         B.querySelector("#pkL").innerHTML =
@@ -5849,7 +5850,8 @@
 // 資料：案子的「問人紀錄」（JSON：{ crewId: { at: "YYYY-MM-DD", st: "ask" | "yes" | "no" } }）、Crew 的「找人圈」（1–4）、Crew 的「備註」。
 (() => {
   const T = window.__tdh;
-  const RINGS = [["1", "強TD"], ["2", "固定班底"], ["3", "合作過"], ["4", "朋友介紹"]];
+  const RINGS = [["1", "可以獨立作業"], ["2", "固定班底"], ["3", "合作過"], ["4", "朋友介紹"]];
+  const OUT = "x";   // 沒在做劇場了：平常不出現，搜尋才出現
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const today = () => T.isoDay(new Date());
   const daysAgo = (d) => d ? Math.round((new Date(today() + "T00:00:00") - new Date(d + "T00:00:00")) / 864e5) : null;
@@ -5945,9 +5947,9 @@
     const draw = () => {
       ringBtn.textContent = editRing ? "分圈完成" : "分圈";
       s.body.classList.toggle("ak-edit", editRing);
-      const ps = crew.filter(p => p["姓名"] && (!q || String(p["姓名"]).includes(q)));
-      const groups = RINGS.map(([k, t]) => [k, t, ps.filter(p => String(p["找人圈"] || "") === k)]).concat([["", "還沒分圈", ps.filter(p => !RINGS.some(r => r[0] === String(p["找人圈"] || "")))]]);
-      s.body.innerHTML = (editRing ? `<div class="ak-sub" style="margin-top:6px">點名字換圈：① → ② → ③ → ④ → 不分圈</div>` : "") + groups.filter(g => g[2].length).map(([k, t, list]) => `<div class="ak-g">${k ? `<i>${k}</i>` : ""}${t}</div><div class="ak-chips">${list.map(p => {
+      const ps = crew.filter(p => p["姓名"] && (q ? String(p["姓名"]).includes(q) : editRing || String(p["找人圈"] || "") !== OUT));
+      const groups = RINGS.map(([k, t]) => [k, t, ps.filter(p => String(p["找人圈"] || "") === k)]).concat([["", "還沒分圈", ps.filter(p => !RINGS.some(r => r[0] === String(p["找人圈"] || "")) && String(p["找人圈"] || "") !== OUT)], ["", "沒在做劇場了", ps.filter(p => String(p["找人圈"] || "") === OUT)]]);
+      s.body.innerHTML = (editRing ? `<div class="ak-sub" style="margin-top:6px">點名字換圈：① → ② → ③ → ④ → 沒在做劇場了 → 不分圈。「沒在做劇場了」平常不會出現，搜尋名字才找得到。</div>` : "") + groups.filter(g => g[2].length).map(([k, t, list]) => `<div class="ak-g">${k ? `<i>${k}</i>` : ""}${t}</div><div class="ak-chips">${list.map(p => {
         const hs = hintOf(p, targets[0]), note = String(p["備註"] || "").trim();
         const st = targets.length === 1 ? stOf(targets[0], p.id) : "";
         return `<button type="button" class="ak-c ${asked(p) ? "on" : ""} ${st}" data-id="${esc(p.id)}">${esc(p["姓名"])}${hs.map(h => `<small class="${/已排/.test(h) ? "w" : ""}">${esc(h)}</small>`).join("")}${note ? `<small>${esc(note)}</small>` : ""}</button>`;
@@ -5955,7 +5957,7 @@
       s.body.querySelectorAll(".ak-c").forEach(b => b.onclick = () => {
         const p = crew.find(x => x.id === b.dataset.id); if (!p) return;
         if (editRing) {
-          const cur = String(p["找人圈"] || ""), nx = cur === "" ? "1" : cur === "4" ? "" : String(+cur + 1);
+          const cur = String(p["找人圈"] || ""), nx = cur === "" ? "1" : cur === "4" ? OUT : cur === OUT ? "" : String(+cur + 1);
           p["找人圈"] = nx; T.store().update("crew", p.id, { "找人圈": nx }).catch(() => {});
         } else {
           const was = asked(p);
@@ -6358,7 +6360,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     if (crewDirState) return crewDirState;
     crewDirState = (async () => {
       const [dir, ...caseLists] = await Promise.all([readAllRows(V_CREW_DIR)].concat(V_BOOK_VIEWS.map(v => readAllRows(v).catch(() => []))));
-      dir.forEach(x => { crewDir[idOf(x.url)] = { id: idOf(x.url), url: x.url, name: unesc(x["姓名"] || "").trim(), lvl: (String(x["活躍程度"] || "").match(/🌕/g) || []).length, area: x["居住地區"] || "", booked: 0 }; });
+      dir.forEach(x => { crewDir[idOf(x.url)] = { id: idOf(x.url), url: x.url, name: unesc(x["姓名"] || "").trim(), lvl: (String(x["活躍程度"] || "").match(/🌕/g) || []).length, area: x["居住地區"] || "", ring: String(x["找人圈"] || ""), booked: 0 }; });
       const seen = new Set();
       caseLists.flat().forEach(r => {
         const cid = idOf(r.url); if (seen.has(cid)) return; seen.add(cid);
@@ -6616,7 +6618,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const yes = all.filter(p => bk.has(p.id));
       const groups = { "全程": [], "裝拆": [], "裝台": [], "拆台": [], "": [] };
       yes.forEach(p => groups[classify(rows, p.name)].push(p));
-      const rest = all.filter(p => !bk.has(p.id) && (!q || p.name.includes(q))).sort(crewSort);
+      const rest = all.filter(p => !bk.has(p.id) && (q ? p.name.includes(q) : p.ring !== "x")).sort(crewSort);   // 沒在做劇場了：搜尋才出現
       const gHtml = Object.entries(groups).filter(([, a]) => a.length).map(([g, a]) =>
         `<div class="bk-g"><span class="gt g-${g || "na"}">${g || "未排進表格"}</span><div class="plist">${a.map(p => `<button class="pchip ask on g-${g || "na"}" data-id="${p.id}">${esc(p.name)}</button>`).join("")}</div></div>`).join("");
       body.innerHTML = `<div class="tdrow"><span>${window.ROLE()}</span><input id="tdIn" value="${esc(i.td || window.TDN())}" enterkeyhint="done"><button id="tdSave">更換</button></div>
