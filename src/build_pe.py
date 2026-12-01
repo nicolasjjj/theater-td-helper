@@ -311,3 +311,8 @@ h = h.replace(_a, '      const rest = all.filter(p => !bk.has(p.id) && (q ? p.na
 _a = '  async function openBook(i) {\n    const sheet = sheetFrame(i.title, true);'
 assert _a in h
 h = h.replace(_a, '  // 問人進度往右滑：直接打開這個人的「＋ Crew」選日期\n  window.__findCrew = async (cid, pid) => {\n    const norm = (x) => String(x || "").replace(/-/g, "").toLowerCase();\n    const i = items.find(x => norm(x.cid) === norm(cid) || norm(idOf(x.url)) === norm(cid)); if (!i) return false;\n    await openBook(i);\n    const p = Object.values(crewDir).find(x => norm(x.id) === norm(pid)); if (!p) return true;\n    openConfirm(i, p, () => openBook(i)); return true;\n  };\n  async function openBook(i) {\n    const sheet = sheetFrame(i.title, true);', 1)
+
+# 找人訊息：裝拆也寫保留裝車
+_a = '        lines.push(`@${venue}`);\n        out.push({ key: r.url + "#s", kind: "裝拆",'
+assert _a in h
+h = h.replace(_a, '        lines.push(`@${venue}`);\n        { const load = pd(r["date:裝車時間:start"]); if (load) lines.push(`保留${md(load)}(${wk(load)})裝車`); }   // 有填裝車：裝拆也要保留\n        out.push({ key: r.url + "#s", kind: "裝拆",', 1)
