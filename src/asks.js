@@ -210,21 +210,29 @@
     const wait = sts.filter(x => x.st === "ask"), late = wait.filter(x => daysAgo(x.at) >= 2).length;
     return { n: ids.length, yes: sts.filter(x => x.st === "yes").length, no: sts.filter(x => x.st === "no").length, wait: wait.length, late };
   }
-  let decoT = null;
+  let decoT = null, loadedOnce = false;
   function decorate() {
     if (!on()) return;
     clearTimeout(decoT);
+    // 先用手上的資料馬上畫，再讀最新的補一次（不用等網路才出現）
+    if (loadedOnce) paint();
     decoT = setTimeout(async () => {
+      try { await load(); loadedOnce = true; } catch (e) { return; }
+      paint();
+    }, 60);
+  }
+  function paint() {
+    {
       const cards = [...document.querySelectorAll("#list .card")]; if (!cards.length) return;
-      try { await load(); } catch (e) { return; }
       cards.forEach(card => {
         const c = caseOf(idOfUrl(card.dataset.url)); if (!c) return;
         let row = card.querySelector(".ak-row");
         if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
-        row.innerHTML = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        const html = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        if (row.innerHTML !== html) row.innerHTML = html;
       });
-    }, 250);
+    }
   }
 
   // 找人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
@@ -236,10 +244,9 @@
   document.addEventListener("DOMContentLoaded", () => {
     const list = document.getElementById("list");
     if (list) new MutationObserver(() => { if (!document.querySelector("#list .card .ak-row") || [...document.querySelectorAll("#list .card")].some(c => !c.querySelector(".ak-row"))) decorate(); }).observe(list, { childList: true });
-    // 測試帳號確認後才開始（先只開放給管理員）
-    const wait = setInterval(() => { if (on()) { clearInterval(wait); decorate(); } }, 1000);
-    setTimeout(() => clearInterval(wait), 30000);
+    if (on()) decorate();   // 上次確認過有開放：馬上畫
   });
+  document.addEventListener("tdh:exp", () => decorate());   // 剛確認有開放：馬上畫
   // 打開找人頁時：有人超過 2 天沒回，一天提醒一次
   document.addEventListener("tdh:view", async (e) => {
     if (e.detail !== "find" || !on()) return;

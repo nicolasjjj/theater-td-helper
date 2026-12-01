@@ -21,9 +21,14 @@
       return r.ok ? await r.json() : { ok: false };
     } catch (e) { return { ok: false }; }
   })());
+  // 上次確認過有開放：一打開就先當作有（問人進度、支出不用等網路），背景再確認一次
+  const EXK = () => "tdh.expOn:" + ((T.cfg && T.cfg.cloud) || "");
+  try { if (T.cfg && T.cfg.mode === "google" && localStorage.getItem(EXK()) === "1") T.expOn = true; } catch (e) {}
   document.addEventListener("DOMContentLoaded", () => setTimeout(() => T.expenseAllowed().then(a => {
-    if (!a.ok) return;
-    T.expOn = true;
+    try { if (a.ok) localStorage.setItem(EXK(), "1"); else localStorage.removeItem(EXK()); } catch (e) {}
+    if (!a.ok) { T.expOn = false; return; }
+    const was = T.expOn; T.expOn = true;
+    if (!was) document.dispatchEvent(new CustomEvent("tdh:exp"));
     // 結案頁已經畫好了：重畫一次，讓「支出」分頁出現
     if (document.querySelector('#punchView .ptabs button[data-t="sheet"]') && !document.querySelector('#punchView .ptabs button[data-t="exp"]')) { const b = document.querySelector("#punchView .ptabs button.on"); if (b) b.click(); }
   }), 1500));
