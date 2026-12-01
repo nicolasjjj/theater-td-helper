@@ -6,9 +6,18 @@
 // /api/form     → 讀 Google 表單的題目（只讀公開的題目，不會經手任何填寫內容）
 // /api/receipt  → 拍發票／收據，用 AI 讀出日期、廠商、金額…（只開放給 RECEIPT_USERS 或 ADMINS 裡的帳號）
 // 其他路徑      → 網頁檔案（dist/）
+// 短網址：放在社群上的連結，自動加上來源標記（utm），使用分析就分得出大家從哪裡來
+const SHORT = { ig: "instagram", th: "threads", fb: "facebook", dc: "discord", line: "line" };
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const sk = url.pathname.replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (SHORT[sk]) {
+      const to = new URL("/", url.origin);
+      to.searchParams.set("utm_source", SHORT[sk]); to.searchParams.set("utm_medium", "social");
+      url.searchParams.forEach((v, k) => to.searchParams.set(k, v));
+      return Response.redirect(to.toString(), 302);
+    }
     try {
       if (url.pathname.startsWith("/api/data")) return await data(url, request, env);
       if (url.pathname.startsWith("/api/admin/")) return await admin(url, request, env);
