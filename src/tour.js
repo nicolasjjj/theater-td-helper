@@ -68,7 +68,6 @@
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「自動填寫製作表單」：貼上製作的表單連結，一鍵填好個人資料。\n最下面是「設定」。"],
-      [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
       [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
@@ -77,12 +76,10 @@
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「自動填寫製作表單」：貼上製作的表單連結，一鍵填好個人資料。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
-      [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
       [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
     ],
     news: () => [
       ['.tdh-tabbar [data-t="cases"]', "「我的案子」搬到這裡", "最常點的放到最下面最左邊，一個按鍵就到。"],
-      [null, "往右滑，回上一頁", "從螢幕最左邊往右滑，整個畫面會跟著手指走，放開就回到上一頁；已經在最外層時，會拉出左邊的選單。", "swipe"],
     ],
     cases: () => [
       ["#mgList .mg-it, #mgList .mg-mc", "案子小卡片", "每一檔一張卡片：職位、案名、日期、場館，還缺人的會標出來。點一下進去看細節，也能直接編輯。"],
@@ -149,7 +146,7 @@
     if (!S.length) { if (onDone) onDone(); return; }
     let i = 0;
     const el = document.createElement("div"); el.className = "tdh-tour";
-    el.innerHTML = `<div class="tt-spot"></div><div class="tt-card"><button class="tt-skip" type="button">跳過</button><h2></h2><p></p>
+    el.innerHTML = `<div class="tt-spot"></div><div class="tt-card"><button class="tt-skip" type="button">跳過全部教學</button><h2></h2><p></p>
       <div class="tt-dots">${S.map(() => "<i></i>").join("")}</div>
       <div class="tt-btns"><button type="button" class="tt-prev">上一步</button><button type="button" class="tt-next">下一步</button></div></div>`;
     document.body.appendChild(el);
@@ -206,7 +203,7 @@
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
-    let how = "todo";   // 使用分析：怎麼離開教學（done 看完、skip 跳過、todo 點了待辦）
+    let how = "todo";   // 使用分析：怎麼離開教學（done 看完、skip 跳過全部教學、todo 點了待辦）
     // 使用分析：教學開著時切走或關掉 App（看教學看到一半就離開）
     let gone = false;
     const onHide = (e) => {
@@ -218,13 +215,14 @@
     const done = () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide); try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); try { localStorage.removeItem("tdh.tour.off"); } catch (e) {} } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else { how = "done"; done(); } };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
-    el.querySelector(".tt-skip").onclick = () => { how = "skip"; done(); };
+    // 2026-12-01：右上角「跳過全部教學」：這次和之後各頁的教學都不再自動跳，改提醒怎麼重看
+    el.querySelector(".tt-skip").onclick = () => { how = "skip"; done(); ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); ls("tdh.tour.off", "1"); setTimeout(rewatchTip, 320); };
     draw(); requestAnimationFrame(() => el.classList.add("in"));
   }
   const showTour = (onDone) => runTour("main", onDone);
   T.showTour = showTour; T.runTour = runTour;
   const curView = () => { const b = document.querySelector(".tdh-tabbar button.on"); return b ? b.dataset.t : ""; };
-  // 自動跳出各頁教學：看過主教學才跳；一開始選「先自己逛逛」的人不自動跳（按「?」還是可以看）
+  // 自動跳出各頁教學：看過主教學才跳；按過「跳過全部教學」的人不自動跳（按「?」還是可以看）
   const autoOk = () => !!ls("tdh.tour") && !ls("tdh.tour.off");
   // 每一頁第一次打開：帶著看一次（資料讀好再開始）
   const pageTour = (v) => {
@@ -311,28 +309,21 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    if (!ls("tdh.tour")) offerTour(() => { after(); pageTour(curView()); }, after);
+    if (!ls("tdh.tour")) showTour(() => { after(); if (!ls("tdh.tour.off")) pageTour(curView()); });
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
     a2hsLater();
   }, 900));
 
-  // ---------- 第一次進來：先問要不要看教學（2026-12-01：有人想全部看完再開始，也有人只想直接用） ----------
-  function offerTour(onWatched, onSkip) {
-    const n = (TOURS.main() || []).length;
-    const el = document.createElement("div"); el.className = "tdh-tour tdh-offer";
-    el.innerHTML = `<div class="tt-card"><h2>要看一下教學嗎？</h2>
-      <p>大約 1 分鐘（${n} 個小步驟），帶你看找人、打卡、結案在哪裡。不看也沒關係，之後隨時按頁面標題旁的「?」，或到「設定」都可以再看。</p>
-      <div class="tt-btns" style="margin-top:18px"><button type="button" class="tt-prev tt-no">先自己逛逛</button><button type="button" class="tt-next tt-yes">看教學</button></div></div>`;
+  // ---------- 跳過全部教學之後：告訴他之後怎麼重看 ----------
+  function rewatchTip() {
+    if (document.querySelector(".tdh-rewatch")) return;
+    const el = document.createElement("div"); el.className = "tdh-tour tdh-rewatch";
+    el.innerHTML = `<div class="tt-card"><h2>之後想看再看</h2>
+      <p>教學都先幫你關掉了，不會再自動跳出來。想看的時候，按頁面標題旁的「?」，或到左上角 ☰ →「設定」→「再看一次使用教學」。</p>
+      <div class="tt-btns" style="margin-top:18px"><button type="button" class="tt-next">知道了</button></div></div>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("in"));
-    try { T.track && T.track("tour_offer_shown", { total: n }); } catch (e) {}
-    const pick = (choice) => {
-      try { T.track && T.track("tour_offer_choice", { choice }); } catch (e) {}
-      el.classList.remove("in"); setTimeout(() => el.remove(), 250);
-      if (choice === "watch") setTimeout(() => showTour(onWatched), 300);
-      else { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); ls("tdh.tour.off", "1"); if (onSkip) onSkip(); if (T.toast) T.toast("想看教學時，按標題旁的「?」"); }
-    };
-    el.querySelector(".tt-yes").onclick = () => pick("watch");
-    el.querySelector(".tt-no").onclick = () => pick("skip");
+    try { T.track && T.track("tour_rewatch_tip_shown", {}); } catch (e) {}
+    el.querySelector(".tt-next").onclick = () => { el.classList.remove("in"); setTimeout(() => el.remove(), 250); };
   }
 
   // ---------- iPhone：設定好、教學看完之後，才建議「加到主畫面」 ----------

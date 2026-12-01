@@ -1,4 +1,4 @@
-"""第一次上手：設定不問組別、問要不要看教學（看／不看）、教學中切走送 tour_abandoned、設定裡的組別。
+"""第一次上手：設定不問組別、預設看教學、「跳過全部教學」後各頁不再自動跳＋重看提醒、教學中切走送 tour_abandoned、設定裡的組別。
 原本：使用分析：用 theater-helper.localhost 打開（才會啟動追蹤），PostHog 換成假的記錄器，跑完 Google 模式流程後列出送出的事件。
 原本：Google 模式：登入 → 自動建立資料試算表 → 管理畫面新增場館、人員、案子 → 主畫面看得到"""
 import asyncio, json, threading, http.server, functools, sys, pathlib, urllib.parse
@@ -69,21 +69,17 @@ async def main():
         await shot("1_setup")
         await pg.fill("#tdhTd", "李小華"); await pg.click('[data-who="lead"]')
         await pg.click("#tdhSave"); await pg.wait_for_timeout(2500)
-        await pg.wait_for_selector(".tdh-offer .tt-yes", timeout=8000); await shot("2_offer")
-        txt = await pg.inner_text(".tdh-offer"); print("OFFER:", txt.replace("\n", " / "))
-        assert "之後" in txt
-        # 選「看教學」→ 教學出現 → 第 2 步時切走
-        await pg.click(".tdh-offer .tt-yes"); await pg.wait_for_timeout(900)
-        assert await pg.locator(".tdh-tour:not(.tdh-offer) .tt-next").count() == 1, "教學沒出現"
-        await pg.click(".tt-next"); await pg.wait_for_timeout(500); await shot("3_tour")
+        # 預設直接看教學
+        await pg.wait_for_selector(".tdh-tour .tt-next", timeout=8000); await shot("2_tour")
+        total = [x[1] for x in await ev() if x[0] == "tour_started"][0]["total"]; heads = []
+        for k in range(total):
+            heads.append(await pg.inner_text(".tdh-tour h2"))
+            if k < total - 1: await pg.click(".tt-next"); await pg.wait_for_timeout(450)
+        print("STEPS:", heads); assert not any("滑" in h for h in heads), "不該再教往右滑"
         await pg.evaluate("Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'});document.dispatchEvent(new Event('visibilitychange'))")
-        await pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-        e = await ev(); names = [x[0] for x in e]
-        print([x for x in e if x[0].startswith("tour")])
-        assert ["tour_offer_shown"] == [n for n in names if n == "tour_offer_shown"]
-        assert ("tour_offer_choice", {"choice": "watch"}) in [(a, b) for a, b in e]
-        ab = [b for a, b in e if a == "tour_abandoned"]; assert len(ab) == 1 and ab[0]["step"] == 2 and ab[0]["tour"] == "main", ab
         await pg.evaluate("delete document.visibilityState")
+        e = await ev(); print([x for x in e if x[0].startswith("tour")])
+        assert len([b for a, b in e if a == "tour_abandoned"]) == 1
         await pg.click(".tt-skip"); await pg.wait_for_timeout(500)
         # 標題：沒有組別 → 「人員 Call Time」，不是「舞台組」
         assert await pg.evaluate("window.TEAM()") == "", "預設應該沒有組別"
@@ -108,14 +104,19 @@ async def main():
         await pg2.click("#tdhPickG"); await pg2.wait_for_timeout(3500)
         if await pg2.locator("#tdhTd").count():
             await pg2.fill("#tdhTd", "陳小米"); await pg2.click('[data-who="crew"]'); await pg2.click("#tdhSave"); await pg2.wait_for_timeout(2500)
-        await pg2.wait_for_selector(".tdh-offer .tt-no", timeout=8000)
-        await pg2.click(".tdh-offer .tt-no"); await pg2.wait_for_timeout(600)
-        await pg2.screenshot(path=str(OUT / "ob_5_skip.png"))
-        assert await pg2.locator(".tdh-tour").count() == 0
-        await pg2.click('.tdh-tabbar [data-t="live"]'); await pg2.wait_for_timeout(5000)
-        assert await pg2.locator(".tdh-tour").count() == 0, "選不看的人，各頁不該自動跳教學"
+        # 第二個人：第一步就按「跳過全部教學」→ 出現重看提醒 → 各頁不再自動跳
+        await pg2.wait_for_selector(".tdh-tour .tt-skip", timeout=8000)
+        assert "跳過全部教學" in await pg2.inner_text(".tt-skip")
+        await pg2.click(".tt-skip"); await pg2.wait_for_timeout(900)
+        await pg2.wait_for_selector(".tdh-rewatch", timeout=3000); await pg2.screenshot(path=str(OUT / "ob_5_rewatch.png"))
+        print("TIP:", (await pg2.inner_text(".tdh-rewatch")).replace("\n", " / "))
+        await pg2.click(".tdh-rewatch .tt-next"); await pg2.wait_for_timeout(500)
+        for v in ["live", "find", "close", "cases"]:
+            if await pg2.locator(f'.tdh-tabbar [data-t="{v}"]').count():
+                await pg2.click(f'.tdh-tabbar [data-t="{v}"]'); await pg2.wait_for_timeout(3500)
+                assert await pg2.locator(".tdh-tour").count() == 0, f"跳過全部後，{v} 不該自動跳教學"
         e2 = await pg2.evaluate("window.__phlog.map(x=>[x[0],x[1]])")
-        assert ["tour_offer_choice", {"choice": "skip"}] in e2, e2
+        assert any(a == "tour_finished" and b.get("how") == "skip" for a, b in e2) and any(a == "tour_rewatch_tip_shown" for a, b in e2), e2
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
         await b.close()
