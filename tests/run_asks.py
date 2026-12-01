@@ -52,7 +52,7 @@ async def main():
             if release: await touch("touchEnd", 0, 0)
         await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
-        await pg.fill("#tdhTd", "李小華"); await pg.click('.tdh-chips[data-for="tdhRole"] button:has-text("SM")')
+        await pg.fill("#tdhTd", "李小華"); await pg.click('[data-who="lead"]'); await pg.evaluate("document.querySelector('#tdhRole').value='SM'")
         await pg.click("#tdhSave"); await pg.wait_for_timeout(7000)
         for n in range(3):
             await shot(f"w_news{n}")

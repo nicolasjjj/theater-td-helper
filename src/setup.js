@@ -84,6 +84,11 @@
   .tdh-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
   .tdh-st .tdh-chips button{margin:0;padding:5px 12px;font-size:13px;font-weight:500;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink)}
   .tdh-st .tdh-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+  .tdh-who{display:grid;gap:8px;margin:2px 0 6px}
+  .tdh-st .tdh-who button{display:block;width:100%;text-align:left;margin:0;padding:12px 14px;border-radius:14px;background:var(--tdh-field);border:1.5px solid var(--tdh-field-bd);color:var(--ink)}
+  .tdh-st .tdh-who button b{display:block;font-size:16px}.tdh-st .tdh-who button small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+  .tdh-st .tdh-who button.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}.tdh-st .tdh-who button.on small{color:inherit;opacity:.85}
+  .tdh-whonote{font-size:12.5px;color:var(--muted);margin:0 0 4px}
   .tdh-rec{display:inline-block;font-size:11px;background:var(--accent-ink);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
   .tdh-end{margin:22px 0 6px}.tdh-end button{display:block;width:100%;margin:0!important;padding:14px 8px!important;background:#b3261e!important;color:#fff!important;border:0!important;border-radius:14px!important;font-weight:700!important;font-size:16px!important}
   .tdh-toprow{display:flex;gap:8px;align-items:stretch;margin-bottom:14px}.tdh-toprow .modes{flex:1;margin-bottom:0!important;min-width:0}
@@ -141,9 +146,16 @@
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有找人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
+        ${force ? `        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有找人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
         <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "服管", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
-        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、服管、Crew、助理">
+        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、服管、Crew、助理">` : `<label class="tdh-lab">你是哪一種？</label>
+        <div class="tdh-who">
+          <button type="button" data-who="lead"><b>我是統籌</b><small>要找人、排班、打卡、出時段表</small></button>
+          <button type="button" data-who="crew"><b>我是 Crew</b><small>被找去上工，記自己的上下班和時段</small></button>
+          <button type="button" data-who="other"><b>其他身分・先看看</b><small>先看看有哪些功能，之後隨時可以改</small></button>
+        </div>
+        <input id="tdhRole" type="hidden" value="${esc(c.role || "")}">
+        <p class="tdh-whonote">職稱（TD、ME、SM…）之後可以在「設定」補上，不填也能用。</p>`}
         <label class="tdh-lab">你的組別（也可以手動填寫）${T.help("會用在訊息和表格標題，例如「舞台組人員 Call Time」。Crew 和助理選了組別，下面會自動帶出你們組的技術頭是 TD、ME、PA、SM 還是服管。")}</label>
         <div class="tdh-chips" data-for="tdhTeam">${["舞台組", "燈光組", "音響組", "舞監組", "服裝組", "製作組"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="例如：舞台組">
@@ -303,11 +315,20 @@
     const leadSync = () => {
       if (!$("tdhLeadBox")) return;
       const crewLike = /^(crew|助理)$/i.test($("tdhRole").value.trim());
-      $("tdhLeadBox").style.display = crewLike ? "" : "none";
+      $("tdhLeadBox").style.display = crewLike && force ? "" : "none";   // 第一次設定先不問（每次 Call 的人不一樣），之後在設定可以填
       const t = T.leadTitle($("tdhTeam").value.trim());
       $("tdhLeadL").textContent = `你的技術頭${t ? `（${t}）` : ""}是誰`;
     };
     ["tdhRole", "tdhTeam"].forEach(id => { if ($(id)) $(id).addEventListener("input", leadSync); });
+    // 第一次設定：選「統籌／Crew／其他」，職稱之後再補（2026-12-01：有人找不到符合自己的職稱就沒開始用）
+    let who = "";
+    const whoBtns = ov.querySelectorAll("[data-who]");
+    const pickWho = (k) => {
+      who = k; whoBtns.forEach(x => x.classList.toggle("on", x.dataset.who === k));
+      if ($("tdhRole")) { $("tdhRole").value = k === "crew" ? "Crew" : ""; leadSync(); }
+    };
+    whoBtns.forEach(b => b.onclick = () => pickWho(b.dataset.who));
+    if (whoBtns.length && /^(crew|助理)$/i.test(String(c.role || "").trim())) pickWho("crew");
     ov.querySelectorAll(".tdh-chips button").forEach(b => b.addEventListener("click", () => setTimeout(leadSync, 0)));
     leadSync();
     if ($("tdhTipOk")) $("tdhTipOk").onclick = () => $("tdhTipOk").parentNode.remove();
@@ -316,6 +337,7 @@
     if ($("tdhSave")) $("tdhSave").onclick = () => {
       const role = $("tdhRole").value.trim(), crewLike = /^(crew|助理)$/i.test(role);
       const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
+      if (!force) patch.who = who || "other";
       T.setCfg(patch);
       if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {});
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}

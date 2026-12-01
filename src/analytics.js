@@ -96,7 +96,7 @@
       const b = T.cfg || {};
       if (!WATCH.some(k => v && k in v && a[k] !== b[k])) return;
       sync(); ident();
-      if (!a.named && b.named) T.track("setup_completed", { storage: b.mode || "", role: String(b.role || "").trim(), team: String(b.team || "").trim() });
+      if (!a.named && b.named) T.track("setup_completed", { storage: b.mode || "", role: String(b.role || "").trim(), team: String(b.team || "").trim(), who: b.who || "" });
       if (!a.gRefresh && b.gRefresh) T.track("login_completed", { provider: "google" });
       if (a.gRefresh && !b.gRefresh) T.track("logged_out");
     } catch (e) {}

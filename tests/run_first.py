@@ -41,7 +41,7 @@ async def main():
         async def shot(n): await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / f"{n}.png"))
         await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
-        await pg.fill("#tdhTd", "李小華"); await pg.click('.tdh-chips[data-for="tdhRole"] button:has-text("SM")')
+        await pg.fill("#tdhTd", "李小華"); await pg.click('[data-who="lead"]'); await pg.evaluate("document.querySelector('#tdhRole').value='SM'")
         await pg.click("#tdhSave"); await pg.wait_for_timeout(2500); await shot("f1_tour1"); print("DBG", await pg.evaluate("(()=>{const t=document.querySelector('.tdh-tour'),c=document.querySelector('.tt-card');if(!t)return 'none';const a=getComputedStyle(t),b=getComputedStyle(c);return [t.className,a.display,a.zIndex,a.opacity,b.opacity,b.transform,JSON.stringify(c.getBoundingClientRect()),document.querySelectorAll('.tdh-tour').length].join('|')})()"))
         await pg.click(".tt-next"); await pg.wait_for_timeout(700); await shot("f1b_menu")
         for k in range(2): await pg.click(".tt-next"); await pg.wait_for_timeout(700)

@@ -42,7 +42,7 @@ async def main():
         async def shot(n): await pg.wait_for_timeout(500); await pg.screenshot(path=str(OUT / f"{n}.png"))
         await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
-        await pg.fill("#tdhTd", "李小華"); await pg.click('.tdh-chips[data-for="tdhRole"] button:has-text("SM")')
+        await pg.fill("#tdhTd", "李小華"); await pg.click('[data-who="lead"]'); await pg.evaluate("document.querySelector('#tdhRole').value='SM'")
         await pg.click("#tdhSave"); await pg.wait_for_timeout(3500); await shot("d1_find")
         await pg.click("#findView .tdh-menu"); await pg.wait_for_timeout(600); await shot("d1_drawer")
         await pg.click('.tdh-drawer [data-new]'); await pg.wait_for_timeout(1500)

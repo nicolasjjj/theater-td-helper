@@ -14,10 +14,10 @@
   const url = location.origin + "/";
   // 使用分析：analytics.js 比這裡晚載入，先排隊，它載入後會一起送出
   const track = (ev, p) => { try { const T = window.__tdh = window.__tdh || {}; (T._phq = T._phq || []).push([ev, Object.assign({ app: inApp, os: ios ? "ios" : android ? "android" : "other" }, p || {})]); } catch (e) {} };
-  // 直接跳到外部瀏覽器的網址
+  // 直接跳到外部瀏覽器的網址：只有 Android 有用（2026-12-01 實測：iPhone 的 IG、Messenger 都會擋 x-safari-https，按了沒反應，所以 iPhone 不放這顆按鈕）
   const outUrl = android
     ? `intent://${location.host}/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`
-    : ios ? "x-safari-" + url : "";
+    : "";
   const show = () => {
     const ov = document.createElement("div"); ov.id = "tdhInApp";
     ov.innerHTML = `<style>
@@ -57,9 +57,9 @@
     <p>你現在在 <b>${inApp}</b> 裡面的瀏覽器，這裡記不住登入，Google 登入也常常失敗。換到 ${br} 只要一下下。</p>
     ${outUrl ? `<button id="tdhIAGo">用 ${br} 打開</button><div class="hint" id="tdhIAHint">沒有跳過去嗎？用下面的方法，一樣很快。</div>` : ""}
     <div class="box">
-      ${outUrl ? "<h2>沒反應的話：</h2>" : ""}
+      <h2>${outUrl ? "沒反應的話：" : "方法一：用「⋯」選單"}</h2>
       <ol><li>按右上角或右下角的「⋯」</li><li>選「${ios ? "在外部瀏覽器開啟／在 Safari 中打開" : "用瀏覽器開啟／在 Chrome 中開啟"}」</li></ol>
-      <p style="font-size:14px;margin:0">找不到的話，複製網址到 ${br} 貼上：</p>
+      ${outUrl ? `<p style="font-size:14px;margin:0">找不到的話，複製網址到 ${br} 貼上：</p>` : `<h2 style="margin-top:14px">方法二：複製網址</h2><p style="font-size:14px;margin:0">按下面的按鈕，打開 ${br}，在上方網址列貼上：</p>`}
       <div class="url">${url}</div>
       <button class="${outUrl ? "ghost" : ""}" id="tdhIACopy">複製網址</button></div>
     <button class="skip" id="tdhIASkip">我知道了，還是在這裡繼續</button>`;

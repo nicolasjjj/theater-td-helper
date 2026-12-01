@@ -69,7 +69,7 @@ async def main():
         ME = {"agreed": 1, "name": "李小華", "enName": "LI, HSIAO HUA", "phone": "0912345678", "email": "hua@example.com", "birthday": "1995-03-08", "idNo": "A123456789", "regAddr": "100台北市中正區重慶南路一段122號", "mailAddr": "", "accName": "李小華", "bankCode": "822", "bankName": "中國信託", "branch": "南京東路分行", "accNo": "123456789012", "diet": "蛋奶素", "noEat": ["牛", "辣"], "allergy": "花生", "benName": "李大華", "benRel": "父女", "benPhone": "0922333444", "transport": ["騎摩托車", "大眾運輸"], "bio": "劇場舞台監督，近年作品《午後的信》。"}
         await pg.goto(U + "?ui=D1"); await pg.wait_for_timeout(800)
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
-        await pg.fill("#tdhTd", "李小華"); await pg.click('.tdh-chips[data-for="tdhRole"] button:has-text("SM")')
+        await pg.fill("#tdhTd", "李小華"); await pg.click('[data-who="lead"]'); await pg.evaluate("document.querySelector('#tdhRole').value='SM'")
         await pg.click("#tdhSave"); await pg.wait_for_timeout(7000)
         while await pg.locator(".tt-next").count(): await pg.click(".tt-next"); await pg.wait_for_timeout(500)
         await pg.click(".tdh-menu >> nth=0"); await pg.wait_for_timeout(600); await shot("pf_drawer")

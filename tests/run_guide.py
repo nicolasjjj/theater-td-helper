@@ -38,7 +38,7 @@ async def persona(p, tag, role):
         for _ in range(5):
             if await pg.locator(".tdh-tour .tt-skip:visible").count(): await pg.click(".tdh-tour .tt-skip"); await pg.wait_for_timeout(400)
     await pg.goto(U); await pg.wait_for_timeout(1000); await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
-    await pg.fill("#tdhTd", "劉冠佑"); await pg.click(f'.tdh-chips[data-for="tdhRole"] button:has-text("{role}")'); await pg.click('.tdh-chips[data-for="tdhTeam"] button:has-text("舞台組")')
+    await pg.fill("#tdhTd", "劉冠佑"); await pg.click('[data-who="crew"]' if role in ("Crew", "助理") else '[data-who="lead"]'); await pg.evaluate(f"document.querySelector('#tdhRole').value='{role}'"); await pg.click('.tdh-chips[data-for="tdhTeam"] button:has-text("舞台組")')
     if role == "Crew": await pg.fill("#tdhLead", "")
     await pg.click("#tdhSave"); await pg.wait_for_timeout(6000)
     # 教學圖用：把【測試】字樣拿掉、案名換成像樣的戲名、上個月和這週的戲先填好打卡
