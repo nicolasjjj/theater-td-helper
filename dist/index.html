@@ -419,7 +419,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-1615";</script>
+<script>window.TDH_VERSION="2026.12.01-1620";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -5917,7 +5917,8 @@
   .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
   .ak-sw{position:relative;overflow:hidden}
   .ak-sw .ak-tr{position:relative;z-index:1;background:var(--card);touch-action:pan-y}
-  .ak-del{position:absolute;top:0;right:0;bottom:0;width:84px;border:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;transition:background .15s}
+  .ak-del{position:absolute;top:0;right:0;bottom:0;width:84px;border:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;padding-right:30px;transition:background .15s}
+  .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del.all{background:#b83232}
   .ak-st{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
   .ak-st button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 9px;cursor:pointer}
@@ -5986,7 +5987,7 @@
       if (!order) order = rows.map(x => x.id);
       s.body.innerHTML = rows.map(({ id, p, a, st }) => {
         const n = daysAgo(a.at), late = st === "ask" && n >= 2;
-        return `<div class="ak-sw" data-id="${esc(id)}">${c._asks[id] ? `<button type="button" class="ak-del">刪除</button>` : ""}<div class="ak-tr"><div class="nm"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small></div>
+        return `<div class="ak-sw" data-id="${esc(id)}">${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></button>` : ""}<div class="ak-tr"><div class="nm"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small></div>
           <div class="ak-st" data-id="${esc(id)}"><button type="button" data-s="ask" class="${st === "ask" ? "on" : ""}">還沒回</button><button type="button" data-s="yes" class="${st === "yes" ? "on" : ""}">可以</button><button type="button" data-s="no" class="${st === "no" ? "on no" : ""}">不行</button></div></div></div>`;
       }).join("") || `<div class="ak-sub">還沒有記錄問過誰。</div>`;
       s.body.insertAdjacentHTML("beforeend", `<button type="button" class="ak-row" id="akMore" style="width:100%;border:0;justify-content:center"><span class="go" style="margin:0">＋ 記錄再問了誰</span></button>`);
