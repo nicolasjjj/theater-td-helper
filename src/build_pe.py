@@ -366,3 +366,6 @@ h = h.replace(_a, '<div class="fsg"><button type="button" data-sort="date">', 1)
 _a = 'document.querySelectorAll(".fsort .seg").forEach(s => s.classList.toggle("n", cur() === "name"));'
 assert _a in h
 h = h.replace(_a, 'document.querySelectorAll(".fsort .fsg").forEach(s => s.classList.toggle("n", cur() === "name"));', 1)
+_a = '    document.querySelectorAll(".fsort [data-sort]").forEach(b => b.addEventListener("click", () => { try { localStorage.setItem("tdh.findSort", b.dataset.sort); } catch (e) {} mark(); render(); }));'
+assert _a in h
+h = h.replace(_a, '    // 點切換按鈕任何地方都換成另一個（日期 ⇄ 名稱）\n    document.querySelectorAll(".fsort .fsg").forEach(g => g.addEventListener("click", () => { try { localStorage.setItem("tdh.findSort", cur() === "name" ? "date" : "name"); } catch (e) {} mark(); render(); }));', 1)

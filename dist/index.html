@@ -428,7 +428,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-1820";</script>
+<script>window.TDH_VERSION="2026.12.01-1835";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -6801,7 +6801,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   { // 排序切換
     const cur = () => { try { return localStorage.getItem("tdh.findSort") || "date"; } catch (e) { return "date"; } };
     const mark = () => { document.querySelectorAll(".fsort [data-sort]").forEach(x => x.classList.toggle("on", x.dataset.sort === cur())); document.querySelectorAll(".fsort .fsg").forEach(s => s.classList.toggle("n", cur() === "name")); };
-    document.querySelectorAll(".fsort [data-sort]").forEach(b => b.addEventListener("click", () => { try { localStorage.setItem("tdh.findSort", b.dataset.sort); } catch (e) {} mark(); render(); }));
+    // 點切換按鈕任何地方都換成另一個（日期 ⇄ 名稱）
+    document.querySelectorAll(".fsort .fsg").forEach(g => g.addEventListener("click", () => { try { localStorage.setItem("tdh.findSort", cur() === "name" ? "date" : "name"); } catch (e) {} mark(); render(); }));
     mark();
   }
   $("clear").addEventListener("click", () => { selected.clear(); render(); });
