@@ -316,3 +316,20 @@ h = h.replace(_a, '  // 問人進度往右滑：直接打開這個人的「＋ C
 _a = '        lines.push(`@${venue}`);\n        out.push({ key: r.url + "#s", kind: "裝拆",'
 assert _a in h
 h = h.replace(_a, '        lines.push(`@${venue}`);\n        { const load = pd(r["date:裝車時間:start"]); if (load) lines.push(`保留${md(load)}(${wk(load)})裝車`); }   // 有填裝車：裝拆也要保留\n        out.push({ key: r.url + "#s", kind: "裝拆",', 1)
+
+# 找人頁：排序（日期／名稱）
+_a = '    <button class="tab" data-f="裝拆">裝拆</button>\n  </div>\n'
+assert _a in h
+h = h.replace(_a, '    <button class="tab" data-f="裝拆">裝拆</button>\n  </div>\n  <div class="fsort"><span>排序</span><button type="button" data-sort="date">日期</button><button type="button" data-sort="name">名稱</button></div>\n', 1)
+_a = '  .tabs{display:flex;gap:6px;margin-bottom:12px}'
+assert _a in h
+h = h.replace(_a, '  .tabs{display:flex;gap:6px;margin-bottom:12px}\n  .fsort{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin:-4px 2px 10px;font-size:12.5px;color:var(--muted)}\n  .fsort span{margin-right:4px}\n  .fsort button{border:0;background:transparent;color:var(--muted);font:inherit;padding:3px 9px;border-radius:8px;cursor:pointer}\n  .fsort button.on{background:var(--line);color:var(--ink);font-weight:700}', 1)
+_a = '    out.sort((a, b) => a.start - b.start || ord[a.kind] - ord[b.kind]);'
+assert _a in h
+h = h.replace(_a, '    // 排序：日期（預設）或名稱（同名的試演＋正式演出會排在一起）\n    const byName = (() => { try { return localStorage.getItem("tdh.findSort") === "name"; } catch (e) { return false; } })();\n    out.sort((a, b) => (byName ? String(a.title || "").localeCompare(String(b.title || ""), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);', 1)
+_a = '  $("clear").addEventListener("click", () => { selected.clear(); render(); });'
+assert _a in h
+h = h.replace(_a, '  { // 排序切換\n    const cur = () => { try { return localStorage.getItem("tdh.findSort") || "date"; } catch (e) { return "date"; } };\n    const mark = () => document.querySelectorAll(".fsort [data-sort]").forEach(x => x.classList.toggle("on", x.dataset.sort === cur()));\n    document.querySelectorAll(".fsort [data-sort]").forEach(b => b.addEventListener("click", () => { try { localStorage.setItem("tdh.findSort", b.dataset.sort); } catch (e) {} mark(); render(); }));\n    mark();\n  }\n  $("clear").addEventListener("click", () => { selected.clear(); render(); });', 1)
+_a = '    out.sort((a, b) => (byName ? String(a.title || "").localeCompare(String(b.title || ""), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);'
+assert _a in h
+h = h.replace(_a, '    const base = (t) => String(t || "").split(/[_＿]/)[0].trim();   // 「太陽依舊升起_Tryout」「太陽依舊升起_正式演出」算同一組，組內照日期\n    out.sort((a, b) => (byName ? base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);', 1)

@@ -404,7 +404,7 @@
     ".mg-tag", ".me-chips button",                // 選標籤（缺幾、不吃的）
     ".fm-go",                                      // 自動填寫、傳表單
     ".mg-tabs button", ".mg-sub button",          // 上方頁籤：案子、資料庫、篩選
-    ".tabs button", ".ptabs button",              // 找人（全部／全程／裝拆）、時段費／時段表…
+    ".tabs button", ".ptabs button", ".fsort button",              // 找人（全部／全程／裝拆）、時段費／時段表…
     ".tdh-chips button", ".tdh-seg button", "#tdhSave", ".tdh-st button",   // 設定：職稱／組別選項、外觀切換、儲存
     ".cf-slot button", ".ak-c", ".ak-st button", ".ak-done", ".ak-hd button", ".ak-row",  // 只來某幾段、問人
   ].join(",");
