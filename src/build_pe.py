@@ -432,3 +432,12 @@ h = h.replace(_a, '      ${tb(rows)}${rows.some(r => r.gap && r.gap.short) ? `<d
 _a = '  .shot-tb .gapo{color:#d64545;font-weight:700}'
 assert _a in h
 h = h.replace(_a, '  .shot-gapn{margin-top:.7em;font-size:.8em;color:#8a847a}.shot-gapn b{color:#d64545;margin-right:.15em}\n  .shot-tb .gapo{color:#d64545;font-weight:700}', 1)
+_a = '    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td>${anySlot ?'
+assert _a in h
+h = h.replace(_a, '    // 便當：拆台那天（演出時段＋拆台時段）合併算一次：午餐看演出那一列，晚餐＝演出那一列吃晚餐的人＋拆台的人（拆台通常傍晚，只吃晚餐）\n    const tear = (r) => r.label === "拆台", sameDay = (x, y) => x && y && x.date && y.date && x.date.toDateString() === y.date.toDateString();\n    const mealSet = (r, a, b) => { const s = new Set(); if (tdOf(r)) s.add(tdOf(r)); r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || (x.includes(a) && x.includes(b))) s.add(n); }); return s; };\n    const meal = new Map();\n    rows.forEach((r, i) => { if (meal.has(r)) return; const nx = rows[i + 1];\n      if (!tear(r) && !r.label && nx && tear(nx) && sameDay(r, nx)) { const d = mealSet(r, "午", "晚"); if (tdOf(nx)) d.add(tdOf(nx)); nx.names.forEach(n => d.add(n)); meal.set(r, { l: mealSet(r, "早", "午").size, d: d.size, span: 2 }); meal.set(nx, { skip: true }); }\n      else if (tear(r)) { const d = new Set(r.names); if (tdOf(r)) d.add(tdOf(r)); meal.set(r, { l: 0, d: d.size }); }\n      else meal.set(r, { l: mealSet(r, "早", "午").size, d: mealSet(r, "午", "晚").size }); });\n    const showMeal = anySlot || rows.some(r => tear(r) && r.names.length);\n    const mealTd = (r) => { const m = meal.get(r) || {}; if (m.skip) return ""; const sp = m.span ? ` rowspan="${m.span}"` : ""; return `<td class="n ml"${sp}>${m.l ? `<b>${m.l}</b>位` : "—"}</td><td class="n ml"${sp}><b>${m.d}</b>位</td>`; };\n    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td>${showMeal ?', 1)
+_a = '${anySlot ? `<td class="n"><b>${mealN(r, "早", "午")}</b>位</td><td class="n"><b>${mealN(r, "午", "晚")}</b>位</td>` : ""}'
+assert _a in h
+h = h.replace(_a, '${showMeal ? mealTd(r) : ""}', 1)
+_a = '  .shot-tb .gapo{color:#d64545;font-weight:700}'
+assert _a in h
+h = h.replace(_a, '  .shot-tb td.ml{vertical-align:middle;border-left:1px solid #ece8e1}\n  .shot-tb .gapo{color:#d64545;font-weight:700}', 1)

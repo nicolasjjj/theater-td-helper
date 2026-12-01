@@ -224,6 +224,7 @@
   .shot-tb td.n{text-align:right;color:#a29b90;font-size:.8em;padding-left:.5em;white-space:nowrap}
   .shot-tb .x{color:#c9c3b8}
   .shot-gapn{margin-top:.7em;font-size:.8em;color:#8a847a}.shot-gapn b{color:#d64545;margin-right:.15em}
+  .shot-tb td.ml{vertical-align:middle;border-left:1px solid #ece8e1}
   .shot-tb .gapo{color:#d64545;font-weight:700}.shot-tb b.gapn{color:#d64545}
   .shot-card.tax{padding:1.8em 1.4em}
   .tax-l{font-size:.8em;color:#8a847a;margin-top:1.1em}
@@ -437,7 +438,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-2125";</script>
+<script>window.TDH_VERSION="2026.12.01-2130";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7779,9 +7780,19 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const slotOf = (r, n) => r.key && c.slots ? (c.slots[n] || {})[r.key] || "" : "";
     const anySlot = rows.some(r => r.names.some(n => slotOf(r, n)));
     const mealN = (r, a, b) => (tdOf(r) ? 1 : 0) + r.names.filter(n => n !== tdOf(r)).filter(n => { const s = slotOf(r, n); return !s || (s.includes(a) && s.includes(b)); }).length;
-    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td>${anySlot ? `<td class="n">午餐</td><td class="n">晚餐</td>` : ""}</tr>${rs.map(r => { const w = wOf(r), brk = w && prevW !== null && w !== prevW; prevW = w;
+    // 便當：拆台那天（演出時段＋拆台時段）合併算一次：午餐看演出那一列，晚餐＝演出那一列吃晚餐的人＋拆台的人（拆台通常傍晚，只吃晚餐）
+    const tear = (r) => r.label === "拆台", sameDay = (x, y) => x && y && x.date && y.date && x.date.toDateString() === y.date.toDateString();
+    const mealSet = (r, a, b) => { const s = new Set(); if (tdOf(r)) s.add(tdOf(r)); r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || (x.includes(a) && x.includes(b))) s.add(n); }); return s; };
+    const meal = new Map();
+    rows.forEach((r, i) => { if (meal.has(r)) return; const nx = rows[i + 1];
+      if (!tear(r) && !r.label && nx && tear(nx) && sameDay(r, nx)) { const d = mealSet(r, "午", "晚"); if (tdOf(nx)) d.add(tdOf(nx)); nx.names.forEach(n => d.add(n)); meal.set(r, { l: mealSet(r, "早", "午").size, d: d.size, span: 2 }); meal.set(nx, { skip: true }); }
+      else if (tear(r)) { const d = new Set(r.names); if (tdOf(r)) d.add(tdOf(r)); meal.set(r, { l: 0, d: d.size }); }
+      else meal.set(r, { l: mealSet(r, "早", "午").size, d: mealSet(r, "午", "晚").size }); });
+    const showMeal = anySlot || rows.some(r => tear(r) && r.names.length);
+    const mealTd = (r) => { const m = meal.get(r) || {}; if (m.skip) return ""; const sp = m.span ? ` rowspan="${m.span}"` : ""; return `<td class="n ml"${sp}>${m.l ? `<b>${m.l}</b>位` : "—"}</td><td class="n ml"${sp}><b>${m.d}</b>位</td>`; };
+    const tb = (rs) => `<table class="shot-tb grid"><tr class="hd"><th>日期</th><td>人員</td><td class="n">人數</td>${showMeal ? `<td class="n">午餐</td><td class="n">晚餐</td>` : ""}</tr>${rs.map(r => { const w = wOf(r), brk = w && prevW !== null && w !== prevW; prevW = w;
       return `<tr class="${w ? `cwk cwk${((w - 1) % 4) + 1}` : ""}${brk ? " cwk-brk" : ""}"><th>${esc(r.when)}${r.label ? `<em>${esc(r.label)}</em>` : ""}</th>
-        <td>${tdOf(r) ? `<span class="nm"><mark class="hl">${esc(tdOf(r))}</mark>${r.names.length ? "、" : ""}</span>` : ""}${r.names.filter(n => n !== tdOf(r)).map((n, k, a) => `<span class="nm">${esc(n)}${slotOf(r, n) ? `（${esc(slotOf(r, n))}）` : ""}${k < a.length - 1 ? "、" : ""}</span>`).join("")}${r.gap && r.gap.short ? `<span class="nm gapo">${r.names.length || tdOf(r) ? "、" : ""}${Array(r.gap.short).fill("O").join("、")}</span>` : ""}</td><td class="n">${r.gap ? `<b class="${r.gap.short ? "gapn" : ""}">${r.gap.cur + (tdOf(r) ? 1 : 0)}</b>/${r.gap.tot + (tdOf(r) ? 1 : 0)}` : `<b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>位`}</td>${anySlot ? `<td class="n"><b>${mealN(r, "早", "午")}</b>位</td><td class="n"><b>${mealN(r, "午", "晚")}</b>位</td>` : ""}</tr>`; }).join("")}</table>`;
+        <td>${tdOf(r) ? `<span class="nm"><mark class="hl">${esc(tdOf(r))}</mark>${r.names.length ? "、" : ""}</span>` : ""}${r.names.filter(n => n !== tdOf(r)).map((n, k, a) => `<span class="nm">${esc(n)}${slotOf(r, n) ? `（${esc(slotOf(r, n))}）` : ""}${k < a.length - 1 ? "、" : ""}</span>`).join("")}${r.gap && r.gap.short ? `<span class="nm gapo">${r.names.length || tdOf(r) ? "、" : ""}${Array(r.gap.short).fill("O").join("、")}</span>` : ""}</td><td class="n">${r.gap ? `<b class="${r.gap.short ? "gapn" : ""}">${r.gap.cur + (tdOf(r) ? 1 : 0)}</b>/${r.gap.tot + (tdOf(r) ? 1 : 0)}` : `<b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>位`}</td>${showMeal ? mealTd(r) : ""}</tr>`; }).join("")}</table>`;
     const vn = [...new Set((c.venueIds || []).map(id => venueNames[id]).filter(Boolean))].join("、");
     return `<div class="shot-card crewlist"><div class="shot-k">${window.TEAM()}人員名單</div><div class="shot-t">${esc(showName(c))}</div>${vn ? `<div class="shot-v">@${esc(vn)}</div>` : ""}
       <div class="shot-s">${md(c.start)}${c.end > c.start ? " – " + md(c.end) : ""}・<mark class="hl">${window.ROLE()} ${tdAll}</mark>・人數含${window.ROLE()}</div>
