@@ -262,6 +262,8 @@
   .mg-ct.ro.wide{table-layout:auto;width:100%;border:0}
   .mg-ct.ro.wide td{border:0;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
   .mg-ct.ro.wide tr:last-child td{border-bottom:0}
+  .mg-nm.gap{background:transparent;border:1.5px dashed color-mix(in srgb,#d64545 55%,var(--line));color:#d64545;font-weight:700;padding:3px 9px;cursor:default}
+  .mg-cnt{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px;font-variant-numeric:tabular-nums}.mg-cnt.w{color:#d64545}
   .mg-ct.ro.wide td.d{position:sticky;left:0;z-index:1;width:1%;background:var(--card);border-right:1px solid var(--line);padding:9px 10px;box-shadow:4px 0 8px -6px rgba(0,0,0,.25)}
   .mg-ct.ro.wide td.c{width:1%;padding:6px 0 6px 6px}.mg-ct.ro.wide td.c:empty{padding:0}
   .mg-ct.ro.wide td.fill{width:auto;padding:0 3px 0 0}
@@ -790,7 +792,7 @@
   const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
   const exclOf = (r) => [(T.cfg.tdName || "").trim(), T.attOf(r).sub];
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
-  const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：每一天都要在的人；裝台、拆台、裝車、卸車：全程以外另外要找的人。旁邊的「1帶幾」是那天你帶幾個人（全程＋額外）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變。只來部分時段（早、午、晚）的人不會算進去，會提醒你那幾天自己確認。卸車預設跟拆台一樣：卸車那一列沒排人時，就當拆台的人會去。";
+  const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：每一天都要在的人；裝台、拆台、裝車、卸車：全程以外另外要找的人。旁邊的「1帶幾」是那天你帶幾個人（全程＋額外）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變；Call Time 表格每一天會顯示「目前幾人／預計幾人」（含你自己），還缺的用紅框 O 表示。只來部分時段（早、午、晚）的人不會算進去，會提醒你那幾天自己確認。卸車預設跟拆台一樣：卸車那一列沒排人時，就當拆台的人會去。";
   function needAutoHtml(need, calc, stt) {
     return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k]; return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${n ? (s ? `<span class="mg-tag on c-${NCOL(k)}">缺 ${s} 人</span>` : `<em>齊了</em>`) : ""}</span></div>`; }).join("")
       + (calc.partial.length ? `<div class="nd-pt">${esc(calc.partial.join("、"))} 有人只來部分時段，沒算進去，請自己確認</div>` : "")
@@ -931,7 +933,7 @@
           : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (needCalc0.partial.length && !stt.includes("全部完成") ? `<small class="nd-ptx">${esc(needCalc0.partial.join("、"))} 有部分時段，請確認</small>` : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, slots, plan: () => r["人力分配"], excl: exclOf(r), stt }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
-      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; })}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
+      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; }, isCrew || !Object.keys(need0).length || stt.includes("全部完成") ? null : (() => { const per = T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r)).rows; return (x, i) => { const g = per[i]; if (!g) return null; const k = T.ctKey(x.a), on = !att.off.includes(k) || att.sub ? 1 : 0; return { cur: g.cur + on, tot: g.tot + on, short: g.short }; }; })())}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
     const fmNames = [...new Set(ct.rows.flatMap(x => splitNames(x.b)).filter(n => n && n !== ME))];
     if (!isCrew) h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。卡片會自動縮放成一整張塞進畫面，手機直拿時字會偏小，打橫拿畫面會比較大、比較好截。")}</div>
       <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>舞台組人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
@@ -1072,16 +1074,17 @@
   let ct = null;
   // Call Time 唯讀表：一個名字一格、不換行，左右滑看；左邊日期欄固定。
   // 出現最多天的人（全程）排在前面、每列順序一樣，名字才會上下對齊
-  function ctGrid(rows, namesOf, meChip, chip) {
+  function ctGrid(rows, namesOf, meChip, chip, gapOf) {
     const st = new Map();
     rows.forEach((x, ri) => namesOf(x).forEach((n, j) => { const o = st.get(n) || { c: 0, f: ri * 1000 + j }; o.c++; st.set(n, o); }));
     const ord = (a, b) => (st.get(b).c - st.get(a).c) || (st.get(a).f - st.get(b).f);
     const lines = rows.map(x => [...new Set(namesOf(x))].sort(ord));
-    const w = Math.max(0, ...lines.map(l => l.length));
+    const gaps = rows.map((x, i) => gapOf ? gapOf(x, i) : null);
+    const w = Math.max(0, ...lines.map((l, i) => l.length + (gaps[i] ? gaps[i].short : 0)));
     return `<div class="mg-ctw"><table class="mg-ct ro wide"><tbody>${rows.map((x, i) => {
-      const l = lines[i], me = meChip(x.a);
-      const cells = l.map(n => `<td class="c">${chip(n, x)}</td>`).join("") + `<td class="c"></td>`.repeat(w - l.length);
-      return `<tr><td class="d">${esc(x.a)}</td><td class="c me">${me || (l.length ? "" : `<span class="mg-none">—</span>`)}</td>${cells}<td class="fill"></td></tr>`;
+      const l = lines[i], me = meChip(x.a), g = gaps[i];
+      const cells = l.map(n => `<td class="c">${chip(n, x)}</td>`).join("") + (g ? `<td class="c"><span class="mg-nm gap" title="系統判定還缺">O</span></td>`.repeat(g.short) : "") + `<td class="c"></td>`.repeat(w - l.length - (g ? g.short : 0));
+      return `<tr><td class="d">${esc(x.a)}${g ? `<small class="mg-cnt${g.short ? " w" : ""}">${g.cur}/${g.tot}</small>` : ""}</td><td class="c me">${me || (l.length ? "" : `<span class="mg-none">—</span>`)}</td>${cells}<td class="fill"></td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
   const splitNames = (t) => String(t || "").split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean);

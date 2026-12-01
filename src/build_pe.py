@@ -411,3 +411,18 @@ h = h.replace(_a, '          const warn = await writeConfirm(i, person, rows, [.
 _a = '    const MEMO = window.__tdh.cfg.mode === "google" && window.__tdh.gstore;\n'
 assert _a in h
 h = h.replace(_a, '    const MEMO = window.__tdh.cfg.mode === "google" && window.__tdh.gstore;\n    const ns = async () => { if (window.__tdh.needSync) { await window.__tdh.needSync(i.cid); try { await mcpRef.invalidate(SERVER, TOOL); } catch (e) {} } };   // 排人之後：照需要人數重算還缺幾人\n', 1)
+_a = '    slots: (() => { try { return JSON.parse(r["Crew 時段"] || "{}") || {}; } catch (e) { return {}; } })(),\n'
+assert _a in h
+h = h.replace(_a, '    slots: (() => { try { return JSON.parse(r["Crew 時段"] || "{}") || {}; } catch (e) { return {}; } })(),\n    need: (() => { try { const o = JSON.parse(unesc(r["需要人數"] || "")); return o && typeof o === "object" ? o : null; } catch (e) { return null; } })(), plan: unesc(r["人力分配"] || ""), done: /全部完成/.test(JSON.stringify(r["Crew 狀態"] || "")),\n', 1)
+_a = '    if (Array.isArray(t)) {\n      return t.map(row => {'
+assert _a in h
+h = h.replace(_a, '    if (Array.isArray(t)) {\n      const nf = c.need && !c.done ? window.__tdh.needCalc(c.need, t.map(x => ({ a: x.label, b: x.names.join("、") })), c.slots, c.plan, [TD_NAME, (c.att || {}).sub]).rows : [];\n      return t.map((row, ri) => {', 1)
+_a = '        return { when: d ? dw(d.date) : "", date: d ? d.date : null, label, key: window.__tdh.ctKey(row.label), names: row.names.filter(n => n !== TD_NAME) };'
+assert _a in h
+h = h.replace(_a, '        return { when: d ? dw(d.date) : "", date: d ? d.date : null, label, key: window.__tdh.ctKey(row.label), names: row.names.filter(n => n !== TD_NAME), gap: nf[ri] || null };', 1)
+_a = '${k < a.length - 1 ? "、" : ""}</span>`).join("")}</td><td class="n"><b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>位</td>'
+assert _a in h
+h = h.replace(_a, '${k < a.length - 1 ? "、" : ""}</span>`).join("")}${r.gap && r.gap.short ? `<span class="nm gapo">${r.names.length || tdOf(r) ? "、" : ""}${Array(r.gap.short).fill("O").join("、")}</span>` : ""}</td><td class="n">${r.gap ? `<b class="${r.gap.short ? "gapn" : ""}">${r.gap.cur + (tdOf(r) ? 1 : 0)}</b>/${r.gap.tot + (tdOf(r) ? 1 : 0)}` : `<b>${r.names.filter(n => n !== tdOf(r)).length + (tdOf(r) ? 1 : 0)}</b>位`}</td>', 1)
+_a = '  .shot-card.tax{padding:1.8em 1.4em}'
+assert _a in h
+h = h.replace(_a, '  .shot-tb .gapo{color:#d64545;font-weight:700}.shot-tb b.gapn{color:#d64545}\n  .shot-card.tax{padding:1.8em 1.4em}', 1)

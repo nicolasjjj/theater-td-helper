@@ -64,7 +64,15 @@
     const extra = (r) => r ? names(r.b).filter(n => !W.has(n)).length : 0;
     const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": extra(row("裝車")), "卸車": extra(row("卸車") && names(row("卸車").b).length ? row("卸車") : row("拆台")) };   // 卸車沒排人：預設拆台的人去
     const short = {}; NEED_AUTO.forEach(k => { short[k] = Math.max(0, (+need[k] || 0) - have[k]); });
-    return { have, short, partial };
+    // 每一列：目前幾人／預計幾人（不含自己）；額外的都以全程為基準，裝車、拆台、卸車當全程的人也會在
+    const N = (k) => +need[k] || 0, setSet = new Set(setDays);
+    const per = rows.map(r => {
+      let cur, tot;
+      if (isDay(r.a)) { cur = full(r).length; tot = N("全程") + (setSet.has(r) ? N("裝台") : 0); }
+      else { const k = ctKey(r.a); if (!["拆台", "裝車", "卸車"].includes(k)) return null; cur = W.size + have[k]; tot = N("全程") + N(k); }
+      return tot ? { cur, tot, short: Math.max(0, tot - cur) } : null;
+    });
+    return { have, short, partial, rows: per };
   }
   // 自動算出來的「還缺」標籤：手動的「人都找齊了」「人數尚未確認」留著
   function needTags(stt, short) {
