@@ -1000,7 +1000,7 @@
   }
   // 加 Crew：跟「找人」的 +Crew 一樣，先選人，再勾哪幾天
   const isLoadRow = (a) => /裝車|卸車/.test(a || "");
-  // ---------- 編輯 Call Time 表格的列：改標題、刪掉多的、加一列、照進場日期重排 ----------
+  // ---------- 編輯 Call Time 表格的列：改標題、刪掉多的、加一列、拖曳排序 ----------
   function editTable(id, r) {
     ctRead();
     let rows = ct.rows.map(x => ({ a: x.a, b: x.b }));
@@ -1014,7 +1014,7 @@
     const draw = () => {
       B.innerHTML = `<div class="mg-note" style="margin:0 0 10px">改列的標題、按住左邊的 ≡ 拖曳調整順序，或刪掉用不到的列。已經排了人的列，刪掉時會再問一次。</div>
         <div class="et-rows">${rows.map((x, i) => `<div class="et-row" data-i="${i}"><span class="et-h" aria-label="按住拖曳調整順序"><i></i><i></i><i></i></span><input value="${esc(x.a)}" placeholder="例如：3/4 (四)、拆台" autocomplete="off"><small>${esc(splitNames(x.b).join("、"))}</small><button type="button" class="et-rm" aria-label="刪除這一列">✕</button></div>`).join("") || `<div class="mg-empty" style="margin:0">沒有任何一列</div>`}</div>
-        <div class="et-tools"><button type="button" class="mg-chip" id="etAdd">＋ 加一列</button>${d.start && !rows.some(x => /拆台/.test(x.a)) ? `<button type="button" class="mg-chip" id="etStrike">＋ 拆台</button>` : ""}${d.start ? `<button type="button" class="mg-chip" id="etRe">照進場日期重排</button>` : ""}</div>
+        <div class="et-tools"><button type="button" class="mg-chip" id="etAdd">＋ 加一列</button>${d.start && !rows.some(x => /拆台/.test(x.a)) ? `<button type="button" class="mg-chip" id="etStrike">＋ 拆台</button>` : ""}</div>
         <div class="mg-pkf"><button type="button" class="ghost" id="etC">取消</button><button type="button" class="pri" id="etOk">儲存</button></div>`;
       B.querySelectorAll(".et-rm").forEach(b => b.onclick = () => {
         read(); const i = +b.closest("[data-i]").dataset.i;
