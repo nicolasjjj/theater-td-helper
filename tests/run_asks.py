@@ -72,7 +72,7 @@ async def main():
         await pg.click(".ak-done"); await pg.wait_for_timeout(2500); await shot("ak_find1")
         print("row:", await pg.locator("#list .ak-row").first.inner_text())
         await pg.locator("#list .ak-row").first.click(); await pg.wait_for_timeout(800)
-        print("rows before:", await pg.locator(".ak-sw").count())
+        print("rows before:", await pg.locator(".ak-sw").count(), "| body fixed:", await pg.evaluate("document.body.style.position"))
         bb = await pg.locator(".ak-tr").first.bounding_box(); y = bb["y"] + bb["height"]/2
         await touch("touchStart", 300, y)
         for k in range(1, 9): await touch("touchMove", 300 - 12*k, y); await pg.wait_for_timeout(20)

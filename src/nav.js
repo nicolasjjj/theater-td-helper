@@ -429,7 +429,7 @@
     document.addEventListener("touchstart", e => {
       if (busy) { y0 = null; return; }
       const emb = document.querySelector(".mg.embed");
-      if (document.querySelector(".mg:not(.embed), .tdh-ov, .tdh-drawer.open, .mg-modal") || document.body.classList.contains("tdh-sheet-open")) { y0 = null; return; }
+      if (document.querySelector(".mg:not(.embed), .tdh-ov, .tdh-drawer.open, .mg-modal, .ak-ov, .psheet.show, .tdh-tour") || document.body.classList.contains("tdh-sheet-open")) { y0 = null; return; }
       const sc = emb ? emb.querySelector("#mgScroll") : null;
       const top = sc ? sc.scrollTop : home ? home.scrollTop : window.scrollY;
       y0 = top <= 0 ? e.touches[0].clientY : null; dy = 0; ready = false; kids = y0 === null ? [] : viewOf();

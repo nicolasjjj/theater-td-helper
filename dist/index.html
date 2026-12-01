@@ -419,7 +419,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-1635";</script>
+<script>window.TDH_VERSION="2026.12.01-1640";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -3997,7 +3997,7 @@
     document.addEventListener("touchstart", e => {
       if (busy) { y0 = null; return; }
       const emb = document.querySelector(".mg.embed");
-      if (document.querySelector(".mg:not(.embed), .tdh-ov, .tdh-drawer.open, .mg-modal") || document.body.classList.contains("tdh-sheet-open")) { y0 = null; return; }
+      if (document.querySelector(".mg:not(.embed), .tdh-ov, .tdh-drawer.open, .mg-modal, .ak-ov, .psheet.show, .tdh-tour") || document.body.classList.contains("tdh-sheet-open")) { y0 = null; return; }
       const sc = emb ? emb.querySelector("#mgScroll") : null;
       const top = sc ? sc.scrollTop : home ? home.scrollTop : window.scrollY;
       y0 = top <= 0 ? e.touches[0].clientY : null; dy = 0; ready = false; kids = y0 === null ? [] : viewOf();
@@ -5897,6 +5897,8 @@
   // ---------- 畫面 ----------
   const css = document.createElement("style");
   css.textContent = `
+  .ak-ov{overscroll-behavior:contain}
+  .ak-ov .ak-body{overscroll-behavior:contain}
   .ak-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}
   .ak-ov.in{background:rgba(0,0,0,.45)}
   .ak-sh{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.25,1);font-family:"Noto Sans TC",-apple-system,sans-serif}
@@ -5923,8 +5925,8 @@
   .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
   .ak-sw{position:relative;overflow:hidden}
   .ak-sw .ak-tr{position:relative;z-index:1;background:var(--card);touch-action:pan-y}
-  .ak-del{position:absolute;top:0;right:0;bottom:0;width:84px;border:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;padding-right:30px;transition:background .15s}
-  .ak-add{position:absolute;top:0;left:0;bottom:0;width:84px;border:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:center;justify-content:flex-start;padding-left:30px;transition:filter .15s}
+  .ak-del{position:absolute;top:0;right:0;bottom:0;width:104px;border:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;padding-right:30px;transition:background .15s}
+  .ak-add{position:absolute;top:0;left:0;bottom:0;width:104px;border:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:center;justify-content:flex-start;padding-left:28px;transition:filter .15s}
   .ak-add.all{filter:brightness(.88)}
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -5940,7 +5942,11 @@
     const ov = document.createElement("div"); ov.className = "ak-ov";
     ov.innerHTML = `<div class="ak-sh"><div class="ak-hd"><h3>${esc(title)}</h3><span class="ak-act"></span></div><div class="ak-sub">${sub || ""}</div><div class="ak-top"></div><div class="ak-body"></div><button class="ak-done" type="button">完成</button></div>`;
     document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("in"));
-    const close = () => { ov.classList.remove("in"); setTimeout(() => ov.remove(), 280); flush().then(decorate); };
+    // 視窗開著時，後面的頁面固定不動（不然左右滑時背景會跟著捲、觸發下拉更新）
+    const y = window.scrollY, bs = document.body.style, keep = { position: bs.position, top: bs.top, left: bs.left, right: bs.right, width: bs.width };
+    Object.assign(bs, { position: "fixed", top: -y + "px", left: "0", right: "0", width: "100%" });
+    const unlock = () => { Object.assign(bs, keep); window.scrollTo(0, y); };
+    const close = () => { ov.classList.remove("in"); unlock(); setTimeout(() => ov.remove(), 280); flush().then(decorate); };
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
     ov.querySelector(".ak-done").onclick = close;
     return { ov, body: ov.querySelector(".ak-body"), top: ov.querySelector(".ak-top"), act: ov.querySelector(".ak-act"), close };
@@ -6011,7 +6017,7 @@
         sw.style.transition = "height .22s ease, opacity .22s"; sw.style.height = sw.offsetHeight + "px"; sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0";
         setTimeout(() => { delete c._asks[id]; if (order) order = order.filter(x => x !== id); saveCase(c); draw(); }, 230);
       };
-      const W = 84;
+      const W = 104;   // 露出來的寬度：圖示跟文字之間留一點距離
       s.body.querySelectorAll(".ak-sw").forEach(sw => {
         const row = sw.querySelector(".ak-tr"), btn = sw.querySelector(".ak-del"), ab = sw.querySelector(".ak-add");
         if (btn) btn.onclick = () => del(sw);
