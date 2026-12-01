@@ -42,7 +42,7 @@
   const ctKey = (a) => { a = String(a || ""); return /裝車/.test(a) ? "裝車" : /卸車/.test(a) ? "卸車" : /拆台/.test(a) ? "拆台" : a.replace(/\s*\(.*$/, "").trim(); };
   // ---------- 還缺幾人：照「需要人數」跟 Call Time 表格自動算 ----------
   // 全程：每一個進場日都排到（全天）的人；裝台、拆台：全程以外另外排到的人；裝車、卸車：各自獨立算那一列的總人數
-  // 不含自己（和代班）；只來部分時段的人不算進去，另外列出日期讓人自己確認
+  // 不含自己（和代班）；只來部分時段的人一樣算 1 人，另外列出日期讓人自己確認
   const NEED_AUTO = ["全程", "裝台", "拆台", "裝車", "卸車"];
   const ZH_N = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7 };
   function needCalc(need, rows, slots, plan, excl) {
@@ -53,7 +53,7 @@
     const slotOf = (n, a) => ((slots[n] || {})[ctKey(a)]) || "";
     const isFull = (n, a) => { const s = slotOf(n, a); return !s || s === "全天" || ["早", "午", "晚"].every(x => s.includes(x)); };
     const days = rows.filter(r => isDay(r.a));
-    const full = (r) => names(r.b).filter(n => isFull(n, r.a));
+    const full = (r) => names(r.b);   // 只來部分時段的人也算 1 人（另外列出日期提醒自己確認）
     const partial = days.filter(r => names(r.b).some(n => !isFull(n, r.a))).map(r => String(r.a).replace(/\s*\(.*$/, "").trim());
     let whole = days.length ? full(days[0]) : [];
     days.slice(1).forEach(r => { const f = new Set(full(r)); whole = whole.filter(n => f.has(n)); });

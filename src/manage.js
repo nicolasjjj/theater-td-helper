@@ -792,10 +792,10 @@
   const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
   const exclOf = (r) => [(T.cfg.tdName || "").trim(), T.attOf(r).sub];
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
-  const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：進場每一天都要在的人；裝台、拆台：全程以外另外要找的人（旁邊的「1帶幾」是全程＋額外）。裝車、卸車各自算那天總共要幾人（裝車通常優先找全程、裝拆的人）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變；Call Time 表格裡還缺的人用紅框 O 補在名單後面；人員名單截圖會寫「目前幾人／預計幾人」（含你自己）。只來部分時段（早、午、晚）的人不會算進去，會提醒你那幾天自己確認。卸車預設跟拆台同一批人、人數一樣：改全程或拆台時會跟著變，卸車那一列沒排人時也當拆台的人會去；外縣市這種拆台、卸車不同批的，再自己改卸車人數。";
+  const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：進場每一天都要在的人；裝台、拆台：全程以外另外要找的人（旁邊的「1帶幾」是全程＋額外）。裝車、卸車各自算那天總共要幾人（裝車通常優先找全程、裝拆的人）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變；Call Time 表格裡還缺的人用紅框 O 補在名單後面；人員名單截圖會寫「目前幾人／預計幾人」（含你自己）。只來部分時段（早、午、晚）的人一樣算 1 人，但會提醒你那幾天自己確認。卸車預設跟拆台同一批人、人數一樣：改全程或拆台時會跟著變，卸車那一列沒排人時也當拆台的人會去；外縣市這種拆台、卸車不同批的，再自己改卸車人數。";
   function needAutoHtml(need, calc, stt) {
     return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k]; return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" || k === "裝車" || k === "卸車" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${k === "卸車" && n && calc.linked ? `<em>同拆台那批人</em>` : n ? (s ? `<span class="mg-tag on c-${NCOL(k)}">缺 ${s} 人</span>` : `<em>齊了</em>`) : ""}</span></div>`; }).join("")
-      + (calc.partial.length ? `<div class="nd-pt">${esc(calc.partial.join("、"))} 有人只來部分時段，沒算進去，請自己確認</div>` : "")
+      + (calc.partial.length ? `<div class="nd-pt">${esc(calc.partial.join("、"))} 有人只來部分時段（算 1 人），請自己確認</div>` : "")
       + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button>`}<button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
   }
   // ctx：{ need, rows(), slots, plan(), excl, stt }
