@@ -419,7 +419,7 @@
       return out;
     },
     async update(kind, id, vals) {
-      if ("封存" in vals) await ensureProp(kind, "封存");
+      for (const k of ["封存", "問人紀錄", "找人圈", "Crew 時段", "裝車時刻"]) if (k in vals && SC[kind].fields.some(f => f[0] === k)) await ensureProp(kind, k);   // 舊資料庫沒有這些新欄位 → 自動加上
       const sch = await schemaOf(cfg.db[kind]);
       return updateProps(id, toDbProps(sch, vals));
     },

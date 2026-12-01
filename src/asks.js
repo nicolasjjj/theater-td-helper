@@ -9,7 +9,7 @@
   const today = () => T.isoDay(new Date());
   const daysAgo = (d) => d ? Math.round((new Date(today() + "T00:00:00") - new Date(d + "T00:00:00")) / 864e5) : null;
   const md = (d) => { const x = new Date(d + "T00:00:00"); return `${x.getMonth() + 1}/${x.getDate()}`; };
-  const on = () => !!T.expOn;
+  const on = () => true;   // 問人追蹤：開放給所有人
   const idOfUrl = (u) => { const m = String(u || "").replace(/-/g, "").match(/[0-9a-f]{32}/i); return m ? m[0].toLowerCase() : ""; };
   const parse = (r) => { try { const o = JSON.parse((r && r["問人紀錄"]) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } };
 
@@ -231,10 +231,9 @@
         const id = nm.dataset.note, sw = nm.closest(".ak-sw"); if (!sw || sw.nextElementSibling && sw.nextElementSibling.classList.contains("ak-ned")) { if (sw) sw.nextElementSibling.remove(); return; }
         s.body.querySelectorAll(".ak-ned").forEach(x => x.remove());
         const a = c._asks[id] || {};
-        sw.insertAdjacentHTML("afterend", `<div class="ak-ned"><input class="ak-q" maxlength="80" placeholder="例如：只有 3/5、3/6 可以" value="${esc(a.note || "")}"><div class="ak-qk">${["只有部分天數可以", "還不確定", "等確認其他案子", "只能裝拆"].map(t => `<button type="button">${t}</button>`).join("")}</div><button type="button" class="ak-ok">好</button></div>`);
+        sw.insertAdjacentHTML("afterend", `<div class="ak-ned"><input class="ak-q" maxlength="80" placeholder="例如：只有 3/5、3/6 可以" value="${esc(a.note || "")}"><button type="button" class="ak-ok">好</button></div>`);
         const ed = sw.nextElementSibling, inp = ed.querySelector("input");
         const save = () => { const v = inp.value.trim(); const a2 = c._asks[id] || (c._asks[id] = { at: today(), st: stOf(c, id) || "ask" }); if (v) a2.note = v; else delete a2.note; saveCase(c); draw(); };
-        ed.querySelectorAll(".ak-qk button").forEach(b => b.onclick = () => { inp.value = inp.value.trim() ? inp.value.trim() + "，" + b.textContent : b.textContent; inp.focus(); });
         ed.querySelector(".ak-ok").onclick = save;
         inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) save(); });
         setTimeout(() => inp.focus(), 50);

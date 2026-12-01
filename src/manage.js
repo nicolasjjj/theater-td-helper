@@ -904,7 +904,7 @@
     const keep = keepScroll, sy = $("mgScroll") ? $("mgScroll").scrollTop : 0; keepScroll = false;
     const tf = T.SCHEMA[k].fields[0][0];
     head(r[tf] || "（未命名）", () => list());
-    const HIDE = { venue: ["地址"], crew: ["時段費", "電話"].concat(T.expOn ? [] : ["找人圈"]) };
+    const HIDE = { venue: ["地址"], crew: ["時段費", "電話"] };
     const RING_LB = { "1": "① 可以獨立作業", "2": "② 固定班底", "3": "③ 合作過", "4": "④ 朋友介紹", "x": "沒在做劇場了" };
     IE = {};
     let rows = "";
