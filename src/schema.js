@@ -41,7 +41,7 @@
   // 表格列的「身分」：裝車、卸車、拆台不管後面寫什麼日期都算同一列；其他列看日期（去掉星期）
   const ctKey = (a) => { a = String(a || ""); return /裝車/.test(a) ? "裝車" : /卸車/.test(a) ? "卸車" : /拆台/.test(a) ? "拆台" : a.replace(/\s*\(.*$/, "").trim(); };
   // ---------- 還缺幾人：照「需要人數」跟 Call Time 表格自動算 ----------
-  // 全程：每一個進場日都排到（全天）的人；裝台、拆台、裝車、卸車：全程以外另外排到的人
+  // 全程：每一個進場日都排到（全天）的人；裝台、拆台：全程以外另外排到的人；裝車、卸車：各自獨立算那一列的總人數
   // 不含自己（和代班）；只來部分時段的人不算進去，另外列出日期讓人自己確認
   const NEED_AUTO = ["全程", "裝台", "拆台", "裝車", "卸車"];
   const ZH_N = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7 };
@@ -62,17 +62,21 @@
     const setDays = days.slice(0, Math.max(1, sd));
     const row = (k) => rows.find(r => ctKey(r.a) === k);
     const extra = (r) => r ? names(r.b).filter(n => !W.has(n)).length : 0;
-    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": extra(row("裝車")), "卸車": extra(row("卸車") && names(row("卸車").b).length ? row("卸車") : row("拆台")) };   // 卸車沒排人：預設拆台的人去
+    const cnt = (r) => r ? names(r.b).length : 0;
+    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": cnt(row("裝車")), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒排人：預設拆台那一批人去
     const short = {}; NEED_AUTO.forEach(k => { short[k] = Math.max(0, (+need[k] || 0) - have[k]); });
+    const linked = !cnt(row("卸車")) && (+need["卸車"] || 0) === (+need["全程"] || 0) + (+need["拆台"] || 0);
+    if (linked) short["卸車"] = 0;   // 卸車跟拆台同一批人：缺的已經算在拆台，不另外標
+    Object.defineProperty(have, "_unload", { value: !!row("卸車"), enumerable: false });
     // 每一列：目前幾人／預計幾人（不含自己）；額外的都以全程為基準，裝車、拆台、卸車當全程的人也會在
     const N = (k) => +need[k] || 0, setSet = new Set(setDays);
     const per = rows.map(r => {
       let cur, tot;
       if (isDay(r.a)) { cur = full(r).length; tot = N("全程") + (setSet.has(r) ? N("裝台") : 0); }
-      else { const k = ctKey(r.a); if (!["拆台", "裝車", "卸車"].includes(k)) return null; cur = W.size + have[k]; tot = N("全程") + N(k); }
+      else { const k = ctKey(r.a); if (k === "拆台") { cur = W.size + have[k]; tot = N("全程") + N(k); } else if (k === "裝車" || k === "卸車") { cur = have[k]; tot = N(k); } else return null; }
       return tot ? { cur, tot, short: Math.max(0, tot - cur) } : null;
     });
-    return { have, short, partial, rows: per };
+    return { have, short, partial, rows: per, linked };
   }
   // 自動算出來的「還缺」標籤：手動的「人都找齊了」「人數尚未確認」留著
   function needTags(stt, short) {
@@ -87,6 +91,7 @@
     stt.forEach(t => { const x = t.match(/^(.+)缺(\d+)$/); if (!x) return; any = true; (x[1] === "裝拆" ? ["裝台", "拆台"] : [x[1]]).forEach(k => { if (NEED_AUTO.includes(k)) add[k] = Math.max(add[k] || 0, +x[2]); }); });
     if (!any) return null;
     const o = {}; NEED_AUTO.forEach(k => { o[k] = (have[k] || 0) + (add[k] || 0); });
+    if (!("卸車" in add)) o["卸車"] = have._unload ? Math.max(have["卸車"] || 0, o["全程"] + o["拆台"]) : 0;   // 卸車預設跟拆台同一批人
     return o;
   }
   // 我在這一檔哪幾天：{ off: [不在的列], sub: 代班的人 }

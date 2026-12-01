@@ -792,9 +792,9 @@
   const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
   const exclOf = (r) => [(T.cfg.tdName || "").trim(), T.attOf(r).sub];
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
-  const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：每一天都要在的人；裝台、拆台、裝車、卸車：全程以外另外要找的人。旁邊的「1帶幾」是那天你帶幾個人（全程＋額外）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變；Call Time 表格每一天會顯示「目前幾人／預計幾人」（含你自己），還缺的用紅框 O 表示。只來部分時段（早、午、晚）的人不會算進去，會提醒你那幾天自己確認。卸車預設跟拆台一樣：卸車那一列沒排人時，就當拆台的人會去。";
+  const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：進場每一天都要在的人；裝台、拆台：全程以外另外要找的人（旁邊的「1帶幾」是全程＋額外）。裝車、卸車各自算那天總共要幾人（裝車通常優先找全程、裝拆的人）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變；Call Time 表格裡還缺的人用紅框 O 補在名單後面；人員名單截圖會寫「目前幾人／預計幾人」（含你自己）。只來部分時段（早、午、晚）的人不會算進去，會提醒你那幾天自己確認。卸車預設跟拆台同一批人、人數一樣：改全程或拆台時會跟著變，卸車那一列沒排人時也當拆台的人會去；外縣市這種拆台、卸車不同批的，再自己改卸車人數。";
   function needAutoHtml(need, calc, stt) {
-    return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k]; return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${n ? (s ? `<span class="mg-tag on c-${NCOL(k)}">缺 ${s} 人</span>` : `<em>齊了</em>`) : ""}</span></div>`; }).join("")
+    return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k]; return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" || k === "裝車" || k === "卸車" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${k === "卸車" && n && calc.linked ? `<em>同拆台那批人</em>` : n ? (s ? `<span class="mg-tag on c-${NCOL(k)}">缺 ${s} 人</span>` : `<em>齊了</em>`) : ""}</span></div>`; }).join("")
       + (calc.partial.length ? `<div class="nd-pt">${esc(calc.partial.join("、"))} 有人只來部分時段，沒算進去，請自己確認</div>` : "")
       + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button>`}<button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
   }
@@ -803,7 +803,7 @@
     const need = {}; T.NEED_AUTO.forEach(k => { need[k] = +((ctx.need || {})[k] || 0); });
     const other = () => [...root.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag);
     const draw = (stt) => { root.innerHTML = needAutoHtml(need, T.needCalc(need, ctx.rows(), ctx.slots, ctx.plan(), ctx.excl), stt); hook(); };
-    const hook = () => { root.querySelectorAll(".nd-st button").forEach(b => b.onclick = () => { const k = b.closest(".nd-row").dataset.k; const was = need[k]; need[k] = Math.max(0, Math.min(30, need[k] + +b.dataset.d)); if (k === "拆台" && need["卸車"] === was) need["卸車"] = need[k];   /* 卸車預設跟拆台一樣 */ if (T.haptic) T.haptic(); draw(other()); }); bindNeed(root); };
+    const hook = () => { root.querySelectorAll(".nd-st button").forEach(b => b.onclick = () => { const k = b.closest(".nd-row").dataset.k; const tdn = need["全程"] + need["拆台"]; need[k] = Math.max(0, Math.min(30, need[k] + +b.dataset.d)); if ((k === "全程" || k === "拆台") && need["卸車"] === tdn) need["卸車"] = need["全程"] + need["拆台"];   /* 卸車預設跟拆台同一批人 */ if (T.haptic) T.haptic(); draw(other()); }); bindNeed(root); };
     root._read = () => { const calc = T.needCalc(need, ctx.rows(), ctx.slots, ctx.plan(), ctx.excl); return { "需要人數": JSON.stringify(need), "Crew 狀態": T.needTags(other(), calc.short) }; };
     root._reset = () => { T.NEED_AUTO.forEach(k => { need[k] = 0; }); draw([]); };
     draw(ctx.stt || []);
@@ -1084,7 +1084,7 @@
     return `<div class="mg-ctw"><table class="mg-ct ro wide"><tbody>${rows.map((x, i) => {
       const l = lines[i], me = meChip(x.a), g = gaps[i];
       const cells = l.map(n => `<td class="c">${chip(n, x)}</td>`).join("") + (g ? `<td class="c"><span class="mg-nm gap" title="系統判定還缺">O</span></td>`.repeat(g.short) : "") + `<td class="c"></td>`.repeat(w - l.length - (g ? g.short : 0));
-      return `<tr><td class="d">${esc(x.a)}${g ? `<small class="mg-cnt${g.short ? " w" : ""}">${g.cur}/${g.tot}</small>` : ""}</td><td class="c me">${me || (l.length ? "" : `<span class="mg-none">—</span>`)}</td>${cells}<td class="fill"></td></tr>`;
+      return `<tr><td class="d">${esc(x.a)}</td><td class="c me">${me || (l.length ? "" : `<span class="mg-none">—</span>`)}</td>${cells}<td class="fill"></td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
   const splitNames = (t) => String(t || "").split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean);
