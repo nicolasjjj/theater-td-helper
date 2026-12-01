@@ -32,7 +32,7 @@
     const base = (lines) => lines.concat(names.troupe ? [`劇團：${names.troupe}`] : [], crew ? ["職位：Crew"] : [], names.venue ? [`場館：${names.venue}`] : [], r["人力分配"] ? [`人力：${r["人力分配"]}`] : [], ["", "（劇場幫幫自動同步；在日曆上拖動日期，App 裡也會跟著改）"]).join("\n");
     const out = [];
     if (l && !att.off.includes("裝車")) out.push({
-      id: cid + "l0", summary: "裝車｜" + ttl + ((r["裝車地點"] || names.venue) ? "@" + (r["裝車地點"] || names.venue) : ""), location: r["裝車地點"] || names.venue || "", description: base([`裝車 ${md(l)}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
+      id: cid + "l0", summary: "《" + ttl + "》裝車" + ((r["裝車地點"] || names.venue) ? "@" + (r["裝車地點"] || names.venue) : ""),   // 例：《洋基之子》裝車@五股亦樂工廠 location: r["裝車地點"] || names.venue || "", description: base([`裝車 ${md(l)}${r["裝車地點"] ? "・" + r["裝車地點"] : ""}`, `進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`]),
       start: { date: l }, end: { date: plus(l, 1) }, status: "confirmed", transparency: "transparent",
       extendedProperties: { private: { tdh: "1", cid, k: "load", l } },
     });
@@ -182,7 +182,7 @@
   T.cal = { on, changed, pushAll, pull, enable, disable, eventsOf };
   // 打開 App：看看日曆上有沒有被拖動過的活動
   // 日曆標題的格式改過：已經在日曆上的活動自動重新同步一次（不用自己按）
-  const FMT = "2026-12-01";
+  const FMT = "2026-12-01b";
   setTimeout(() => {
     try { if (!on() || localStorage.getItem("tdh.calFmt") === FMT) return; } catch (e) { return; }
     pushAll().then(() => { try { localStorage.setItem("tdh.calFmt", FMT); } catch (e) {} }).catch(() => {});

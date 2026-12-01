@@ -78,8 +78,8 @@
   .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
   .ak-sw{position:relative;overflow:hidden}
   .ak-sw .ak-tr{position:relative;z-index:1;background:var(--card);touch-action:pan-y}
-  .ak-del{position:absolute;top:0;right:0;bottom:0;width:104px;border:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;padding-right:30px;transition:background .15s}
-  .ak-add{position:absolute;top:0;left:0;bottom:0;width:104px;border:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:center;justify-content:flex-start;padding-left:28px;transition:filter .15s}
+  .ak-del{position:absolute;top:8px;right:0;bottom:8px;width:80px;border:0;border-radius:12px;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s}
+  .ak-add{position:absolute;top:8px;left:0;bottom:8px;width:80px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:filter .15s}
   .ak-add.all{filter:brightness(.88)}
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -170,13 +170,13 @@
         sw.style.transition = "height .22s ease, opacity .22s"; sw.style.height = sw.offsetHeight + "px"; sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0";
         setTimeout(() => { delete c._asks[id]; if (order) order = order.filter(x => x !== id); saveCase(c); draw(); }, 230);
       };
-      const W = 104;   // 露出來的寬度：圖示跟文字之間留一點距離
+      const W = 92, GAP = 12;   // 露出來的寬度；按鈕跟名字、選項框之間留一段空隙
       s.body.querySelectorAll(".ak-sw").forEach(sw => {
         const row = sw.querySelector(".ak-tr"), btn = sw.querySelector(".ak-del"), ab = sw.querySelector(".ak-add");
         if (btn) btn.onclick = () => del(sw);
         ab.onclick = () => add(sw);
         let x0 = null, y0 = 0, base = 0, dx = 0, horiz = null;
-        const set = (x, anim) => { row.style.transition = anim ? "transform .25s cubic-bezier(.2,.9,.3,1)" : "none"; row.style.transform = x ? `translateX(${x}px)` : ""; if (btn) btn.style.width = Math.max(W, -x) + "px"; ab.style.width = Math.max(W, x) + "px"; btn && (btn.style.visibility = x < 0 ? "visible" : "hidden"); ab.style.visibility = x > 0 ? "visible" : "hidden"; };
+        const set = (x, anim) => { row.style.transition = anim ? "transform .25s cubic-bezier(.2,.9,.3,1)" : "none"; row.style.transform = x ? `translateX(${x}px)` : ""; if (btn) btn.style.width = Math.max(W, -x) - GAP + "px"; ab.style.width = Math.max(W, x) - GAP + "px"; btn && (btn.style.visibility = x < 0 ? "visible" : "hidden"); ab.style.visibility = x > 0 ? "visible" : "hidden"; };
         set(0);
         row.addEventListener("touchstart", (e) => {
           s.body.querySelectorAll(".ak-sw.open,.ak-sw.openL").forEach(o => { if (o !== sw) { o.classList.remove("open", "openL"); const r2 = o.querySelector(".ak-tr"); r2.style.transition = "transform .25s"; r2.style.transform = ""; } });

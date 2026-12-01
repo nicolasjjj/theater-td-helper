@@ -56,7 +56,8 @@
 
   document.addEventListener("touchstart", (e) => {
     const t = e.touches[0];
-    x0 = (e.touches.length === 1 && t.clientX <= EDGE) ? t.clientX : null; y0 = t.clientY; dx = 0; lock = null; tg = null; hist = [];
+    const inSheet = e.target && e.target.closest && e.target.closest(".ak-ov, .psheet.show, .tdh-tour");   // 彈出視窗裡的左右滑是給視窗用的
+    x0 = (e.touches.length === 1 && t.clientX <= EDGE && !inSheet) ? t.clientX : null; y0 = t.clientY; dx = 0; lock = null; tg = null; hist = [];
   }, { passive: true, capture: true });
 
   document.addEventListener("touchmove", (e) => {
