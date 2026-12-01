@@ -441,3 +441,9 @@ h = h.replace(_a, '${showMeal ? mealTd(r) : ""}', 1)
 _a = '  .shot-tb .gapo{color:#d64545;font-weight:700}'
 assert _a in h
 h = h.replace(_a, '  .shot-tb td.ml{vertical-align:middle;border-left:1px solid #ece8e1}\n  .shot-tb .gapo{color:#d64545;font-weight:700}', 1)
+_a = '      msg.textContent = e && e.code === "google_login" ? String(e.message) + "（按一下按鈕就會前往登入）" : "建立失敗：" + String((e && e.message) || e).slice(0, 140);\n    }\n  }\n  async function makeXlsx(c, s) {'
+assert _a in h
+h = h.replace(_a, '      const em = String((e && e.message) || e);\n      if (/insufficient authentication scopes|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/i.test(em)) {\n        // 登入 Google 時沒勾「雲端硬碟」那一格：請他重新登入、記得勾選\n        msg.innerHTML = `<div class="ts-scope"><b>還差一步：Google 雲端硬碟的權限沒有勾到</b><p>登入 Google 時，有一格「查看、編輯、建立及刪除你透過劇場幫幫使用的雲端硬碟檔案」要打勾，才能把時段表存到你的雲端硬碟。劇場幫幫只會碰到它自己建立的檔案，看不到你其他的檔案。</p><button class="primary" type="button" id="tsReLogin">重新登入 Google（記得打勾）</button></div>`;\n        $("tsReLogin").onclick = () => { try { window.__tdh.google.login("sheet"); } catch (x) { msg.textContent = "沒辦法前往登入：" + ((x && x.message) || x); } };\n        return;\n      }\n      msg.textContent = e && e.code === "google_login" ? String(e.message) + "（按一下按鈕就會前往登入）" : "建立失敗：" + em.slice(0, 140);\n    }\n  }\n  async function makeXlsx(c, s) {', 1)
+_a = '  .shot-tb td.ml{'
+assert _a in h
+h = h.replace(_a, '  .ts-scope{background:#fff4e0;color:#5c3a0e;border-radius:14px;padding:14px;line-height:1.65;font-size:14px;margin-top:4px}.ts-scope b{color:#7a3a0e;display:block}.ts-scope p{margin:6px 0 10px;color:inherit}.ts-scope button{width:100%}\n  .shot-tb td.ml{', 1)

@@ -224,6 +224,7 @@
   .shot-tb td.n{text-align:right;color:#a29b90;font-size:.8em;padding-left:.5em;white-space:nowrap}
   .shot-tb .x{color:#c9c3b8}
   .shot-gapn{margin-top:.7em;font-size:.8em;color:#8a847a}.shot-gapn b{color:#d64545;margin-right:.15em}
+  .ts-scope{background:#fff4e0;color:#5c3a0e;border-radius:14px;padding:14px;line-height:1.65;font-size:14px;margin-top:4px}.ts-scope b{color:#7a3a0e;display:block}.ts-scope p{margin:6px 0 10px;color:inherit}.ts-scope button{width:100%}
   .shot-tb td.ml{vertical-align:middle;border-left:1px solid #ece8e1}
   .shot-tb .gapo{color:#d64545;font-weight:700}.shot-tb b.gapn{color:#d64545}
   .shot-card.tax{padding:1.8em 1.4em}
@@ -438,7 +439,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-2135";</script>
+<script>window.TDH_VERSION="2026.12.02-0030";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -8739,7 +8740,14 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       render();
     } catch (e) {
       btn.disabled = false; btn.textContent = "建立 Google 試算表";
-      msg.textContent = e && e.code === "google_login" ? String(e.message) + "（按一下按鈕就會前往登入）" : "建立失敗：" + String((e && e.message) || e).slice(0, 140);
+      const em = String((e && e.message) || e);
+      if (/insufficient authentication scopes|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/i.test(em)) {
+        // 登入 Google 時沒勾「雲端硬碟」那一格：請他重新登入、記得勾選
+        msg.innerHTML = `<div class="ts-scope"><b>還差一步：Google 雲端硬碟的權限沒有勾到</b><p>登入 Google 時，有一格「查看、編輯、建立及刪除你透過劇場幫幫使用的雲端硬碟檔案」要打勾，才能把時段表存到你的雲端硬碟。劇場幫幫只會碰到它自己建立的檔案，看不到你其他的檔案。</p><button class="primary" type="button" id="tsReLogin">重新登入 Google（記得打勾）</button></div>`;
+        $("tsReLogin").onclick = () => { try { window.__tdh.google.login("sheet"); } catch (x) { msg.textContent = "沒辦法前往登入：" + ((x && x.message) || x); } };
+        return;
+      }
+      msg.textContent = e && e.code === "google_login" ? String(e.message) + "（按一下按鈕就會前往登入）" : "建立失敗：" + em.slice(0, 140);
     }
   }
   async function makeXlsx(c, s) {   // 下載 Excel（樣式和 Google 試算表一樣）
