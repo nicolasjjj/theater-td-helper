@@ -333,3 +333,6 @@ h = h.replace(_a, '  { // 排序切換\n    const cur = () => { try { return loc
 _a = '    out.sort((a, b) => (byName ? String(a.title || "").localeCompare(String(b.title || ""), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);'
 assert _a in h
 h = h.replace(_a, '    const base = (t) => String(t || "").split(/[_＿]/)[0].trim();   // 「太陽依舊升起_Tryout」「太陽依舊升起_正式演出」算同一組，組內照日期\n    out.sort((a, b) => (byName ? base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);', 1)
+_a = '    out.sort((a, b) => (byName ? base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);'
+assert _a in h
+h = h.replace(_a, '    // 名稱模式：同一組排在一起，整組照「最早的那一檔」時間先後；組內照日期\n    const g0 = {}; out.forEach(x => { const k = base(x.title); if (!(k in g0) || x.start < g0[k]) g0[k] = x.start; });\n    out.sort((a, b) => (byName ? (g0[base(a.title)] - g0[base(b.title)]) || base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);', 1)

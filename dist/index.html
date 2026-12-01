@@ -423,7 +423,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-1800";</script>
+<script>window.TDH_VERSION="2026.12.01-1805";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -6322,7 +6322,9 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     // 排序：日期（預設）或名稱（同名的試演＋正式演出會排在一起）
     const byName = (() => { try { return localStorage.getItem("tdh.findSort") === "name"; } catch (e) { return false; } })();
     const base = (t) => String(t || "").split(/[_＿]/)[0].trim();   // 「太陽依舊升起_Tryout」「太陽依舊升起_正式演出」算同一組，組內照日期
-    out.sort((a, b) => (byName ? base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);
+    // 名稱模式：同一組排在一起，整組照「最早的那一檔」時間先後；組內照日期
+    const g0 = {}; out.forEach(x => { const k = base(x.title); if (!(k in g0) || x.start < g0[k]) g0[k] = x.start; });
+    out.sort((a, b) => (byName ? (g0[base(a.title)] - g0[base(b.title)]) || base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);
     return out;
   }
 
