@@ -342,3 +342,27 @@ h = h.replace(_a, '  /* 排序：跟設定裡「外觀」一樣的切換按鈕 *
 _a = '<div class="fsort"><span>排序</span><button type="button" data-sort="date">日期</button><button type="button" data-sort="name">名稱</button></div>'
 assert _a in h
 h = h.replace(_a, '<div class="fsort"><span>排序</span><div class="seg"><button type="button" data-sort="date">日期</button><button type="button" data-sort="name">名稱</button></div></div>', 1)
+_a = '  .fsort{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:-2px 0 12px;font-size:13px;color:var(--muted)}\n  .fsort .seg{display:flex;background:var(--line);border-radius:10px;padding:3px;gap:2px}\n  .fsort button{border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:500;padding:5px 14px;cursor:pointer;transition:background .15s,color .15s}\n  .fsort button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}'
+assert _a in h
+h = h.replace(_a, '  .fsort{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:-2px 0 12px;font-size:12.5px;color:var(--muted)}\n  .fsort > span{margin-left:auto}\n  /* 寬度跟上面的「裝拆」一樣；白色滑塊會滑到選到的那一邊 */\n  .fsort .seg{position:relative;display:flex;flex:0 0 calc((100% - 12px) / 3);background:var(--line);border-radius:10px;padding:3px;box-sizing:border-box}\n  .fsort .seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .28s cubic-bezier(.3,1.25,.5,1)}\n  .fsort .seg.n::before{transform:translateX(100%)}\n  .fsort button{position:relative;z-index:1;flex:1;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;padding:4px 0;cursor:pointer;transition:color .2s}\n  .fsort button.on{color:var(--ink);font-weight:700}', 1)
+_a = '    const mark = () => document.querySelectorAll(".fsort [data-sort]").forEach(x => x.classList.toggle("on", x.dataset.sort === cur()));'
+assert _a in h
+h = h.replace(_a, '    const mark = () => { document.querySelectorAll(".fsort [data-sort]").forEach(x => x.classList.toggle("on", x.dataset.sort === cur())); document.querySelectorAll(".fsort .seg").forEach(s => s.classList.toggle("n", cur() === "name")); };', 1)
+_a = '  .fsort > span{margin-left:auto}'
+assert _a in h
+h = h.replace(_a, '  .fsort > span{flex:none!important;width:auto!important;margin:0 0 0 auto!important}', 1)
+_a = '  .fsort .seg{position:relative;'
+assert _a in h
+h = h.replace(_a, '  .fsort .fsg{position:relative;', 1)
+_a = '  .fsort .seg::before{'
+assert _a in h
+h = h.replace(_a, '  .fsort .fsg::before{', 1)
+_a = '  .fsort .seg.n::before{'
+assert _a in h
+h = h.replace(_a, '  .fsort .fsg.n::before{', 1)
+_a = '<div class="seg"><button type="button" data-sort="date">'
+assert _a in h
+h = h.replace(_a, '<div class="fsg"><button type="button" data-sort="date">', 1)
+_a = 'document.querySelectorAll(".fsort .seg").forEach(s => s.classList.toggle("n", cur() === "name"));'
+assert _a in h
+h = h.replace(_a, 'document.querySelectorAll(".fsort .fsg").forEach(s => s.classList.toggle("n", cur() === "name"));', 1)
