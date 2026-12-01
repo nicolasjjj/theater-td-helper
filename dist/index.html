@@ -435,7 +435,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-2055";</script>
+<script>window.TDH_VERSION="2026.12.01-2100";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -3417,7 +3417,7 @@
     };
     draw();
   }
-  const SLOT_OPTS = ["全天", "早", "早午", "午", "午晚", "晚"];
+  const SLOT_OPTS = ["早", "午", "晚"];   // 可複選，三個都選＝全天
   const slotRow = (a) => /^\s*\d{1,2}\s*\/\s*\d{1,2}/.test(a || "") && !/裝車|卸車|拆台/.test(a || "");   // 只有進場那幾天（不含裝車、拆台、卸車）分早午晚
   function pickCrew(name, onApply, memo, slotGet) {
     ctRead();
@@ -3474,7 +3474,7 @@
         if (B.querySelector("#pkMemo")) memoTxt = B.querySelector("#pkMemo").value;
         B.innerHTML = `<div class="segc cf-opt">${[["all", "皆可"], ["noLoad", "無法裝車"], ["some", "只有某幾天可"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
           <div class="clabel">排進這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
-          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" || sl ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b>${sl && picks.has(k) && slotRow(x.a) ? `<span class="cf-tg${slOpen.has(key) ? " open" : ""}" data-key="${esc(key)}">${cur !== "全天" ? `<em>${esc(cur)}</em>` : ""}<i></i></span>` : ""}</button>${sl && picks.has(k) && slotRow(x.a) && slOpen.has(key) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === o ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
+          <div class="cf-rows">${ct.rows.map((x, k) => { const others = splitNames(x.b).filter(m => m !== n); const key = T.ctKey(x.a), cur = (sl && sl[key]) || "全天"; return `<button type="button" class="cf-row ${picks.has(k) ? "on" : ""}" data-k="${k}" ${opt === "some" || sl ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b>${sl && picks.has(k) && slotRow(x.a) ? `<span class="cf-tg${slOpen.has(key) ? " open" : ""}" data-key="${esc(key)}">${cur !== "全天" ? `<em>${esc(cur)}</em>` : ""}<i></i></span>` : ""}</button>${sl && picks.has(k) && slotRow(x.a) && slOpen.has(key) ? `<div class="cf-slot" data-key="${esc(key)}">${SLOT_OPTS.map(o => `<button type="button" data-s="${o}" class="${cur === "全天" || cur.includes(o) ? "on" : ""}">${o}</button>`).join("")}</div>` : ""}`; }).join("")}</div>
           ${memo ? `<div class="pk-memo"><div class="clabel">備註${T.help("只有你看得到，記一下這個人目前的狀況。例如：製作先給全程 2 位，他是額滿後說可以全程，先請他留時間，之後可能改成裝拆。")}</div><textarea id="pkMemo" class="mg-memo" rows="2" placeholder="例如：先留時間，可能改裝拆">${esc(memoTxt)}</textarea></div>` : ""}
           <div class="mg-pkf">${isIn ? `<button type="button" class="danger" id="pkRm">從表格移除</button>` : ""}<button type="button" class="ghost" id="pkBack">返回</button><button type="button" class="pri" id="pkGo">確定</button></div>`;
         B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => {
@@ -3488,7 +3488,7 @@
           if (opt !== "some") return;   // 皆可／無法裝車：日期是固定的，只能展開時段
           const k = +b.dataset.k; picks.has(k) ? picks.delete(k) : picks.add(k); draw();
         });
-        B.querySelectorAll(".cf-slot button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.key; if (b.dataset.s === "全天") delete sl[key]; else sl[key] = b.dataset.s; draw(); });
+        B.querySelectorAll(".cf-slot button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.key, cur = sl[key] || "早午晚", on = new Set(SLOT_OPTS.filter(o => cur.includes(o))); if (on.has(b.dataset.s)) { if (on.size === 1) return; on.delete(b.dataset.s); } else on.add(b.dataset.s); const v = SLOT_OPTS.filter(o => on.has(o)).join(""); if (v.length === 3) delete sl[key]; else sl[key] = v; draw(); });
         B.querySelector("#pkBack").onclick = step1;
         const apply = async (set) => {
           // 名單外的新名字：順便建一筆 Crew，之後找人、排班都點得到

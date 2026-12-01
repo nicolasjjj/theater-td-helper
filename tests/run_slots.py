@@ -61,9 +61,10 @@ async def main():
         await pg.locator(".mg-ct.ro [data-who*='王小明']").nth(1).click(); await pg.wait_for_timeout(800)
         await shot("sl_pick0")
         print("slots shown before tap:", await pg.locator(".cf-slot").count())
-        for k, v in [(0, "早午"), (1, "早"), (2, "午晚")]:
+        for k, vs in [(0, ["晚"]), (1, ["午", "晚"]), (2, ["早", "早", "早"])]:
             await pg.locator(".cf-tg").nth(k).click(); await pg.wait_for_timeout(200)
-            await pg.locator(".cf-slot").first.locator(f'[data-s="{v}"]').click(); await pg.wait_for_timeout(200)
+            for v in vs: await pg.locator(".cf-slot").first.locator(f'[data-s="{v}"]').click(); await pg.wait_for_timeout(200)
+            if k == 1: await shot("sl_multi")
             await pg.locator(".cf-tg").nth(k).click(); await pg.wait_for_timeout(200)
         await pg.locator(".cf-tg").nth(3).click(); await pg.wait_for_timeout(200)
         await shot("sl_pick1")
