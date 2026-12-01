@@ -59,7 +59,7 @@ async def main():
         await pg.goto(U + "?ui=C"); await pg.wait_for_timeout(800); await shot("g01_choose")
         await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500); await shot("g02_ready")
         await pg.fill("#tdhTd", "李小華"); await pg.click('[data-who="lead"]'); await pg.evaluate("document.querySelector('#tdhRole').value='SM'")
-        await pg.click('.tdh-chips[data-for="tdhTeam"] button:has-text("舞台組")'); await pg.click("#tdhSave"); await pg.wait_for_timeout(3500); await shot("g03_app")
+        await pg.click("#tdhSave"); await pg.wait_for_timeout(3500); await shot("g03_app")
         # 管理：場館、人員、劇團、案子
         await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(1200); await shot("g04_manage")
         async def add(tab, vals):

@@ -207,7 +207,15 @@
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
     let how = "todo";   // 使用分析：怎麼離開教學（done 看完、skip 跳過、todo 點了待辦）
-    const done = () => { try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    // 使用分析：教學開著時切走或關掉 App（看教學看到一半就離開）
+    let gone = false;
+    const onHide = (e) => {
+      if (gone || !el.isConnected || (e.type !== "pagehide" && document.visibilityState !== "hidden")) return;
+      gone = true;
+      try { T.track && T.track("tour_abandoned", { tour: name, step: i + 1, total: S.length }, { transport: "sendBeacon" }); } catch (e) {}
+    };
+    document.addEventListener("visibilitychange", onHide); window.addEventListener("pagehide", onHide);
+    const done = () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide); try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); try { localStorage.removeItem("tdh.tour.off"); } catch (e) {} } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else { how = "done"; done(); } };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     el.querySelector(".tt-skip").onclick = () => { how = "skip"; done(); };
@@ -216,9 +224,11 @@
   const showTour = (onDone) => runTour("main", onDone);
   T.showTour = showTour; T.runTour = runTour;
   const curView = () => { const b = document.querySelector(".tdh-tabbar button.on"); return b ? b.dataset.t : ""; };
+  // 自動跳出各頁教學：看過主教學才跳；一開始選「先自己逛逛」的人不自動跳（按「?」還是可以看）
+  const autoOk = () => !!ls("tdh.tour") && !ls("tdh.tour.off");
   // 每一頁第一次打開：帶著看一次（資料讀好再開始）
   const pageTour = (v) => {
-    if (!TOURS[v] || ls("tdh.tour." + v) || !ls("tdh.tour") || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    if (!TOURS[v] || ls("tdh.tour." + v) || !autoOk() || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
     let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
     setTimeout(wait, 900);
   };
@@ -228,7 +238,7 @@
   function tabTour(force) {
     if (curView() !== "close") return;
     const v = "close_" + curPtab();
-    if (!TOURS[v] || (!force && (ls("tdh.tour." + v) || !ls("tdh.tour"))) || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    if (!TOURS[v] || (!force && (ls("tdh.tour." + v) || !autoOk())) || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
     const need = TOURS[v]()[0][0]; let n = 0;
     const wait = () => { if (curView() !== "close" || "close_" + curPtab() !== v) return; if (vis(need) || ++n > 12) runTour(v); else setTimeout(wait, 400); };
     setTimeout(wait, 600);
@@ -242,7 +252,7 @@
     if (tt && !q) { q = document.createElement("button"); q.type = "button"; q.id = "mgQh"; q.className = "tdh-qh"; q.textContent = "?"; q.setAttribute("aria-label", "這一頁怎麼用"); q.onclick = (ev) => { ev.stopPropagation(); if (q.dataset.t) runTour(q.dataset.t); }; tt.insertAdjacentElement("afterend", q); }
     if (q) { q.dataset.t = v || ""; q.hidden = !v; }
     clearTimeout(mgT);
-    if (!v || ls("tdh.tour." + v) || !ls("tdh.tour")) return;
+    if (!v || ls("tdh.tour." + v) || !autoOk()) return;
     let n = 0; const wait = () => { if (document.querySelector(".tdh-ov,.tdh-tour")) return; const need = v === "board" ? ".mg.embed #mgBody .mg-card.mg-kvs" : "#mgList .mg-it, #mgList .mg-mc, #mgList .mg-empty"; if (vis(need) || ++n > 12) runTour(v); else mgT = setTimeout(wait, 400); };
     mgT = setTimeout(wait, 700);
   });
@@ -301,10 +311,29 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); });
+    if (!ls("tdh.tour")) offerTour(() => { after(); pageTour(curView()); }, after);
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
     a2hsLater();
   }, 900));
+
+  // ---------- 第一次進來：先問要不要看教學（2026-12-01：有人想全部看完再開始，也有人只想直接用） ----------
+  function offerTour(onWatched, onSkip) {
+    const n = (TOURS.main() || []).length;
+    const el = document.createElement("div"); el.className = "tdh-tour tdh-offer";
+    el.innerHTML = `<div class="tt-card"><h2>要看一下教學嗎？</h2>
+      <p>大約 1 分鐘（${n} 個小步驟），帶你看找人、打卡、結案在哪裡。不看也沒關係，之後隨時按頁面標題旁的「?」，或到「設定」都可以再看。</p>
+      <div class="tt-btns" style="margin-top:18px"><button type="button" class="tt-prev tt-no">先自己逛逛</button><button type="button" class="tt-next tt-yes">看教學</button></div></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("in"));
+    try { T.track && T.track("tour_offer_shown", { total: n }); } catch (e) {}
+    const pick = (choice) => {
+      try { T.track && T.track("tour_offer_choice", { choice }); } catch (e) {}
+      el.classList.remove("in"); setTimeout(() => el.remove(), 250);
+      if (choice === "watch") setTimeout(() => showTour(onWatched), 300);
+      else { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); ls("tdh.tour.off", "1"); if (onSkip) onSkip(); if (T.toast) T.toast("想看教學時，按標題旁的「?」"); }
+    };
+    el.querySelector(".tt-yes").onclick = () => pick("watch");
+    el.querySelector(".tt-no").onclick = () => pick("skip");
+  }
 
   // ---------- iPhone：設定好、教學看完之後，才建議「加到主畫面」 ----------
   // 2026-12-01：原本在設定頁最上面就請大家先去加主畫面，很多人直接離開。現在設定存在雲端，從主畫面打開只要再登入一次就會找回設定。

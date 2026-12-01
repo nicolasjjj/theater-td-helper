@@ -1871,7 +1871,7 @@
   }
   window.TDN = () => (T.cfg.tdName || "").trim() || "我";
   window.ROLE = () => (T.cfg.role || "").trim() || "負責人";
-  window.TEAM = () => (T.cfg.team || "").trim() || "舞台組";
+  window.TEAM = () => (T.cfg.team || "").trim();   // 2026-12-01：組別選填，沒填就不寫組名（標題顯示「人員 Call Time」）
   const ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   const notionReady = () => !!T.cfg.token && !!T.cfg.db && ["cases", "crew", "troupe", "venue"].every(k => T.cfg.db[k]);
@@ -1940,7 +1940,7 @@
   @keyframes tdhSegPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
   .tdh-toast{position:fixed;left:50%;bottom:calc(var(--tab-h,0px) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:10001;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;transition:all .2s;pointer-events:none;font-family:"Noto Sans TC",sans-serif}
   .tdh-q,.tdh-ov .tdh-q,.tdh-ov button.tdh-q{display:inline-flex!important;align-items:center;justify-content:center;width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;border-radius:50%!important;border:1.4px solid var(--muted)!important;background:transparent!important;color:var(--muted)!important;font:700 11px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 0 0 6px!important;vertical-align:2px;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important;transform:none!important}
-  .tdh-pop{position:fixed;z-index:10050;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+  .tdh-pop{position:fixed;z-index:10050;white-space:pre-line;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
   .tdh-pop.in{opacity:1;transform:none}
   .tdh-pop::before{content:"";position:absolute;left:calc(var(--ax) - 6px);width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
   .tdh-pop.dn::before{top:-5px}.tdh-pop.up::before{bottom:-5px}
@@ -1990,6 +1990,8 @@
       <p style="margin-top:8px">用 Google 帳號登入後，可以一鍵把你在 Notion 的案子、Crew、場館、劇團搬過來（Notion 裡的資料不會被刪掉）。</p>
       <button class="big" id="tdhPickG">登入 Google 帳號，開始搬家</button></div>`;
   const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號辨識你是誰，資料存在劇場幫幫雲端。匯出時段表時，會在你的雲端硬碟建一個「劇場幫幫」資料夾；劇場幫幫只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
+  // 2026-12-01：組別不在第一次設定問（降低上手門檻），放在設定裡、選填
+  const TEAM_HELP = "不填也能正常使用。填了之後：\n・Call Time、人員名單截圖和給製作人的訊息，標題會寫成「燈光組人員 Call Time」「燈光組人員名單」（沒填就是「人員 Call Time」）\n・不是舞台組的話，會把「裝車」相關的欄位收起來\n・Crew、助理會自動帶出你們組的技術頭稱呼（舞台組 TD、燈光組 ME、音響組 PA、舞監組 SM、服裝組服管）";
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
@@ -2002,10 +2004,11 @@
           <button type="button" data-who="other"><b>其他身分・先看看</b><small>先看看有哪些功能，之後隨時可以改</small></button>
         </div>
         <input id="tdhRole" type="hidden" value="${esc(c.role || "")}">
-        <p class="tdh-whonote">職稱（TD、ME、SM…）之後可以在「設定」補上，不填也能用。</p>`}
-        <label class="tdh-lab">你的組別（也可以手動填寫）${T.help("會用在訊息和表格標題，例如「舞台組人員 Call Time」。Crew 和助理選了組別，下面會自動帶出你們組的技術頭是 TD、ME、PA、SM 還是服管。")}</label>
+        <p class="tdh-whonote">職稱（TD、ME、SM…）和組別之後可以在「設定」補上，不填也能用。</p>`}
+        ${force ? `<label class="tdh-lab">你的組別（選填，也可以手動填寫）${T.help(TEAM_HELP)}</label>
         <div class="tdh-chips" data-for="tdhTeam">${["舞台組", "燈光組", "音響組", "舞監組", "服裝組", "製作組"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
-        <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="例如：舞台組">
+        <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="不填也可以">
+        <p class="tdh-whonote" style="margin-top:6px">不填也能正常使用，只會影響截圖和訊息標題怎麼寫。</p>` : ""}
         <div id="tdhLeadBox" style="display:none"><label class="tdh-lab" for="tdhLead"><span id="tdhLeadL">你的技術頭</span>${T.help("帶你們組的技術負責人，會顯示在你的時段明細上，方便對帳。每個案子可以在案子裡另外填，這裡是沒填時用的預設。舞台組是 TD、燈光組是 ME、音響組是 PA、舞監組是 SM、服裝組是服管。")}</label>
         <input id="tdhLead" value="${esc(c.lead || "")}" placeholder="例如：王大明"></div>
         <button id="tdhSave" class="big">${force ? "儲存" : "開始使用"}</button></div>`;
@@ -2165,7 +2168,7 @@
       if (!$("tdhLeadBox")) return;
       const crewLike = /^(crew|助理)$/i.test($("tdhRole").value.trim());
       $("tdhLeadBox").style.display = crewLike && force ? "" : "none";   // 第一次設定先不問（每次 Call 的人不一樣），之後在設定可以填
-      const t = T.leadTitle($("tdhTeam").value.trim());
+      const t = T.leadTitle($("tdhTeam") ? $("tdhTeam").value.trim() : "");
       $("tdhLeadL").textContent = `你的技術頭${t ? `（${t}）` : ""}是誰`;
     };
     ["tdhRole", "tdhTeam"].forEach(id => { if ($(id)) $(id).addEventListener("input", leadSync); });
@@ -2185,7 +2188,7 @@
     const closeOv = () => { ov.remove(); if (changed) { location.reload(); return; } if (onCloseCb) onCloseCb(); };
     if ($("tdhSave")) $("tdhSave").onclick = () => {
       const role = $("tdhRole").value.trim(), crewLike = /^(crew|助理)$/i.test(role);
-      const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
+      const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam") ? $("tdhTeam").value.trim() : (c.team || ""), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
       if (!force) patch.who = who || "other";
       T.setCfg(patch);
       if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {});
@@ -4293,7 +4296,15 @@
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
     let how = "todo";   // 使用分析：怎麼離開教學（done 看完、skip 跳過、todo 點了待辦）
-    const done = () => { try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    // 使用分析：教學開著時切走或關掉 App（看教學看到一半就離開）
+    let gone = false;
+    const onHide = (e) => {
+      if (gone || !el.isConnected || (e.type !== "pagehide" && document.visibilityState !== "hidden")) return;
+      gone = true;
+      try { T.track && T.track("tour_abandoned", { tour: name, step: i + 1, total: S.length }, { transport: "sendBeacon" }); } catch (e) {}
+    };
+    document.addEventListener("visibilitychange", onHide); window.addEventListener("pagehide", onHide);
+    const done = () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide); try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); try { localStorage.removeItem("tdh.tour.off"); } catch (e) {} } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else { how = "done"; done(); } };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     el.querySelector(".tt-skip").onclick = () => { how = "skip"; done(); };
@@ -4302,9 +4313,11 @@
   const showTour = (onDone) => runTour("main", onDone);
   T.showTour = showTour; T.runTour = runTour;
   const curView = () => { const b = document.querySelector(".tdh-tabbar button.on"); return b ? b.dataset.t : ""; };
+  // 自動跳出各頁教學：看過主教學才跳；一開始選「先自己逛逛」的人不自動跳（按「?」還是可以看）
+  const autoOk = () => !!ls("tdh.tour") && !ls("tdh.tour.off");
   // 每一頁第一次打開：帶著看一次（資料讀好再開始）
   const pageTour = (v) => {
-    if (!TOURS[v] || ls("tdh.tour." + v) || !ls("tdh.tour") || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    if (!TOURS[v] || ls("tdh.tour." + v) || !autoOk() || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
     let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
     setTimeout(wait, 900);
   };
@@ -4314,7 +4327,7 @@
   function tabTour(force) {
     if (curView() !== "close") return;
     const v = "close_" + curPtab();
-    if (!TOURS[v] || (!force && (ls("tdh.tour." + v) || !ls("tdh.tour"))) || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    if (!TOURS[v] || (!force && (ls("tdh.tour." + v) || !autoOk())) || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
     const need = TOURS[v]()[0][0]; let n = 0;
     const wait = () => { if (curView() !== "close" || "close_" + curPtab() !== v) return; if (vis(need) || ++n > 12) runTour(v); else setTimeout(wait, 400); };
     setTimeout(wait, 600);
@@ -4328,7 +4341,7 @@
     if (tt && !q) { q = document.createElement("button"); q.type = "button"; q.id = "mgQh"; q.className = "tdh-qh"; q.textContent = "?"; q.setAttribute("aria-label", "這一頁怎麼用"); q.onclick = (ev) => { ev.stopPropagation(); if (q.dataset.t) runTour(q.dataset.t); }; tt.insertAdjacentElement("afterend", q); }
     if (q) { q.dataset.t = v || ""; q.hidden = !v; }
     clearTimeout(mgT);
-    if (!v || ls("tdh.tour." + v) || !ls("tdh.tour")) return;
+    if (!v || ls("tdh.tour." + v) || !autoOk()) return;
     let n = 0; const wait = () => { if (document.querySelector(".tdh-ov,.tdh-tour")) return; const need = v === "board" ? ".mg.embed #mgBody .mg-card.mg-kvs" : "#mgList .mg-it, #mgList .mg-mc, #mgList .mg-empty"; if (vis(need) || ++n > 12) runTour(v); else mgT = setTimeout(wait, 400); };
     mgT = setTimeout(wait, 700);
   });
@@ -4387,10 +4400,29 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    if (!ls("tdh.tour")) showTour(() => { after(); pageTour(curView()); });
+    if (!ls("tdh.tour")) offerTour(() => { after(); pageTour(curView()); }, after);
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
     a2hsLater();
   }, 900));
+
+  // ---------- 第一次進來：先問要不要看教學（2026-12-01：有人想全部看完再開始，也有人只想直接用） ----------
+  function offerTour(onWatched, onSkip) {
+    const n = (TOURS.main() || []).length;
+    const el = document.createElement("div"); el.className = "tdh-tour tdh-offer";
+    el.innerHTML = `<div class="tt-card"><h2>要看一下教學嗎？</h2>
+      <p>大約 1 分鐘（${n} 個小步驟），帶你看找人、打卡、結案在哪裡。不看也沒關係，之後隨時按頁面標題旁的「?」，或到「設定」都可以再看。</p>
+      <div class="tt-btns" style="margin-top:18px"><button type="button" class="tt-prev tt-no">先自己逛逛</button><button type="button" class="tt-next tt-yes">看教學</button></div></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("in"));
+    try { T.track && T.track("tour_offer_shown", { total: n }); } catch (e) {}
+    const pick = (choice) => {
+      try { T.track && T.track("tour_offer_choice", { choice }); } catch (e) {}
+      el.classList.remove("in"); setTimeout(() => el.remove(), 250);
+      if (choice === "watch") setTimeout(() => showTour(onWatched), 300);
+      else { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); ls("tdh.tour.off", "1"); if (onSkip) onSkip(); if (T.toast) T.toast("想看教學時，按標題旁的「?」"); }
+    };
+    el.querySelector(".tt-yes").onclick = () => pick("watch");
+    el.querySelector(".tt-no").onclick = () => pick("skip");
+  }
 
   // ---------- iPhone：設定好、教學看完之後，才建議「加到主畫面」 ----------
   // 2026-12-01：原本在設定頁最上面就請大家先去加主畫面，很多人直接離開。現在設定存在雲端，從主畫面打開只要再登入一次就會找回設定。
@@ -4498,7 +4530,7 @@
     session_recording: { maskAllInputs: true, maskTextSelector: "*" },   // 錄影：所有文字、輸入框都遮住，只看操作
   });
 
-  T.track = (ev, props) => { try { ph.capture(ev, props || {}); } catch (e) {} };
+  T.track = (ev, props, opts) => { try { ph.capture(ev, props || {}, opts); } catch (e) {} };   // opts：例如 { transport: "sendBeacon" }（關 App 時也送得出去）
   // 比這支程式早執行的地方（例如內建瀏覽器提示頁）先把事件排在 T._phq，這裡一起送出
   try { (T._phq || []).forEach(([ev, p]) => T.track(ev, p)); } catch (e) {}
   T._phq = { push: ([ev, p]) => T.track(ev, p) };

@@ -50,7 +50,7 @@ async def persona(p, tag, role, team, uid):
     await pg.click("#tdhPickG"); await pg.wait_for_timeout(3500)
     await shot("2 登入後：你是誰", "Google 登入回來後，先連上劇場幫幫雲端（第一次會自動放進 35 個常用場館），接著填名字、職稱、組別。")
     await pg.fill("#tdhTd", "王小明"); await pg.click('[data-who="crew"]' if role in ("Crew", "助理") else '[data-who="lead"]'); await pg.evaluate(f"document.querySelector('#tdhRole').value='{role}'")
-    if team: await pg.click(f'.tdh-chips[data-for="tdhTeam"] button:has-text("{team}")')
+    if team and await pg.query_selector('.tdh-chips[data-for="tdhTeam"]'): await pg.click(f'.tdh-chips[data-for="tdhTeam"] button:has-text("{team}")')
     await pg.wait_for_timeout(300); await shot("2 登入後：你是誰", f"選了職稱「{role}」" + (f"、組別「{team}」" if team else "") + "後的樣子，按「開始使用」。")
     await pg.click("#tdhSave"); await pg.wait_for_timeout(3500)
     await tour("3 主畫面教學")

@@ -45,7 +45,7 @@
   }
   window.TDN = () => (T.cfg.tdName || "").trim() || "我";
   window.ROLE = () => (T.cfg.role || "").trim() || "負責人";
-  window.TEAM = () => (T.cfg.team || "").trim() || "舞台組";
+  window.TEAM = () => (T.cfg.team || "").trim();   // 2026-12-01：組別選填，沒填就不寫組名（標題顯示「人員 Call Time」）
   const ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   const notionReady = () => !!T.cfg.token && !!T.cfg.db && ["cases", "crew", "troupe", "venue"].every(k => T.cfg.db[k]);
@@ -112,7 +112,7 @@
   @keyframes tdhSegPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
   .tdh-toast{position:fixed;left:50%;bottom:calc(var(--tab-h,0px) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:10001;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;transition:all .2s;pointer-events:none;font-family:"Noto Sans TC",sans-serif}
   .tdh-q,.tdh-ov .tdh-q,.tdh-ov button.tdh-q{display:inline-flex!important;align-items:center;justify-content:center;width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;border-radius:50%!important;border:1.4px solid var(--muted)!important;background:transparent!important;color:var(--muted)!important;font:700 11px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 0 0 6px!important;vertical-align:2px;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important;transform:none!important}
-  .tdh-pop{position:fixed;z-index:10050;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+  .tdh-pop{position:fixed;z-index:10050;white-space:pre-line;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
   .tdh-pop.in{opacity:1;transform:none}
   .tdh-pop::before{content:"";position:absolute;left:calc(var(--ax) - 6px);width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
   .tdh-pop.dn::before{top:-5px}.tdh-pop.up::before{bottom:-5px}
@@ -162,6 +162,8 @@
       <p style="margin-top:8px">用 Google 帳號登入後，可以一鍵把你在 Notion 的案子、Crew、場館、劇團搬過來（Notion 裡的資料不會被刪掉）。</p>
       <button class="big" id="tdhPickG">登入 Google 帳號，開始搬家</button></div>`;
   const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號辨識你是誰，資料存在劇場幫幫雲端。匯出時段表時，會在你的雲端硬碟建一個「劇場幫幫」資料夾；劇場幫幫只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
+  // 2026-12-01：組別不在第一次設定問（降低上手門檻），放在設定裡、選填
+  const TEAM_HELP = "不填也能正常使用。填了之後：\n・Call Time、人員名單截圖和給製作人的訊息，標題會寫成「燈光組人員 Call Time」「燈光組人員名單」（沒填就是「人員 Call Time」）\n・不是舞台組的話，會把「裝車」相關的欄位收起來\n・Crew、助理會自動帶出你們組的技術頭稱呼（舞台組 TD、燈光組 ME、音響組 PA、舞監組 SM、服裝組服管）";
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
@@ -174,10 +176,11 @@
           <button type="button" data-who="other"><b>其他身分・先看看</b><small>先看看有哪些功能，之後隨時可以改</small></button>
         </div>
         <input id="tdhRole" type="hidden" value="${esc(c.role || "")}">
-        <p class="tdh-whonote">職稱（TD、ME、SM…）之後可以在「設定」補上，不填也能用。</p>`}
-        <label class="tdh-lab">你的組別（也可以手動填寫）${T.help("會用在訊息和表格標題，例如「舞台組人員 Call Time」。Crew 和助理選了組別，下面會自動帶出你們組的技術頭是 TD、ME、PA、SM 還是服管。")}</label>
+        <p class="tdh-whonote">職稱（TD、ME、SM…）和組別之後可以在「設定」補上，不填也能用。</p>`}
+        ${force ? `<label class="tdh-lab">你的組別（選填，也可以手動填寫）${T.help(TEAM_HELP)}</label>
         <div class="tdh-chips" data-for="tdhTeam">${["舞台組", "燈光組", "音響組", "舞監組", "服裝組", "製作組"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
-        <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="例如：舞台組">
+        <input id="tdhTeam" value="${esc(c.team || "")}" placeholder="不填也可以">
+        <p class="tdh-whonote" style="margin-top:6px">不填也能正常使用，只會影響截圖和訊息標題怎麼寫。</p>` : ""}
         <div id="tdhLeadBox" style="display:none"><label class="tdh-lab" for="tdhLead"><span id="tdhLeadL">你的技術頭</span>${T.help("帶你們組的技術負責人，會顯示在你的時段明細上，方便對帳。每個案子可以在案子裡另外填，這裡是沒填時用的預設。舞台組是 TD、燈光組是 ME、音響組是 PA、舞監組是 SM、服裝組是服管。")}</label>
         <input id="tdhLead" value="${esc(c.lead || "")}" placeholder="例如：王大明"></div>
         <button id="tdhSave" class="big">${force ? "儲存" : "開始使用"}</button></div>`;
@@ -337,7 +340,7 @@
       if (!$("tdhLeadBox")) return;
       const crewLike = /^(crew|助理)$/i.test($("tdhRole").value.trim());
       $("tdhLeadBox").style.display = crewLike && force ? "" : "none";   // 第一次設定先不問（每次 Call 的人不一樣），之後在設定可以填
-      const t = T.leadTitle($("tdhTeam").value.trim());
+      const t = T.leadTitle($("tdhTeam") ? $("tdhTeam").value.trim() : "");
       $("tdhLeadL").textContent = `你的技術頭${t ? `（${t}）` : ""}是誰`;
     };
     ["tdhRole", "tdhTeam"].forEach(id => { if ($(id)) $(id).addEventListener("input", leadSync); });
@@ -357,7 +360,7 @@
     const closeOv = () => { ov.remove(); if (changed) { location.reload(); return; } if (onCloseCb) onCloseCb(); };
     if ($("tdhSave")) $("tdhSave").onclick = () => {
       const role = $("tdhRole").value.trim(), crewLike = /^(crew|助理)$/i.test(role);
-      const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam").value.trim(), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
+      const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam") ? $("tdhTeam").value.trim() : (c.team || ""), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
       if (!force) patch.who = who || "other";
       T.setCfg(patch);
       if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {});

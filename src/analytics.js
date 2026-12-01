@@ -49,7 +49,7 @@
     session_recording: { maskAllInputs: true, maskTextSelector: "*" },   // 錄影：所有文字、輸入框都遮住，只看操作
   });
 
-  T.track = (ev, props) => { try { ph.capture(ev, props || {}); } catch (e) {} };
+  T.track = (ev, props, opts) => { try { ph.capture(ev, props || {}, opts); } catch (e) {} };   // opts：例如 { transport: "sendBeacon" }（關 App 時也送得出去）
   // 比這支程式早執行的地方（例如內建瀏覽器提示頁）先把事件排在 T._phq，這裡一起送出
   try { (T._phq || []).forEach(([ev, p]) => T.track(ev, p)); } catch (e) {}
   T._phq = { push: ([ev, p]) => T.track(ev, p) };
