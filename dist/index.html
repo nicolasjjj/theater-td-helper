@@ -431,7 +431,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-2020";</script>
+<script>window.TDH_VERSION="2026.12.01-2035";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -5980,6 +5980,14 @@
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del.all{background:#b83232}
+  .ak-tr .nm{cursor:pointer}
+  .ak-nt{display:block;font-style:normal;font-size:12.5px;color:var(--accent);margin-top:2px;line-height:1.4}
+  .ak-nt.ph{color:var(--muted);opacity:.7}
+  .ak-ned{padding:8px 2px 12px;border-bottom:1px solid var(--line)}
+  .ak-ned .ak-q{margin-bottom:8px}
+  .ak-qk{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .ak-qk button{border:1.2px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}
+  .ak-ok{width:100%;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer}
   .ak-st{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
   .ak-st button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 9px;cursor:pointer}
   .ak-st button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
@@ -6041,7 +6049,7 @@
   // 找人卡片：這一檔問了誰、誰還沒回
   function track(caseId) {
     const c = caseOf(caseId); if (!c) return;
-    const s = sheet(`問人進度・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。往右滑可以直接排進 Call Time，記錯了往左滑刪除。");
+    const s = sheet(`問人進度・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。點名字可以註記他怎麼回，往右滑可以直接排進 Call Time，記錯了往左滑刪除。");
     let order = null;   // 打開時排一次；標了可以／不行先留在原位，關掉再重排
     const draw = () => {
       const ids = [...new Set(Object.keys(c._asks).concat([...c._booked]))];
@@ -6051,7 +6059,7 @@
       if (!order) order = rows.map(x => x.id);
       s.body.innerHTML = rows.map(({ id, p, a, st }) => {
         const n = daysAgo(a.at), late = st === "ask" && n >= 2;
-        return `<div class="ak-sw" data-id="${esc(id)}"><button type="button" class="ak-add" aria-label="排進 Call Time"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></button>${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></button>` : ""}<div class="ak-tr"><div class="nm"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small></div>
+        return `<div class="ak-sw" data-id="${esc(id)}"><button type="button" class="ak-add" aria-label="排進 Call Time"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></button>${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></button>` : ""}<div class="ak-tr"><div class="nm" data-note="${esc(id)}"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small>${a.note ? `<i class="ak-nt">${esc(a.note)}</i>` : `<i class="ak-nt ph">＋ 註記他怎麼回</i>`}</div>
           <div class="ak-st" data-id="${esc(id)}"><button type="button" data-s="ask" class="${st === "ask" ? "on" : ""}">還沒回</button><button type="button" data-s="yes" class="${st === "yes" ? "on" : ""}">可以</button><button type="button" data-s="no" class="${st === "no" ? "on no" : ""}">不行</button></div></div></div>`;
       }).join("") || `<div class="ak-sub">還沒有記錄問過誰。</div>`;
       s.body.insertAdjacentHTML("beforeend", `<button type="button" class="ak-row" id="akMore" style="width:100%;border:0;justify-content:center"><span class="go" style="margin:0">＋ 記錄再問了誰</span></button>`);
@@ -6093,6 +6101,20 @@
           if (dx > sw.offsetWidth * 0.6) { set(sw.offsetWidth, true); setTimeout(() => add(sw), 180); return; }
           const open = -dx > W / 2, openL = dx > W / 2; sw.classList.toggle("open", open); sw.classList.toggle("openL", openL); set(open ? -W : openL ? W : 0, true); btn && btn.classList.remove("all"); ab.classList.remove("all");
         });
+      });
+      // 點名字：註記他回了什麼（只有幾天可以、還不確定…）
+      s.body.querySelectorAll("[data-note]").forEach(nm => nm.onclick = (e) => {
+        e.stopPropagation();
+        const id = nm.dataset.note, sw = nm.closest(".ak-sw"); if (!sw || sw.nextElementSibling && sw.nextElementSibling.classList.contains("ak-ned")) { if (sw) sw.nextElementSibling.remove(); return; }
+        s.body.querySelectorAll(".ak-ned").forEach(x => x.remove());
+        const a = c._asks[id] || {};
+        sw.insertAdjacentHTML("afterend", `<div class="ak-ned"><input class="ak-q" maxlength="80" placeholder="例如：只有 3/5、3/6 可以" value="${esc(a.note || "")}"><div class="ak-qk">${["只有部分天數可以", "還不確定", "等確認其他案子", "只能裝拆"].map(t => `<button type="button">${t}</button>`).join("")}</div><button type="button" class="ak-ok">好</button></div>`);
+        const ed = sw.nextElementSibling, inp = ed.querySelector("input");
+        const save = () => { const v = inp.value.trim(); const a2 = c._asks[id] || (c._asks[id] = { at: today(), st: stOf(c, id) || "ask" }); if (v) a2.note = v; else delete a2.note; saveCase(c); draw(); };
+        ed.querySelectorAll(".ak-qk button").forEach(b => b.onclick = () => { inp.value = inp.value.trim() ? inp.value.trim() + "，" + b.textContent : b.textContent; inp.focus(); });
+        ed.querySelector(".ak-ok").onclick = save;
+        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) save(); });
+        setTimeout(() => inp.focus(), 50);
       });
       s.body.querySelector("#akMore").onclick = () => { s.close(); setTimeout(() => pick([idOfUrl(c.id) || c.id]), 300); };
     };
