@@ -11,14 +11,18 @@
   }
   const ios = /iPhone|iPad|iPod/i.test(ua), android = /Android/i.test(ua);
   const br = ios ? "Safari" : "Chrome";
-  const url = location.origin + "/";
+  // seen=1：這個人已經看過功能預覽，換到 Safari／Chrome 後登入頁就不再顯示一次；utm_ 來源標記（例如 IG 首頁連結）也一起帶過去
+  const url = (() => { const u = new URL(location.origin + "/"); u.searchParams.set("seen", "1"); try { new URL(location.href).searchParams.forEach((v, k) => { if (/^utm_/.test(k)) u.searchParams.set(k, v); }); } catch (e) {} return u.toString(); })();
   // 使用分析：analytics.js 比這裡晚載入，先排隊，它載入後會一起送出
   const track = (ev, p) => { try { const T = window.__tdh = window.__tdh || {}; (T._phq = T._phq || []).push([ev, Object.assign({ app: inApp, os: ios ? "ios" : android ? "android" : "other" }, p || {})]); } catch (e) {} };
   // 直接跳到外部瀏覽器的網址：只有 Android 有用（2026-12-01 實測：iPhone 的 IG、Messenger 都會擋 x-safari-https，按了沒反應，所以 iPhone 不放這顆按鈕）
   const outUrl = android
-    ? `intent://${location.host}/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`
+    ? `intent://${location.host}/${url.slice(url.indexOf("?"))}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`
     : "";
   const show = () => {
+    // 已看過預覽：同一個瀏覽器按「繼續」後的登入頁不再重複；網址加上 seen=1，用「⋯ 在 Safari 打開」時也會帶過去
+    window.__tdhPeekSeen = true;
+    try { const u = new URL(location.href); if (u.searchParams.get("seen") !== "1") { u.searchParams.set("seen", "1"); history.replaceState(history.state, "", u.toString()); } } catch (e) {}
     const ov = document.createElement("div"); ov.id = "tdhInApp";
     ov.innerHTML = `<style>
       #tdhInApp{position:fixed;inset:0;z-index:2147483000;background:#f4f1ea;color:#1d1b18;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;overflow:auto;padding:calc(22px + env(safe-area-inset-top)) 20px 40px}

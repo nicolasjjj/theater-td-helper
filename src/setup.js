@@ -126,6 +126,13 @@
   details[open]>.tdh-sum::before{transform:rotate(135deg)}
   .tdh-toast.in{transform:translate(-50%,0);opacity:1}
   #findView .totop{display:flex;flex-direction:row;white-space:nowrap;width:auto;height:auto;align-items:center;gap:6px;margin:18px auto 0;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer}
+  .tdh-peek-s{font-size:22px;font-weight:800;line-height:1.3;color:var(--accent);margin:4px 0 2px}
+  .tdh-peek-s2{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 10px}
+  .tdh-peek{display:flex;gap:10px;overflow-x:auto;margin:0 -14px 14px;padding:2px 14px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .tdh-peek::-webkit-scrollbar{display:none}
+  .tdh-peek figure{margin:0;flex:0 0 33%;scroll-snap-align:start}
+  .tdh-peek img{width:100%;display:block;border-radius:14px}
+  .tdh-peek figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:6px;font-weight:600;line-height:1.4}
   .tdh-foot{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:6px;padding:0 4px}
   `;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -136,6 +143,18 @@
       <button class="big" id="tdhPickG">登入 Google 帳號</button>
       <p style="margin-top:8px">資料跟著你的 Google 帳號走：換手機、刪掉主畫面圖示，登入同一個帳號就回來。${T.help(PRIVACY)}</p>
       <p class="tdh-warn">💡 Google 登入畫面中，「Google 雲端硬碟檔案」那一項請打勾，之後才能把時段表匯出到你的雲端硬碟。</p>
+      </div>`;
+  // 第一次來、還沒看過功能預覽的人：登入頁上方放三張 App 畫面（在 LINE／IG 內建瀏覽器看過的人，網址會帶 seen=1，就不再重複）
+  const peekSeen = () => {
+    try { if (/[?&]seen=1\b/.test(location.search)) localStorage.setItem("tdh.peek.seen", "1"); return !!(window.__tdhPeekSeen || localStorage.getItem("tdh.peek.seen")); }
+    catch (e) { return !!window.__tdhPeekSeen; }
+  };
+  const peekBlock = () => `<div class="tdh-peek-s">一個 App 搞定所有案子管理</div>
+      <div class="tdh-peek-s2">找人、排班、打卡、時段表、日曆，全部在同一個地方</div>
+      <div class="tdh-peek" aria-label="App 畫面預覽">
+        <figure><img src="/peek/1.jpg?v=5" alt="找人"><figcaption>找人：勾案子、複製訊息</figcaption></figure>
+        <figure><img src="/peek/2.jpg?v=5" alt="打卡"><figcaption>每天打卡，段數自動算</figcaption></figure>
+        <figure><img src="/peek/3.jpg?v=5" alt="時段表"><figcaption>時段表一鍵變 Google 試算表</figcaption></figure>
       </div>`;
   // 以前用 Notion 的人：換新家
   const moveCard = () => `<div class="tdh-st" id="tdhChoose"><h2>劇場幫幫搬新家了 🏠</h2>
@@ -196,8 +215,10 @@
     } else if (dataReady()) {
       body = whoCard(c, false);
     } else body = chooseCard();
+    const peek = !force && body.includes('id="tdhChoose"') && body.includes("用 Google 帳號開始") && !peekSeen();
+    if (peek) { try { (T._phq = T._phq || []).push(["peek_shown", { where: "login" }]); } catch (e) {} }
     ov.innerHTML = `<div class="tdh-in">
-      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1><div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}
+      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1>${peek ? peekBlock() : `<div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}`}
       ${body}
       <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、IG 裡面的內建瀏覽器不會記住登入。</div>
     </div>`;
