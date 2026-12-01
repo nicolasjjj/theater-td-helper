@@ -372,3 +372,11 @@ h = h.replace(_a, '    // 點切換按鈕任何地方都換成另一個（日期
 _a = '    <button class="primary" id="copy" disabled>複製</button>'
 assert _a in h
 h = h.replace(_a, '    <button class="primary" id="copy" disabled>複製文字訊息</button>', 1)
+
+# 人員名單截圖：放不下就自動橫放
+_a = '    fit();\n    const onR = () => setTimeout(fit, 120); window.addEventListener("resize", onR);\n    const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 1600);\n    o.onclick = () => { o.classList.remove("show"); window.removeEventListener("resize", onR); };\n  }'
+assert _a in h
+h = h.replace(_a, '    fit();\n    // 人太多、直的放不下（字會縮到太小或還是超出）：自動改成橫放，一樣可以縮放\n    if (land && !document.documentElement.classList.contains("tt-sheet")) {\n      const fs = parseFloat(card.style.fontSize) || 17, cr = card.getBoundingClientRect();\n      const tooSmall = fs < (window.innerWidth < window.innerHeight ? 11 : 9);\n      const overflow = card.scrollWidth > card.clientWidth + 1 || [...card.querySelectorAll(".shot-tb, .shot-tb td.n")].some(el => el.getBoundingClientRect().right > cr.right + 1);\n      if (tooSmall || overflow) { o.classList.remove("show"); showWide(`<div class="shot-in land as-wide">${html}</div>`); return; }\n    }\n    const onR = () => setTimeout(fit, 120); window.addEventListener("resize", onR);\n    const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 1600);\n    o.onclick = () => { o.classList.remove("show"); window.removeEventListener("resize", onR); };\n  }', 1)
+_a = '  .shot-wide .tsx{margin:0;border:0;border-radius:0}'
+assert _a in h
+h = h.replace(_a, '  .shot-wide .tsx{margin:0;border:0;border-radius:0}\n  .shot-wide .shot-in.as-wide{margin:0;padding:0;max-width:none;width:max-content;display:block}\n  .shot-wide .shot-in.as-wide .crewlist{width:max-content!important;max-width:none!important;font-size:17px!important;margin:0;border-radius:0;box-shadow:none}\n  .shot-wide .shot-in.as-wide .crewlist .shot-tb td{white-space:nowrap}', 1)

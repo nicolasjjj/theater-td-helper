@@ -170,6 +170,9 @@
   .shot-wide{position:absolute;left:0;top:0;transform-origin:0 0;width:max-content}
   .shot.wide{background:var(--card);padding:0}
   .shot-wide .tsx{margin:0;border:0;border-radius:0}
+  .shot-wide .shot-in.as-wide{margin:0;padding:0;max-width:none;width:max-content;display:block}
+  .shot-wide .shot-in.as-wide .crewlist{width:max-content!important;max-width:none!important;font-size:17px!important;margin:0;border-radius:0;box-shadow:none}
+  .shot-wide .shot-in.as-wide .crewlist .shot-tb td{white-space:nowrap}
   .tsx-v{font-size:13px;color:var(--muted);margin:-6px 0 8px}
   .tsx-rules{padding:10px 14px 14px;font-size:11px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line)} .tsx-rules b{color:var(--ink);font-size:12px}
   .shot-in.land{max-width:none;width:auto}
@@ -428,7 +431,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.01-2000";</script>
+<script>window.TDH_VERSION="2026.12.01-2020";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7637,6 +7640,13 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       { const tt = card.querySelector(".crewlist .shot-t, .shot-t"); if (tt && card.classList.contains("crewlist")) { let k = 1.2; while (tt.scrollWidth > tt.clientWidth + 1 && k > 0.6) { k -= 0.05; tt.style.fontSize = k + "em"; } } }
     };
     fit();
+    // 人太多、直的放不下（字會縮到太小或還是超出）：自動改成橫放，一樣可以縮放
+    if (land && !document.documentElement.classList.contains("tt-sheet")) {
+      const fs = parseFloat(card.style.fontSize) || 17, cr = card.getBoundingClientRect();
+      const tooSmall = fs < (window.innerWidth < window.innerHeight ? 11 : 9);
+      const overflow = card.scrollWidth > card.clientWidth + 1 || [...card.querySelectorAll(".shot-tb, .shot-tb td.n")].some(el => el.getBoundingClientRect().right > cr.right + 1);
+      if (tooSmall || overflow) { o.classList.remove("show"); showWide(`<div class="shot-in land as-wide">${html}</div>`); return; }
+    }
     const onR = () => setTimeout(fit, 120); window.addEventListener("resize", onR);
     const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 1600);
     o.onclick = () => { o.classList.remove("show"); window.removeEventListener("resize", onR); };
