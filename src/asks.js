@@ -35,10 +35,16 @@
     if (!last) out.push("還沒問過"); else if (n >= 60) out.push(`上次問 ${Math.round(n / 30)} 個月前`);
     return out;
   }
-  const saveT = {};
+  const saveT = {}, pend = {};
+  const write = (c) => T.store().update("cases", c.id, { "問人紀錄": Object.keys(c._asks).length ? JSON.stringify(c._asks) : "" }).catch(e => T.toast && T.toast("問人紀錄沒有存成功：" + (e.message || e)));
   function saveCase(c) {
-    clearTimeout(saveT[c.id]);
-    saveT[c.id] = setTimeout(() => T.store().update("cases", c.id, { "問人紀錄": Object.keys(c._asks).length ? JSON.stringify(c._asks) : "" }).catch(e => T.toast && T.toast("問人紀錄沒有存成功：" + (e.message || e))), 600);
+    clearTimeout(saveT[c.id]); pend[c.id] = c;
+    saveT[c.id] = setTimeout(() => { delete pend[c.id]; write(c); }, 600);
+  }
+  // 關掉視窗時：還沒存的先存好，再重畫卡片（不然會讀到舊的）
+  async function flush() {
+    const cs = Object.values(pend); cs.forEach(c => { clearTimeout(saveT[c.id]); delete pend[c.id]; });
+    await Promise.all(cs.map(write));
   }
 
   // ---------- 畫面 ----------
@@ -71,6 +77,9 @@
   .ak-sw{position:relative;overflow:hidden}
   .ak-sw .ak-tr{position:relative;z-index:1;background:var(--card);touch-action:pan-y}
   .ak-del{position:absolute;top:0;right:0;bottom:0;width:84px;border:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;padding-right:30px;transition:background .15s}
+  .ak-add{position:absolute;top:0;left:0;bottom:0;width:84px;border:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:center;justify-content:flex-start;padding-left:30px;transition:filter .15s}
+  .ak-add.all{filter:brightness(.88)}
+  .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del.all{background:#b83232}
   .ak-st{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
@@ -84,7 +93,7 @@
     const ov = document.createElement("div"); ov.className = "ak-ov";
     ov.innerHTML = `<div class="ak-sh"><div class="ak-hd"><h3>${esc(title)}</h3><span class="ak-act"></span></div><div class="ak-sub">${sub || ""}</div><div class="ak-top"></div><div class="ak-body"></div><button class="ak-done" type="button">完成</button></div>`;
     document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("in"));
-    const close = () => { ov.classList.remove("in"); setTimeout(() => ov.remove(), 280); decorate(); };
+    const close = () => { ov.classList.remove("in"); setTimeout(() => ov.remove(), 280); flush().then(decorate); };
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
     ov.querySelector(".ak-done").onclick = close;
     return { ov, body: ov.querySelector(".ak-body"), top: ov.querySelector(".ak-top"), act: ov.querySelector(".ak-act"), close };
@@ -130,7 +139,7 @@
   // 找人卡片：這一檔問了誰、誰還沒回
   function track(caseId) {
     const c = caseOf(caseId); if (!c) return;
-    const s = sheet(`問人進度・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。記錯了往左滑就能刪除。");
+    const s = sheet(`問人進度・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。往右滑可以直接排進 Call Time，記錯了往左滑刪除。");
     let order = null;   // 打開時排一次；標了可以／不行先留在原位，關掉再重排
     const draw = () => {
       const ids = [...new Set(Object.keys(c._asks).concat([...c._booked]))];
@@ -140,7 +149,7 @@
       if (!order) order = rows.map(x => x.id);
       s.body.innerHTML = rows.map(({ id, p, a, st }) => {
         const n = daysAgo(a.at), late = st === "ask" && n >= 2;
-        return `<div class="ak-sw" data-id="${esc(id)}">${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></button>` : ""}<div class="ak-tr"><div class="nm"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small></div>
+        return `<div class="ak-sw" data-id="${esc(id)}"><button type="button" class="ak-add" aria-label="排進 Call Time"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></button>${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></button>` : ""}<div class="ak-tr"><div class="nm"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small></div>
           <div class="ak-st" data-id="${esc(id)}"><button type="button" data-s="ask" class="${st === "ask" ? "on" : ""}">還沒回</button><button type="button" data-s="yes" class="${st === "yes" ? "on" : ""}">可以</button><button type="button" data-s="no" class="${st === "no" ? "on no" : ""}">不行</button></div></div></div>`;
       }).join("") || `<div class="ak-sub">還沒有記錄問過誰。</div>`;
       s.body.insertAdjacentHTML("beforeend", `<button type="button" class="ak-row" id="akMore" style="width:100%;border:0;justify-content:center"><span class="go" style="margin:0">＋ 記錄再問了誰</span></button>`);
@@ -148,7 +157,8 @@
         const id = b.parentElement.dataset.id, a = c._asks[id] || (c._asks[id] = { at: today() });
         a.st = b.dataset.s; saveCase(c); draw();
       });
-      // 左滑：右邊出現「刪除」；繼續滑到底就直接刪掉這筆紀錄
+      // 左滑：右邊出現刪除（滑到底直接刪）；右滑：左邊出現加入（滑到底直接打開「＋ Crew」選日期）
+      const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到找人頁再試一次"); }, 300); };
       const del = (sw) => {
         const id = sw.dataset.id; if (T.haptic) T.haptic();
         sw.style.transition = "height .22s ease, opacity .22s"; sw.style.height = sw.offsetHeight + "px"; sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0";
@@ -156,27 +166,30 @@
       };
       const W = 84;
       s.body.querySelectorAll(".ak-sw").forEach(sw => {
-        const row = sw.querySelector(".ak-tr"), btn = sw.querySelector(".ak-del"); if (!btn) return;
-        btn.onclick = () => del(sw);
+        const row = sw.querySelector(".ak-tr"), btn = sw.querySelector(".ak-del"), ab = sw.querySelector(".ak-add");
+        if (btn) btn.onclick = () => del(sw);
+        ab.onclick = () => add(sw);
         let x0 = null, y0 = 0, base = 0, dx = 0, horiz = null;
-        const set = (x, anim) => { row.style.transition = anim ? "transform .25s cubic-bezier(.2,.9,.3,1)" : "none"; row.style.transform = x ? `translateX(${x}px)` : ""; btn.style.width = Math.max(W, -x) + "px"; };
+        const set = (x, anim) => { row.style.transition = anim ? "transform .25s cubic-bezier(.2,.9,.3,1)" : "none"; row.style.transform = x ? `translateX(${x}px)` : ""; if (btn) btn.style.width = Math.max(W, -x) + "px"; ab.style.width = Math.max(W, x) + "px"; btn && (btn.style.visibility = x < 0 ? "visible" : "hidden"); ab.style.visibility = x > 0 ? "visible" : "hidden"; };
+        set(0);
         row.addEventListener("touchstart", (e) => {
-          s.body.querySelectorAll(".ak-sw.open").forEach(o => { if (o !== sw) { o.classList.remove("open"); const r2 = o.querySelector(".ak-tr"); r2.style.transition = "transform .25s"; r2.style.transform = ""; } });
-          x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; base = sw.classList.contains("open") ? -W : 0; dx = 0; horiz = null;
+          s.body.querySelectorAll(".ak-sw.open,.ak-sw.openL").forEach(o => { if (o !== sw) { o.classList.remove("open", "openL"); const r2 = o.querySelector(".ak-tr"); r2.style.transition = "transform .25s"; r2.style.transform = ""; } });
+          x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; base = sw.classList.contains("open") ? -W : sw.classList.contains("openL") ? W : 0; dx = 0; horiz = null;
         }, { passive: true });
         row.addEventListener("touchmove", (e) => {
           if (x0 === null) return;
           const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
           if (horiz === null && Math.abs(mx) + Math.abs(my) > 8) horiz = Math.abs(mx) > Math.abs(my);
           if (!horiz) return;
-          e.preventDefault(); dx = Math.min(0, base + mx); set(dx);
-          btn.classList.toggle("all", -dx > sw.offsetWidth * 0.6);
+          e.preventDefault(); dx = btn ? base + mx : Math.max(0, base + mx); set(dx);
+          btn && btn.classList.toggle("all", -dx > sw.offsetWidth * 0.6); ab.classList.toggle("all", dx > sw.offsetWidth * 0.6);
         }, { passive: false });
         row.addEventListener("touchend", () => {
           if (x0 === null || !horiz) { x0 = null; return; }
           x0 = null;
-          if (-dx > sw.offsetWidth * 0.6) { set(-sw.offsetWidth, true); setTimeout(() => del(sw), 180); return; }
-          const open = -dx > W / 2; sw.classList.toggle("open", open); set(open ? -W : 0, true); btn.classList.remove("all");
+          if (btn && -dx > sw.offsetWidth * 0.6) { set(-sw.offsetWidth, true); setTimeout(() => del(sw), 180); return; }
+          if (dx > sw.offsetWidth * 0.6) { set(sw.offsetWidth, true); setTimeout(() => add(sw), 180); return; }
+          const open = -dx > W / 2, openL = dx > W / 2; sw.classList.toggle("open", open); sw.classList.toggle("openL", openL); set(open ? -W : openL ? W : 0, true); btn && btn.classList.remove("all"); ab.classList.remove("all");
         });
       });
       s.body.querySelector("#akMore").onclick = () => { s.close(); setTimeout(() => pick([idOfUrl(c.id) || c.id]), 300); };

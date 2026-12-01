@@ -306,3 +306,8 @@ h = h.replace(_a, 'area: x["居住地區"] || "", ring: String(x["找人圈"] ||
 _a = '      const rest = all.filter(p => !bk.has(p.id) && (!q || p.name.includes(q))).sort(crewSort);'
 assert _a in h
 h = h.replace(_a, '      const rest = all.filter(p => !bk.has(p.id) && (q ? p.name.includes(q) : p.ring !== "x")).sort(crewSort);   // 沒在做劇場了：搜尋才出現', 1)
+
+# 問人進度往右滑 → ＋Crew 選日期
+_a = '  async function openBook(i) {\n    const sheet = sheetFrame(i.title, true);'
+assert _a in h
+h = h.replace(_a, '  // 問人進度往右滑：直接打開這個人的「＋ Crew」選日期\n  window.__findCrew = async (cid, pid) => {\n    const norm = (x) => String(x || "").replace(/-/g, "").toLowerCase();\n    const i = items.find(x => norm(x.cid) === norm(cid) || norm(idOf(x.url)) === norm(cid)); if (!i) return false;\n    await openBook(i);\n    const p = Object.values(crewDir).find(x => norm(x.id) === norm(pid)); if (!p) return true;\n    openConfirm(i, p, () => openBook(i)); return true;\n  };\n  async function openBook(i) {\n    const sheet = sheetFrame(i.title, true);', 1)
