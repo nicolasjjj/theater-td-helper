@@ -369,3 +369,6 @@ h = h.replace(_a, 'document.querySelectorAll(".fsort .fsg").forEach(s => s.class
 _a = '    document.querySelectorAll(".fsort [data-sort]").forEach(b => b.addEventListener("click", () => { try { localStorage.setItem("tdh.findSort", b.dataset.sort); } catch (e) {} mark(); render(); }));'
 assert _a in h
 h = h.replace(_a, '    // 點切換按鈕任何地方都換成另一個（日期 ⇄ 名稱）\n    document.querySelectorAll(".fsort .fsg").forEach(g => g.addEventListener("click", () => { try { localStorage.setItem("tdh.findSort", cur() === "name" ? "date" : "name"); } catch (e) {} mark(); render(); }));', 1)
+_a = '    <button class="primary" id="copy" disabled>複製</button>'
+assert _a in h
+h = h.replace(_a, '    <button class="primary" id="copy" disabled>複製文字訊息</button>', 1)
