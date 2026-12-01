@@ -336,3 +336,9 @@ h = h.replace(_a, '    const base = (t) => String(t || "").split(/[_＿]/)[0].tr
 _a = '    out.sort((a, b) => (byName ? base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);'
 assert _a in h
 h = h.replace(_a, '    // 名稱模式：同一組排在一起，整組照「最早的那一檔」時間先後；組內照日期\n    const g0 = {}; out.forEach(x => { const k = base(x.title); if (!(k in g0) || x.start < g0[k]) g0[k] = x.start; });\n    out.sort((a, b) => (byName ? (g0[base(a.title)] - g0[base(b.title)]) || base(a.title).localeCompare(base(b.title), "zh-Hant") : 0) || a.start - b.start || ord[a.kind] - ord[b.kind]);', 1)
+_a = '  .fsort{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin:-4px 2px 10px;font-size:12.5px;color:var(--muted)}\n  .fsort span{margin-right:4px}\n  .fsort button{border:0;background:transparent;color:var(--muted);font:inherit;padding:3px 9px;border-radius:8px;cursor:pointer}\n  .fsort button.on{background:var(--line);color:var(--ink);font-weight:700}'
+assert _a in h
+h = h.replace(_a, '  /* 排序：跟設定裡「外觀」一樣的切換按鈕 */\n  .fsort{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:-2px 0 12px;font-size:13px;color:var(--muted)}\n  .fsort .seg{display:flex;background:var(--line);border-radius:10px;padding:3px;gap:2px}\n  .fsort button{border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:500;padding:5px 14px;cursor:pointer;transition:background .15s,color .15s}\n  .fsort button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}', 1)
+_a = '<div class="fsort"><span>排序</span><button type="button" data-sort="date">日期</button><button type="button" data-sort="name">名稱</button></div>'
+assert _a in h
+h = h.replace(_a, '<div class="fsort"><span>排序</span><div class="seg"><button type="button" data-sort="date">日期</button><button type="button" data-sort="name">名稱</button></div></div>', 1)
