@@ -184,6 +184,17 @@ async def main():
         l0 = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("LOADBACK", l0); assert l0 and l0[0].startswith("裝車"), l0
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(2500)
         t0 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("LOADBACK_CT", t0); assert any(x.startswith("裝車") for x in t0), t0
+        # 前一天裝車：勾選，日期自己算
+        ck = lambda: pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"] .nd-chk').classList.contains('on')")
+        assert await ck()
+        await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(3000)
+        t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("UNLOAD", await ck(), t1); assert not await ck() and not any(x.startswith("裝車") for x in t1)
+        await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(3000)
+        t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("RELOAD", await ck(), t1); assert await ck() and t1[0].startswith("裝車 3/4")
+        await pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"]').scrollIntoView({block:'center'})"); await shot("14_loadchk")
+        await pg.locator('.kv.ie[data-ie="loadx"]').click(); await pg.wait_for_timeout(500); await pg.fill("#ie_lp", "大稻埕倉庫"); await shot("14b_loadx")
+        await pg.click('[data-ied="loadx"] [data-ok]'); await pg.wait_for_timeout(2500)
+        lx = await pg.inner_text('.kv.ie[data-ie="loadx"] > b'); print("LOADX", lx); assert "大稻埕倉庫" in lx
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
