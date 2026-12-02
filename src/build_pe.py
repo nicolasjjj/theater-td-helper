@@ -447,3 +447,18 @@ h = h.replace(_a, '      const em = String((e && e.message) || e);\n      if (/i
 _a = '  .shot-tb td.ml{'
 assert _a in h
 h = h.replace(_a, '  .ts-scope{background:#fff4e0;color:#5c3a0e;border-radius:14px;padding:14px;line-height:1.65;font-size:14px;margin-top:4px}.ts-scope b{color:#7a3a0e;display:block}.ts-scope p{margin:6px 0 10px;color:inherit}.ts-scope button{width:100%}\n  .shot-tb td.ml{', 1)
+
+# 2026-12-02 每一天可以另外指定代班；那天代班還沒找到 → 人員名單截圖 TD 那格放 O
+for _a, _b in [('    const tdOf = (r) => att.off.includes(keyOf(r)) ? att.sub : TD_NAME;', '    const tdOf = (r) => { const s = window.__tdh.subAt(att, keyOf(r)); return s ? s.name : TD_NAME; };\n    const tbdOf = (r) => { const s = window.__tdh.subAt(att, keyOf(r)); return !!(s && s.tbd); };   // 那天代班還沒找到：TD 那格放 O'), ('<td>${tdOf(r) ? `<span class="nm"><mark class="hl">${esc(tdOf(r))}</mark>${r.names.length ? "、" : ""}</span>` : ""}${r.names.filter(n => n !== tdOf(r)).map((n, k, a) => `<span class="nm">${esc(n)}${slotOf(r, n)', '<td>${tdOf(r) ? `<span class="nm"><mark class="hl">${esc(tdOf(r))}</mark>${r.names.length ? "、" : ""}</span>` : tbdOf(r) ? `<span class="nm gapo">O${r.names.length ? "、" : ""}</span>` : ""}${r.names.filter(n => n !== tdOf(r)).map((n, k, a) => `<span class="nm">${esc(n)}${slotOf(r, n)'), ('${r.gap ? `<b class="${r.gap.short ? "gapn" : ""}">${r.gap.cur + (tdOf(r) ? 1 : 0)}</b>/${r.gap.tot + (tdOf(r) ? 1 : 0)}`', '${r.gap ? `<b class="${r.gap.short || tbdOf(r) ? "gapn" : ""}">${r.gap.cur + (tdOf(r) ? 1 : 0)}</b>/${r.gap.tot + (tdOf(r) || tbdOf(r) ? 1 : 0)}`'), ('${tb(rows)}${rows.some(r => r.gap && r.gap.short) ? `<div class="shot-gapn"><b>O</b>＝還沒找到的人</div>` : ""}', '${tb(rows)}${rows.some(r => (r.gap && r.gap.short) || tbdOf(r)) ? `<div class="shot-gapn"><b>O</b>＝還沒找到的人</div>` : ""}'), ('c.slots, c.plan, [TD_NAME, (c.att || {}).sub]).rows', 'c.slots, c.plan, [TD_NAME, ...window.__tdh.subNames(c.att || {})]).rows')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-02 打卡：「清除這天」「清除所有打卡」按第二次確定時震一下
+for _a, _b in [('        clearArm = null; Object.assign(d, { off: false, tin: "", tout: "", slot: "", lunch: 0, dinner: 0, adj: null, note: "", people: [] });', '        clearArm = null; if (window.__tdh && window.__tdh.haptic) window.__tdh.haptic();   // 確定清除：震一下\n        Object.assign(d, { off: false, tin: "", tout: "", slot: "", lunch: 0, dinner: 0, adj: null, note: "", people: [] });'), ('      clearArm = null; rec.days = []; rec.rates = {}; delete recs[c.id]; c.punch = "";', '      clearArm = null; if (window.__tdh && window.__tdh.haptic) window.__tdh.haptic();   // 確定清除：震一下\n      rec.days = []; rec.rates = {}; delete recs[c.id]; c.punch = "";')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-02 人員名單截圖：便當只算進場，裝車、卸車那一列不算
+for _a, _b in [('    rows.forEach((r, i) => { if (meal.has(r)) return; const nx = rows[i + 1];\n', '    rows.forEach((r, i) => { if (meal.has(r)) return; const nx = rows[i + 1];\n      if (/^(裝車|卸車)$/.test(r.label)) { meal.set(r, { none: true }); return; }   // 2026-12-02：便當只算進場那幾天，裝車、卸車不算\n'), ('const mealTd = (r) => { const m = meal.get(r) || {}; if (m.skip) return "";', 'const mealTd = (r) => { const m = meal.get(r) || {}; if (m.skip) return ""; if (m.none) return `<td class="n ml"></td><td class="n ml"></td>`;')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

@@ -94,11 +94,14 @@
     if (!("卸車" in add)) o["卸車"] = have._unload ? Math.max(have["卸車"] || 0, o["全程"] + o["拆台"]) : 0;   // 卸車預設跟拆台同一批人
     return o;
   }
-  // 我在這一檔哪幾天：{ off: [不在的列], sub: 代班的人 }
-  const attOf = (r) => { try { const j = JSON.parse((r && r["我的出席"]) || "{}") || {}; return { off: Array.isArray(j.off) ? j.off : [], sub: String(j.sub || "") }; } catch (e) { return { off: [], sub: "" }; } };
+  // 我在這一檔哪幾天：{ off: [不在的列], sub: 代班的人, subs: { 列: 這一天另外的代班（空字串＝這天代班還沒找到） } }
+  const attOf = (r) => { try { const j = JSON.parse((r && r["我的出席"]) || "{}") || {}; const subs = j.subs && typeof j.subs === "object" ? j.subs : {}; return { off: Array.isArray(j.off) ? j.off : [], sub: String(j.sub || ""), subs }; } catch (e) { return { off: [], sub: "", subs: {} }; } };
+  // 某一列的代班：我在 → null；不在 → { name: 代班的人（可能空白）, tbd: 代班還沒找到 }
+  const subAt = (att, key) => { if (!att || !(att.off || []).includes(key)) return null; const o = att.subs || {}; if (Object.prototype.hasOwnProperty.call(o, key)) { const n = String(o[key] || "").trim(); return { name: n, tbd: !n }; } return { name: att.sub || "", tbd: false }; };
+  const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];
   const hex32 = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
   window.__tdh = window.__tdh || {};
-  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, needCalc, needTags, needMigrate, isoDay, callRows, ctKey, attOf, hex32 });
+  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, needCalc, needTags, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
   // 內建常用場館：新使用者第一次建立資料時自動放進去（名稱, 地區）
   window.__tdh.BUILTIN_VENUES = [["ET實驗劇場", "雙北地區"], ["NT國家劇院", "雙北地區"], ["北藝中心_大劇院", "雙北地區"], ["北藝中心_球劇場", "雙北地區"], ["北藝中心_藍盒子", "雙北地區"], ["南村劇場", "雙北地區"], ["城市舞台", "雙北地區"], ["戲曲中心_多功能廳", "雙北地區"], ["戲曲中心_大表演廳", "雙北地區"], ["戲曲中心_小表演廳", "雙北地區"], ["水源劇場", "雙北地區"], ["空總劇場", "雙北地區"], ["華山烏梅劇場", "雙北地區"], ["萬座曉劇場", "雙北地區"], ["西門紅樓", "雙北地區"], ["親子劇場", "雙北地區"], ["遊心劇場", "雙北地區"], ["新竹縣政府文化局_實驗劇場", "桃竹苗地區"], ["新竹縣政府文化局_演藝廳", "桃竹苗地區"], ["桃園米倉劇場", "桃竹苗地區"], ["台中歌劇院_中劇院", "中部地區"], ["台中歌劇院_大劇場", "中部地區"], ["台中歌劇院_大劇院", "中部地區"], ["台中歌劇院_小劇場", "中部地區"], ["員林演藝廳", "中部地區"], ["台南原生劇場", "南部地區"], ["台南吳園", "南部地區"], ["大東文化中心演藝廳", "南部地區"], ["屏東演藝廳", "南部地區"], ["衛武營_戲劇院", "南部地區"], ["衛武營_繪景工廠", "南部地區"], ["屏東藝術館", "南部地區"], ["高雄中山堂", "南部地區"], ["宜蘭傳藝中心_蔣渭水演藝廳", "東部地區"], ["廣藝廳", ""]];
 })();

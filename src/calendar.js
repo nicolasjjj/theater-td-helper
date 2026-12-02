@@ -52,7 +52,7 @@
     const whole = blocks.length === 1 && blocks[0].s === s && blocks[0].e === e;
     blocks.forEach((bk, i) => out.push({
       id: cid + "m" + i, summary: ttl + (names.venue ? "@" + names.venue : ""), location: names.venue || "",
-      description: base([`進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`].concat(whole ? [] : [`我在：${md(bk.s)}${bk.e !== bk.s ? "–" + md(bk.e) : ""}${att.sub ? `（其他天 ${att.sub} 代班）` : ""}`])),
+      description: base([`進場 ${md(s)}${e !== s ? "–" + md(e) : ""}`].concat(whole ? [] : [`我在：${md(bk.s)}${bk.e !== bk.s ? "–" + md(bk.e) : ""}${T.subNames(att).length ? `（其他天 ${T.subNames(att).join("、")} 代班）` : ""}`])),
       start: { date: bk.s }, end: { date: plus(bk.e, 1) }, status: "confirmed", transparency: "transparent",
       extendedProperties: { private: { tdh: "1", cid, k: whole ? "main" : "part", s, e } },
     }));

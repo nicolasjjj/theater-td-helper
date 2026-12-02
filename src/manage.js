@@ -147,6 +147,8 @@
   .mg-nm.me.sub{background:transparent;border:1.5px solid var(--accent);font-weight:600;padding:0 9px 0 0;overflow:hidden;align-items:center;color:var(--ink)}
   .mg-nm.me.sub small{margin:0 8px 0 0;padding:3px 7px;align-self:stretch;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);display:flex;align-items:center;font-size:12px}
   .mg-nm.me.sub{line-height:1.3}
+  .mg-nm.me.sub.tbd{border-style:dashed;color:var(--muted);font-weight:600}
+  .pk-subs{display:grid;gap:6px;margin-top:8px}.pk-subs label{display:grid;grid-template-columns:7.2em 1fr;align-items:center;gap:10px;font-size:13.5px}.pk-subs label b{font-weight:600}.pk-subs input{flex:1;min-width:0;min-height:0}
   .mg-nm .mg-sl{font-size:11px;font-weight:700;margin-left:4px;padding:0 5px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff);line-height:1.5}
   .cf-row{position:relative;align-items:center!important}
   .cf-tg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;cursor:pointer;pointer-events:auto}
@@ -267,6 +269,7 @@
   .mg-ct.ro.wide td.d{position:sticky;left:0;z-index:1;width:1%;background:var(--card);border-right:1px solid var(--line);padding:9px 10px;box-shadow:4px 0 8px -6px rgba(0,0,0,.25)}
   .mg-ct.ro.wide td.c{width:1%;padding:6px 0 6px 6px}.mg-ct.ro.wide td.c:empty{padding:0}
   .mg-ct.ro.wide td.fill{width:auto;padding:0 3px 0 0}
+  .mg-ct.ro.wide td.rowl{width:auto;padding:6px 6px}.mg-rowl{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
   .mg-none{color:var(--muted);padding:2px 4px}
   .mg-act .ghost2{background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:500}
   .mg-act .red{background:#b3261e;color:#fff}
@@ -362,6 +365,7 @@
     try {
       await loadKind(tab, force);
       if (tab === "cases") await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
+      if (tab === "cases") setTimeout(healNeed, 1500);
       if (tab === "crew" || tab === "troupe") await loadKind("cases");
     } catch (e) { return fail(e); }
     const k = tab;
@@ -790,11 +794,11 @@
   // ---------- 還缺幾人：填需要幾人，照 Call Time 自動算 ----------
   const needOf = (r) => { try { const o = JSON.parse((r && r["需要人數"]) || ""); return o && typeof o === "object" ? o : null; } catch (e) { return null; } };
   const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
-  const exclOf = (r) => [(T.cfg.tdName || "").trim(), T.attOf(r).sub];
+  const exclOf = (r) => [(T.cfg.tdName || "").trim(), ...T.subNames(T.attOf(r))];
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
   const NEED_HELP = "填這一檔除了你自己以外要幾個人。全程：進場每一天都要在的人；裝台、拆台：全程以外另外要找的人（旁邊的「1帶幾」是全程＋額外）。裝車、卸車各自算那天總共要幾人（裝車通常優先找全程、裝拆的人）。排進 Call Time 之後會自動算還缺幾個，找人頁的標籤也會跟著變；Call Time 表格裡還缺的人用紅框 O 補在名單後面；人員名單截圖會寫「目前幾人／預計幾人」（含你自己）。只來部分時段（早、午、晚）的人一樣算 1 人，但會提醒你那幾天自己確認。卸車預設跟拆台同一批人、人數一樣：改全程或拆台時會跟著變，卸車那一列沒排人時也當拆台的人會去；外縣市這種拆台、卸車不同批的，再自己改卸車人數。";
   function needAutoHtml(need, calc, stt) {
-    return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k]; return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" || k === "裝車" || k === "卸車" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${k === "卸車" && n && calc.linked ? `<em>同拆台那批人</em>` : n ? (s ? `<span class="mg-tag on c-${NCOL(k)}">缺 ${s} 人</span>` : `<em>齊了</em>`) : ""}</span></div>`; }).join("")
+    return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k]; return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" || k === "裝車" || k === "卸車" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${k === "卸車" && n && calc.linked ? `<em>同拆台那批人</em>` : n ? (s ? `<span class="mg-tag on c-${NCOL(k)}">缺 ${s} 人</span>` : `<em>找齊</em>`) : ""}</span></div>`; }).join("")
       + (calc.partial.length ? `<div class="nd-pt">${esc(calc.partial.join("、"))} 有人只來部分時段（算 1 人），請自己確認</div>` : "")
       + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button>`}<button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
   }
@@ -845,6 +849,21 @@
     } catch (e) { console.warn("還缺幾人沒算成功", e); }
   }
   T.needSync = needSync;
+  // 2026-12-02：規則改過（只來部分時段的人算 1 人）→ 還沒結束的案子，存著的「還缺」標籤照現在的規則重算一次（每次打開 App 一次）
+  let healed = false;
+  async function healNeed() {
+    if (healed || T.cfg.mode !== "google") return; healed = true;
+    const today = new Date().toISOString().slice(0, 10); let n = 0;
+    for (const r of (data.cases || []).slice()) {
+      try {
+        const need = needOf(r), end = ((r["進場日期"] || {}).end || (r["進場日期"] || {}).start || "");
+        if (!need || r["封存"] || (end && end < today)) continue;
+        const stt = r["Crew 狀態"] || [], calc = T.needCalc(need, (await readCT(r)).rows, slotsOf(r), r["人力分配"], exclOf(r)), next = T.needTags(stt, calc.short);
+        if (JSON.stringify(next) !== JSON.stringify(stt)) { await store().update("cases", r.id, { "Crew 狀態": next }); r["Crew 狀態"] = next; n++; }
+      } catch (e) { console.warn("還缺標籤重算失敗", e); }
+    }
+    if (n) { dirty = true; await loadKind("cases", true); }
+  }
   // 還缺幾人：同一列（全程、裝拆…）只能選一個；「人都找齊了」選了，上面的缺人就清掉、不能選；「人數尚未確認」不受影響
   function bindNeed(root) {
     const btns = [...root.querySelectorAll(".mg-tag")], done = btns.find(b => b.dataset.tag === "全部完成");
@@ -878,7 +897,7 @@
     const slots = (() => { try { return JSON.parse(r["Crew 時段"] || "{}") || {}; } catch (e) { return {}; } })();
     const att = T.attOf(r), ME = (T.cfg.tdName || "").trim() || "我";
     const isCrew = r["職位"] === "Crew", LT = (window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD");
-    const meChip = (a) => { const k = T.ctKey(a); return att.off.includes(k) ? (att.sub ? `<span class="mg-nm me sub" data-me="1"><small>代班</small>${esc(att.sub)}</span>` : `<span class="mg-nm me off" data-me="1">${esc(ME)}<small>不在</small></span>`) : `<span class="mg-nm me" data-me="1">${esc(ME)}</span>`; };
+    const meChip = (a) => { const k = T.ctKey(a), s = T.subAt(att, k); return s ? (s.name ? `<span class="mg-nm me sub" data-me="1"><small>代班</small>${esc(s.name)}</span>` : s.tbd ? `<span class="mg-nm me sub tbd" data-me="1"><small>代班</small>還沒找到</span>` : `<span class="mg-nm me off" data-me="1">${esc(ME)}<small>不在</small></span>`) : `<span class="mg-nm me" data-me="1">${esc(ME)}</span>`; };
     const ttl = tr ? `${tr["劇團名稱"]}《${r["案名"]}》` : r["案名"] || "（未命名）";
     const blank = (x) => x && !String(x["案名"] || "").trim() && !(x["進場日期"] || {}).start && !(x["進場地點"] || []).length && !(x["劇團"] || []).length && !String(x["人力分配"] || "").trim();
     head(ttl, async () => {
@@ -894,6 +913,8 @@
     // 還缺幾人：有填「需要人數」就照 Call Time 自動算；舊案子先用目前的標籤推回去
     const need0 = needOf(r) || (ct.err ? null : T.needMigrate(stt, T.needCalc({}, ct.rows, slots, r["人力分配"], exclOf(r)).have)) || {};
     const needCalc0 = ct.err ? { partial: [] } : T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r));
+    // 2026-12-02：存著的「還缺」標籤是舊規則算的（例如只來部分時段的人還沒算進去）→ 照現在的規則重算、順手存回去，跟下面每一列的缺人數一致
+    if (!ct.err && needOf(r) && true) { const nx = T.needTags(stt, needCalc0.short); if (JSON.stringify(nx) !== JSON.stringify(stt)) { const was = stt.slice(); stt.splice(0, stt.length, ...nx); store().update("cases", id, { "Crew 狀態": nx }).then(() => { dirty = true; return maybeDone(r, was, nx, need0); }).then(() => loadKind("cases", true)).catch(e => console.warn("還缺標籤沒更新", e)); } }
     const needShow = !needOf(r) && !stt.some(x => /缺\d+$/.test(x)) && !stt.includes("全部完成") && !ct.err ? `<span style="color:var(--muted)">還沒填需要幾人</span>` : stt.includes("全部完成") ? `<span class="mg-tag on c-default">人都找齊了</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="mg-tag on c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
     // 日期改了：Call Time 表格照新日期重排，已經排好的人留著
     const saveDates = async (x) => {
@@ -936,7 +957,7 @@
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; }, isCrew || !Object.keys(need0).length || stt.includes("全部完成") ? null : (() => { const per = T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r)).rows; return (x, i) => { const g = per[i]; if (!g) return null; const k = T.ctKey(x.a), on = !att.off.includes(k) || att.sub ? 1 : 0; return { cur: g.cur + on, tot: g.tot + on, short: g.short }; }; })())}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
     const fmNames = [...new Set(ct.rows.flatMap(x => splitNames(x.b)).filter(n => n && n !== ME))];
     if (!isCrew) h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。卡片會自動縮放成一整張塞進畫面，手機直拿時字會偏小，打橫拿畫面會比較大、比較好截。")}</div>
-      <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>舞台組人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
+      <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>${esc(window.TEAM ? window.TEAM() : "")}人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
       <button type="button" class="mg-shot" data-shot="tax"><b>抬頭・統編</b><span>${tr && (tr["抬頭"] || tr["統編"]) ? esc(tr["抬頭"] || "") + (tr["統編"] ? "・" + esc(tr["統編"]) : "") : "在基本資料填抬頭、統編"}</span></button></div>`;
     h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>` + delBtn("cases", id, r["案名"]);
     $("mgBody").innerHTML = h;
@@ -1080,11 +1101,11 @@
     const ord = (a, b) => (st.get(b).c - st.get(a).c) || (st.get(a).f - st.get(b).f);
     const lines = rows.map(x => [...new Set(namesOf(x))].sort(ord));
     const gaps = rows.map((x, i) => gapOf ? gapOf(x, i) : null);
-    const w = Math.max(0, ...lines.map((l, i) => l.length + (gaps[i] ? gaps[i].short : 0)));
+    // 2026-12-02：每一列的名字直接排在一起，不跟上下列對齊（只來部分時段的人名字比較長，對齊會多出空格）
     return `<div class="mg-ctw"><table class="mg-ct ro wide"><tbody>${rows.map((x, i) => {
       const l = lines[i], me = meChip(x.a), g = gaps[i];
-      const cells = l.map(n => `<td class="c">${chip(n, x)}</td>`).join("") + (g ? `<td class="c"><span class="mg-nm gap" title="系統判定還缺">O</span></td>`.repeat(g.short) : "") + `<td class="c"></td>`.repeat(w - l.length - (g ? g.short : 0));
-      return `<tr><td class="d">${esc(x.a)}</td><td class="c me">${me || (l.length ? "" : `<span class="mg-none">—</span>`)}</td>${cells}<td class="fill"></td></tr>`;
+      const items = (me ? [me] : []).concat(l.map(n => chip(n, x)), g ? Array(g.short).fill(`<span class="mg-nm gap" title="系統判定還缺">O</span>`) : []);
+      return `<tr><td class="d">${esc(x.a)}</td><td class="c rowl"><div class="mg-rowl">${items.length ? items.join("") : `<span class="mg-none">—</span>`}</div></td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
   const splitNames = (t) => String(t || "").split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean);
@@ -1180,20 +1201,32 @@
     const B = md.querySelector("#meB"), shut = () => { md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
     md.querySelector("#meX").onclick = shut; md.onclick = (e) => { if (e.target === md) shut(); };
     let subTxt = att.sub || "";
+    // 每一天可以另外指定代班（2026-12-02：例如代班的人裝車那天不能到，另一位還沒找到 → 那天清空＝代班還沒找到）
+    const rowSub = {}; Object.keys(att.subs || {}).forEach(k => { rowSub[k] = String(att.subs[k] || ""); });
+    const keep = () => { if (B.querySelector("#meSub")) subTxt = B.querySelector("#meSub").value; B.querySelectorAll(".pk-subs input").forEach(x => { if (x.dataset.own === "1") rowSub[x.dataset.k] = x.value; }); };
     const draw = () => {
-      if (B.querySelector("#meSub")) subTxt = B.querySelector("#meSub").value;
+      keep();
+      const offKeys = keys.filter(k => !on.has(k)), offRows = ct.rows.filter((x, i) => !on.has(keys[i]));
       B.innerHTML = `<div class="segc cf-opt">${[["all", "全程都在"], ["some", "只有某幾天在"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${opt === v ? "on" : ""}">${l}</button>`).join("")}</div>
         <div class="clabel">我在這幾列${opt === "some" ? "（點一下勾選／取消）" : ""}</div>
         <div class="cf-rows">${ct.rows.map((x, i) => `<button type="button" class="cf-row ${on.has(keys[i]) ? "on" : ""}" data-k="${esc(keys[i])}" ${opt === "some" ? "" : "disabled"}><span class="ck"></span><b>${esc(x.a || "（沒有標題）")}</b></button>`).join("")}</div>
-        ${opt === "some" && r["職位"] !== "Crew" ? `<div class="pk-memo"><div class="clabel">我不在的那幾天，誰代班？${T.help("填代班的人名字，表格上那幾天會標「代班」。如果每一天都不在，就是整檔代班，時段表上的" + esc(window.ROLE ? window.ROLE() : "TD") + "會換成他。沒有人代班就空白。")}</div><input id="meSub" class="mg-memo" style="min-height:0" value="${esc(subTxt)}" placeholder="例如：王小明；沒有就空白" autocomplete="off"></div>` : ""}
+        ${opt === "some" && r["職位"] !== "Crew" ? `<div class="pk-memo"><div class="clabel">我不在的那幾天，誰代班？${T.help("填代班的人名字，表格上那幾天會標「代班」。如果每一天都不在，就是整檔代班，時段表上的" + esc(window.ROLE ? window.ROLE() : "TD") + "會換成他。沒有人代班就空白。")}</div><input id="meSub" class="mg-memo" style="min-height:0" value="${esc(subTxt)}" placeholder="例如：王小明；沒有就空白" autocomplete="off">
+          ${offKeys.length > 1 || Object.keys(rowSub).length ? `<div class="clabel" style="margin-top:12px">每一天的代班${T.help("預設都是上面那位。某一天換人就改名字；那天代班的人還沒找到，就把名字清空，表格上會標「代班 還沒找到」，人員名單截圖那格會是 O。")}</div>
+          <div class="pk-subs">${offRows.map((x, i) => { const k = offKeys[i], own = k in rowSub; return `<label><b>${esc(x.a || k)}</b><input class="mg-memo" data-k="${esc(k)}" data-own="${own ? 1 : 0}" value="${esc(own ? rowSub[k] : subTxt)}" placeholder="還沒找到" autocomplete="off"></label>`; }).join("")}</div>` : ""}</div>` : ""}
         <div class="mg-pkf"><button type="button" class="ghost" id="meC">取消</button><button type="button" class="pri" id="meOk">儲存</button></div>`;
       B.querySelectorAll(".cf-opt button").forEach(b => b.onclick = () => { opt = b.dataset.v; if (opt === "all") on = new Set(keys); draw(); });
       B.querySelectorAll(".cf-row").forEach(b => b.onclick = () => { const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k); draw(); });
+      // 上面的代班改名字：還沒自己改過的那幾天跟著變
+      const mainIn = B.querySelector("#meSub");
+      if (mainIn) mainIn.oninput = () => B.querySelectorAll('.pk-subs input[data-own="0"]').forEach(x => { x.value = mainIn.value; });
+      B.querySelectorAll(".pk-subs input").forEach(x => x.oninput = () => { x.dataset.own = "1"; });
       B.querySelector("#meC").onclick = shut;
       B.querySelector("#meOk").onclick = async () => {
         const ok = B.querySelector("#meOk"); ok.disabled = true; ok.textContent = "儲存中…";
-        const off = keys.filter(k => !on.has(k)), sub = off.length ? (B.querySelector("#meSub") ? B.querySelector("#meSub").value.trim() : subTxt.trim()) : "";
-        const vals = { "我的出席": off.length || sub ? JSON.stringify({ off, sub }) : "" };
+        keep();
+        const off = keys.filter(k => !on.has(k)), sub = off.length ? subTxt.trim() : "";
+        const subs = {}; off.forEach(k => { if (k in rowSub && rowSub[k].trim() !== sub) subs[k] = rowSub[k].trim(); });   // 跟上面不一樣的那幾天才記（空白＝那天代班還沒找到）
+        const vals = { "我的出席": off.length || sub ? JSON.stringify(Object.keys(subs).length ? { off, sub, subs } : { off, sub }) : "" };
         if (off.length === keys.length && sub) vals["負責人姓名"] = sub;                       // 整檔代班
         else if (r["負責人姓名"] && r["負責人姓名"] === att.sub) vals["負責人姓名"] = null;     // 原本整檔代班，現在又回來了
         try {
