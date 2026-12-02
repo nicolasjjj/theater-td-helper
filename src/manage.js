@@ -190,8 +190,10 @@
   .nd-s{margin-left:auto;font-size:13px}.nd-s em{font-style:normal;color:var(--muted)}.nd-s .mg-tag{margin:0;cursor:default}
   .nd-pt{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e0a030 16%,transparent);font-size:12.5px;line-height:1.5}
   .nd-mode{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}.nd-mode button{flex:1;border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);padding:7px 0;cursor:pointer}.nd-mode button.on{background:var(--accent);color:var(--accent-ink,#fff)}
-  .nd-dk{cursor:pointer;display:flex;flex-direction:column;line-height:1.25;flex-basis:6.2em!important}.nd-dk small{font-size:11.5px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:2px;flex-wrap:wrap}.nd-segt{border:0;background:transparent;color:var(--accent);font:inherit;font-size:11.5px;font-weight:700;padding:0;cursor:pointer}.nd-dk .nd-tg.sm{margin-left:6px}
-  .nd-segs{display:flex;align-items:center;gap:6px;padding:0 0 9px 0;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .nd-dk{cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;flex-basis:7.6em!important;font-size:13px!important}
+  .nd-day,.nd-segs{border-left:4px solid var(--kc,transparent);padding-left:9px}
+  .nd-sw{display:inline-flex;margin-top:5px;border:1.5px solid var(--line);border-radius:7px;overflow:hidden}.nd-sw button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;padding:2px 7px;cursor:pointer;min-height:0}.nd-sw button.on{background:var(--ink);color:var(--card)}.nd-dk small{font-size:11.5px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:2px;flex-wrap:wrap}.nd-segt{border:0;background:transparent;color:var(--accent);font:inherit;font-size:11.5px;font-weight:700;padding:0;cursor:pointer}.nd-dk .nd-tg.sm{margin-left:6px}
+  .nd-segs{display:flex;align-items:center;gap:6px;padding-bottom:9px;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
   .nd-row.nd-day:has(+ .nd-segs){border-bottom:0}
   .nd-auto .mg-tagrow{margin-top:10px;align-items:center}.nd-auto .mg-tagrow>span{padding-top:0}.nd-auto .mg-tagrow>div{align-items:center}
   .nd-ov{color:var(--warn,#c0612b)!important;font-weight:700}
@@ -867,19 +869,21 @@
       if (mid && simple && last && last.mid && last.simple && +last.v === +(v || 0) && !open.has(last.keys[0])) {   /* 中間設定一樣的幾天併成一列（不管算裝台還是演出，免得填到一半一直拆開） */ last.keys.push(k); last.rows.push(r); last.info.push(info); return; }
       items.push({ kind, keys: [k], rows: [r], info: [info], v: v === undefined ? 0 : v, simple, mid }); });
     items.forEach(it => { if (it.rows.length > 1) it.kind = kindOf(it.rows[it.rows.length - 1]); });
-    const lab = (it) => { const a = (x) => String(x.a).replace(/\s*\(.*$/, "").replace(/\s*拆台$/, "").trim(); const r0 = it.rows[0], r1 = it.rows[it.rows.length - 1];
-      return it.kind === "拆台" ? `${esc(a(r0))} 拆台` : it.kind === "裝車" || it.kind === "卸車" ? esc(String(r0.a).replace(/\s*\(.*$/, "")) : it.rows.length > 1 ? `${esc(a(r0))}–${esc(a(r1).replace(/^\d+\//, ""))}` : esc(a(r0)); };
-    const sub = (it) => { const i0 = dRows.indexOf(it.rows[0]); return it.kind === "拆台" ? "時間不一定" : it.rows.length > 1 ? `中間 ${it.rows.length} 天` : it.kind === "裝台" ? (i0 === 0 ? "第一天・裝台" : "裝台") : it.kind === "演出" ? (i0 === 0 ? "第一天" : i0 === dRows.length - 1 ? "最後一天・演出" : "演出") : ""; };
+    // 2026-12-03：左邊日期照 Call Time 表格寫，不加「裝台、演出」小字；類型用左邊色條（跟缺人標籤同色）
+    const lab = (it) => { const r0 = it.rows[0], r1 = it.rows[it.rows.length - 1]; return it.rows.length > 1 ? `${esc(r0.a)}–${esc(r1.a)}` : esc(r0.a || it.keys[0]); };
+    const KC = { "裝台": "#0aa3b5", "演出": "#4a86c5", "拆台": "#c99412", "裝車": "#6b8e23", "卸車": "#c03a8e" };
     return items.map(it => {
       const keys = it.keys.join("|"), ld = it.kind === "裝車" || it.kind === "卸車";
-      if (ld && skip.includes(it.kind)) return `<div class="nd-row off" data-keys="${esc(keys)}"><span class="nd-k">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span><button type="button" class="nd-tg" data-sk="${it.kind}">要${it.kind}</button></div>`;
+      const kc = ` style="--kc:${KC[it.kind] || "transparent"}"`;
+      if (ld && skip.includes(it.kind)) return `<div class="nd-row nd-day off" data-keys="${esc(keys)}"${kc}><span class="nd-k">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span><button type="button" class="nd-tg" data-sk="${it.kind}">要${it.kind}</button></div>`;
       const cur = it.info.reduce((a, x) => Math.max(a, x.cur || 0), 0), sh = it.info.reduce((a, x) => Math.max(a, x.short || 0), 0);
-      const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${it.rows.length > 1 ? " ▾" : ""}<small>${sub(it)}${ld ? `<button type="button" class="nd-tg sm" data-sk="${it.kind}">不用</button>` : it.kind === "拆台" ? "" : ` · <button type="button" class="nd-segt" data-keys="${esc(keys)}">${it.simple ? "只有某幾段" : "整天"}</button>`}</small></span>`;
-      if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}">${head}${ndStep(+it.v || 0, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
+      const sw = `<span class="nd-sw"><button type="button" class="nd-segt${it.simple ? " on" : ""}" data-keys="${esc(keys)}" data-to="all">整天</button><button type="button" class="nd-segt${it.simple ? "" : " on"}" data-keys="${esc(keys)}" data-to="seg">某幾段</button></span>`;
+      const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${it.rows.length > 1 ? " ▾" : ""}${ld ? `<small><button type="button" class="nd-tg sm" data-sk="${it.kind}">不用</button></small>` : it.kind === "拆台" ? "" : sw}</span>`;
+      if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(+it.v || 0, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
       // 只來某幾段：一個人數＋勾哪幾段要人（例如第四天只有早午）；每一段都要湊滿這個人數
       const n = T.dayTot(it.v), on = T.DAY_SEG.filter(x => +(it.v[x] || 0) > 0);
-      return `<div class="nd-row nd-day" data-keys="${esc(keys)}">${head}${ndStep(n, "")}${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`
-        + `<div class="nd-segs" data-keys="${esc(keys)}">${T.DAY_SEG.map(x => `<button type="button" class="nd-sg${on.includes(x) || !n ? " on" : ""}" data-s="${x}">${x}</button>`).join("")}<span>這天要人的時段</span></div>`;
+      return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(n, "")}${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`
+        + `<div class="nd-segs" data-keys="${esc(keys)}"${kc}>${T.DAY_SEG.map(x => `<button type="button" class="nd-sg${on.includes(x) || !n ? " on" : ""}" data-s="${x}">${x}</button>`).join("")}<span>這天要人的時段</span></div>`;
     }).join("");
   }
   function needAutoHtml(need, calc, stt, rows, open) {
@@ -924,7 +928,7 @@
         root.querySelectorAll(".nd-sg").forEach(b => b.onclick = () => { const keys = b.closest(".nd-segs").dataset.keys.split("|"), x = b.dataset.s;
           keys.forEach(k => { const v = need.days[k], n = T.dayTot(v) || 0, o = typeof v === "object" && v ? Object.assign({}, v) : { "早": n, "午": n, "晚": n }; const onNow = +(o[x] || 0) > 0; o[x] = onNow ? 0 : (n || 0); if (T.DAY_SEG.every(y => !(+o[y] > 0)) && n) o[x] = n; need.days[k] = o; });
           if (T.haptic) T.haptic(); draw(other()); });
-        root.querySelectorAll(".nd-segt").forEach(b => b.onclick = (e) => { e.stopPropagation(); b.dataset.keys.split("|").forEach(k => { const v = need.days[k]; need.days[k] = typeof v === "object" && v ? T.dayTot(v) : { "早": +v || 0, "午": +v || 0, "晚": +v || 0 }; open.add(k); }); if (T.haptic) T.haptic(); draw(other()); });
+        root.querySelectorAll(".nd-segt").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (b.classList.contains("on")) return; b.dataset.keys.split("|").forEach(k => { const v = need.days[k]; need.days[k] = typeof v === "object" && v ? T.dayTot(v) : { "早": +v || 0, "午": +v || 0, "晚": +v || 0 }; open.add(k); }); if (T.haptic) T.haptic(); draw(other()); });
         root.querySelectorAll(".nd-dk").forEach(el => el.onclick = (e) => { if (e.target.closest("button")) return; const k = el.dataset.open; open.has(k) ? open.delete(k) : open.add(k); draw(other()); });
         root.querySelectorAll(".nd-tg").forEach(b => b.onclick = () => { const k = b.dataset.sk; if (need.skip.includes(k)) need.skip = need.skip.filter(x => x !== k); else { need.skip = need.skip.concat(k); need.days[k] = 0; } if (T.haptic) T.haptic(); draw(other()); });
         bindNeed(root); return;

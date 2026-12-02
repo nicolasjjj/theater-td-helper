@@ -160,7 +160,7 @@ async def main():
         # 裝車 1；3/5 分三段 早8 午8 晚4；中間 2；拆台 8
         await plus(0, 1)
         await plus(1, 8)   # 3/5 第一天 8 人
-        await pg.locator(".nd-segt").nth(0).click(); await pg.wait_for_timeout(300)
+        await pg.locator('.nd-segt[data-to="seg"]').nth(0).click(); await pg.wait_for_timeout(300)
         await pg.locator('.nd-segs').nth(0).locator('.nd-sg[data-s="晚"]').click(); await pg.wait_for_timeout(300)   # 只有早午
         await pg.wait_for_timeout(300); labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS2", labs)
         await plus(2, 2)   # 3/6–3/7 中間（併成一列）
