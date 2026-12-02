@@ -105,6 +105,12 @@ async def main():
         await pg.locator("#list .card").first.click(); await pg.wait_for_timeout(400); await shot("7b_find_sel")
         cb = await pg.inner_text("#copy"); print("COPYBTN1", cb); assert cb == "複製 1 則訊息"
         await pg.locator("#list .card").first.click(); await pg.wait_for_timeout(300)
+        await pg.evaluate("window.__tdh.runTour('find', null, true)"); await pg.wait_for_timeout(800)
+        for _ in range(6):
+            if await pg.locator(".tt-chat").count(): break
+            await pg.click(".tt-next"); await pg.wait_for_timeout(600)
+        await pg.wait_for_timeout(900); await shot("7c_find_tour_chat"); print("CHAT", (await pg.inner_text(".tt-chat")).replace("\n"," / ")[:120]); assert await pg.locator(".tt-chat").count() == 1
+        await pg.click(".tt-next"); await pg.wait_for_timeout(500)
         hid = await pg.evaluate("[getComputedStyle(document.getElementById('fresh')).display, document.querySelector('.fsort') ? getComputedStyle(document.querySelector('.fsort')).display : 'none']"); print("FINDHIDE", hid); assert hid == ["none", "none"]
         ft = await pg.evaluate("[...document.querySelectorAll('#list .tag')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("FINDTAGS", ft); assert any(x.startswith("裝拆缺2") for x in ft), ft
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid); await pg.wait_for_timeout(2500)

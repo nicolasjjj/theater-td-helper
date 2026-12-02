@@ -114,6 +114,7 @@
       ["#list .card", "點卡片就是勾選", "可以一次勾好幾張。勾好後，下面會出現「複製」按鈕，複製的訊息直接貼給你想問的人。"],
       ["#list .card .bookBar", "改訊息內容", "想補充的話寫在這裡，會空一行接在找人訊息下面，主要訊息不會被改到。"],
       ["#list .card .tblBtn", "看排班", "跳到這個案子的看板，看 Call Time 排了誰。"],
+      [null, "貼給要問的人", "按下面「複製」之後，打開 LINE 或 Messenger，在要問的人（或群組）的對話框長按 →「貼上」送出，就是這個樣子。", "chat"],
     ],
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
@@ -175,6 +176,12 @@
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
       const dm = el.querySelector(".tt-demo"); if (dm) dm.remove();
+      // 2026-12-02：找人教學最後一頁：複製出來的訊息貼到聊天室的樣子（用畫面上第一張卡片的訊息）
+      if (kind === "chat") {
+        const pre = document.querySelector("#list .card pre"), msg = (pre && pre.textContent.trim()) || "《午後的信》\n3/1(一)裝台\n3/2(二)拆台\n@水源劇場";
+        const e2 = (x) => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+        el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-chat"><div class="tt-ch-h"><span class="av"></span><b>王小明</b></div><div class="tt-ch-b"><div class="tt-ch-msg">${e2(msg.split("\n").slice(0, 6).join("\n"))}</div><small>已讀</small></div><div class="tt-ch-in"><span>Aa</span></div></div></div>`);
+      }
       if (kind === "swipe") el.querySelector("p").insertAdjacentHTML("beforebegin", `<div class="tt-demo" aria-hidden="true"><div class="tt-ph"><div class="tt-pg back"><i></i><i></i><i></i></div><div class="tt-pg front"><b></b><i></i><i></i><i></i><i></i></div><span class="tt-fg"></span></div></div>`);
       if (kind === "todo") {
         const items = [["cases", "建立你的第一個案子", "填案名和進場日期就好；劇團、場館打字搜尋，沒有的當場新增"]];
@@ -284,6 +291,13 @@
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
   .tt-demo{display:flex;justify-content:center;margin:2px 0 14px}
+  .tt-chat{width:100%;max-width:300px;border-radius:16px;overflow:hidden;border:1.5px solid var(--line,#ddd);background:#8ea4c4;font-size:13px;margin-top:12px}
+  .tt-ch-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2b3a4f;color:#fff}.tt-ch-h .av{width:22px;height:22px;border-radius:50%;background:#c9d3e2}
+  .tt-ch-b{display:flex;flex-direction:column;align-items:flex-end;padding:12px 10px 10px;gap:3px}
+  .tt-ch-msg{white-space:pre-wrap;text-align:left;max-width:86%;background:#8de07a;color:#14260f;border-radius:14px 4px 14px 14px;padding:8px 11px;line-height:1.5;animation:ttChat .5s .3s both}
+  .tt-ch-b small{font-size:10.5px;color:#eef2f8}
+  .tt-ch-in{padding:7px 10px;background:#fff}.tt-ch-in span{display:block;border-radius:999px;background:#eef0f3;color:#9aa0a8;padding:4px 12px;font-size:12px}
+  @keyframes ttChat{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
   .tt-ph{position:relative;width:132px;height:150px;border-radius:18px;border:2px solid var(--line,#ddd);overflow:hidden;background:var(--bg,#f4f1ea)}
   .tt-pg{position:absolute;inset:0;padding:22px 12px;display:flex;flex-direction:column;gap:9px}
   .tt-pg i{display:block;height:9px;border-radius:5px;background:var(--line,#ddd)}.tt-pg i:nth-child(2){width:70%}.tt-pg i:nth-child(3){width:85%}
