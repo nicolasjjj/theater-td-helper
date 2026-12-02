@@ -161,10 +161,10 @@ async def main():
         await plus(0, 1)
         await plus(1, 8)   # 3/5 第一天 8 人
         await pg.locator('.nd-segt[data-to="seg"]').nth(0).click(); await pg.wait_for_timeout(300)
-        # 晚段另外設人數：早午 8、晚段 4
-        for _ in range(4): await pg.locator('.nd-segs .nd-st[data-ev] [data-d="-1"]').click(); await pg.wait_for_timeout(80)
-        await plus(1, 1); await plus(1, 1); await pg.locator(".nd-day .nd-st").nth(1).locator('[data-d="-1"]').click(); await pg.locator(".nd-day .nd-st").nth(1).locator('[data-d="-1"]').click(); await pg.wait_for_timeout(200)   # 早午加減，晚段不跟著動
-        ev = await pg.inner_text('.nd-segs .nd-st[data-ev] b'); print("EVENING", ev); assert ev.startswith("4"), ev
+        # 早午晚各自調：晚段減到 4；上面的人數三段一起加減
+        for _ in range(4): await pg.locator('.nd-sgn[data-s="晚"] [data-d="-1"]').click(); await pg.wait_for_timeout(80)
+        await plus(1, 1); await pg.locator(".nd-day .nd-st").nth(1).locator('[data-d="-1"]').click(); await pg.wait_for_timeout(200)
+        ev = await pg.evaluate("[...document.querySelectorAll('.nd-sgn b')].map(b=>b.textContent).join(',')"); print("SEGS", ev); assert ev == "8,8,4", ev
         await pg.wait_for_timeout(300); await shot("12a_evening")
         await pg.wait_for_timeout(300); labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS2", labs)
         await plus(2, 2)   # 3/6–3/7 中間（併成一列）
