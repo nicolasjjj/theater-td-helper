@@ -544,5 +544,5 @@ for _a, _b in [('      if (target && c.slots) { const k = window.__tdh.ctKey(row
     h = h.replace(_a, _b, 1)
 
 # 2026-12-03：卸車改奶茶棕（深色黑字）
-for _a, _b in [('  .tag.c-magenta{background:#c03a8e}', '  .tag.c-tea{background:#9a7b62}'), (':root:not([data-theme=light]) .tag.c-magenta{background:#d95aa8}', ':root:not([data-theme=light]) .tag.c-tea{background:#c9a98c;color:#111}'), (':root[data-theme=dark] .tag.c-magenta{background:#d95aa8}', ':root[data-theme=dark] .tag.c-tea{background:#c9a98c;color:#111}')]:
+for _a, _b in [('  .tag.c-magenta{background:#c03a8e}', '  .tag.c-tea{background:#84654d}'), (':root:not([data-theme=light]) .tag.c-magenta{background:#d95aa8}', ':root:not([data-theme=light]) .tag.c-tea{background:#b08e70;color:#111}'), (':root[data-theme=dark] .tag.c-magenta{background:#d95aa8}', ':root[data-theme=dark] .tag.c-tea{background:#b08e70;color:#111}')]:
     assert h.count(_a) == 1, _a; h = h.replace(_a, _b, 1)
