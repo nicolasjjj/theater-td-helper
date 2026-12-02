@@ -135,12 +135,12 @@ async def main():
         rows2 = await pg.evaluate("[...document.querySelectorAll('.mg-ct td.d')].map(x=>x.textContent)"); print("ROWS_BACK", rows2); assert "裝車" in rows2[0]
         await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2000)
         await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500); await shot("6_list_dark")
-        # 不缺人 → 自動「人都找齊了」
+        # 不缺人 → 自動「全部找齊」
         await pg.evaluate("(id) => window.__tdh.store().update('cases', id, { '需要人數': JSON.stringify({ '全程': 1, '裝台': 0, '拆台': 0, '裝車': 0, '卸車': 0 }), 'Crew 狀態': [] })", cid)
         await pg.reload(); await pg.wait_for_timeout(3500)
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid); await pg.wait_for_timeout(3000)
         st = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => rs.find(r => r.id === id)['Crew 狀態'])", cid); print("DONE_ST", st); assert "全部完成" in st
-        nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DONE_ROW", nb); assert "人都找齊了" in nb
+        nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DONE_ROW", nb); assert "全部找齊" in nb
         await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2500); await shot("11_list_done")
         lt = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+x.textContent)"); print("LIST_DONE", lt); assert any("c-done" in x for x in lt)
         r2 = await pg.evaluate("""() => { const T = window.__tdh; const rows=[{a:'裝車 2/28 (日)',b:'陳賢達'},{a:'3/1 (一)',b:'陳賢達'}]; const att={off:['3/1'],sub:'陳賢達',subs:{}}; const byKey={}; att.off.forEach(k=>{const s=T.subAt(att,k); if(s&&s.name) byKey[k]=[s.name];}); return T.needCalc({'全程':0,'裝車':1}, rows, {}, '', {all:['李小華'], byKey}).short; }""")

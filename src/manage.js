@@ -451,7 +451,7 @@
       const item = (r) => {
         const d = r["進場日期"], v = (r["進場地點"] || []).map(id => nameOf("venue", id)).filter(Boolean).join("、");
         const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
-        const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg nd c-done">人都找齊了</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("");
+        const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("");
         return `<button class="mg-it" data-id="${r.id}"><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
       };
       const recent = rows.filter(r => !st(r) || st(r) >= t).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
@@ -464,12 +464,12 @@
           const done = (r["Crew 狀態"] || []).includes("全部完成"), need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
           return `<button class="mg-mc" data-id="${r.id}"><span class="dot ${done ? "ok" : need.length ? "w" : ""}"></span><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b>
             <small>${d ? md(d.start) + (d.end && d.end !== d.start ? " → " + md(d.end) : "") : "還沒填日期"}</small>${v ? `<small class="v">${esc(v)}</small>` : ""}
-            <span class="tgs">${r["職位"] === "Crew" ? "" : done ? `<span class="tg nd c-done">人都找齊了</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
+            <span class="tgs">${r["職位"] === "Crew" ? "" : done ? `<span class="tg nd c-done">全部找齊</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
         };
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {
         const need = recent.filter(r => r["職位"] !== "Crew" && !(r["Crew 狀態"] || []).includes("全部完成"));
-        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r)}<button type="button" class="mg-gofind" data-find="${r.id}">去找人<i></i></button></div>`).join("") : empty("太好了，接下來的案子人都找齊了 🎉");
+        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r)}<button type="button" class="mg-gofind" data-find="${r.id}">去找人<i></i></button></div>`).join("") : empty("太好了，接下來的案子全部找齊 🎉");
       } else if (cv === "done") {
         h += past.length ? years.map((y, yi) => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q || !yi ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(item).join("")}</div></details>`; }).join("") : empty("還沒有結束的案子");
       } else if (live.length) h += `<div class="mg-sec">進行中、還沒開始</div>` + live.map(item).join("");
@@ -854,7 +854,7 @@
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
   const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就按「不用」\n・排進 Call Time 後自動算還缺幾個，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
   // 「還缺」那一欄顯示的標籤（看板、人力需求加減時即時更新共用）
-  const needTagsHtml = (stt) => stt.includes("全部完成") ? `<span class="tg nd c-done">人都找齊了</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="tg nd c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
+  const needTagsHtml = (stt) => stt.includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="tg nd c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
@@ -903,12 +903,12 @@
     const sw = `<div class="nd-mode"><button type="button" data-m="sum" class="${day ? "" : "on"}">按類型設定</button><button type="button" data-m="day" class="${day ? "on" : ""}">按天設定</button></div>`;
     if (day) return sw + `<div class="nd-h">每天要幾個人（不含你自己）${T.help(NEED_HELP_DAY)}</div>` + needDayHtml(need, calc, rows || [], open || new Set())
       + (calc.partial.length ? `<div class="nd-pt">${esc(partDays(calc.partial))}有人只來部分時段（算 1 人），請自己確認</div>` : "")
-      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_TAGK.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button>`}<button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
+      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_TAGK.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button>`}<button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
     return sw + `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k], ld = k === "裝車" || k === "卸車";
       if (ld && skip.includes(k)) return `<div class="nd-row off" data-k="${k}"><span class="nd-k">${k}</span><span class="nd-offt">這一檔不用${k}</span><button type="button" class="nd-tg" data-sk="${k}">要${k}</button></div>`;
       return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}${ld ? `<button type="button" class="nd-tg sm" data-sk="${k}">不用</button>` : ""}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" || k === "裝車" || k === "卸車" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${k === "卸車" && n && calc.linked ? `<em>同拆台那批人</em>` : n ? (s ? `<span class="tg nd c-${NCOL(k)}">缺 ${s} 人</span>` : ((calc.have[k] || 0) > n ? `<em class="nd-ov">人數超過</em>` : `<em>找齊</em>`)) : ""}</span></div>`; }).join("")
       + (calc.partial.length ? `<div class="nd-pt">${esc(partDays(calc.partial))}有人只來部分時段（算 1 人），請自己確認</div>` : "")
-      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button>`}<button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
+      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button>`}<button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
   }
   // ctx：{ need, rows(), slots, plan(), excl, stt }
   function bindNeedAuto(root, ctx) {
@@ -967,12 +967,12 @@
       cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
     });
   }
-  // 本來還缺、現在排齊了：先問一次要不要標「人都找齊了」
+  // 本來還缺、現在排齊了：先問一次要不要標「全部找齊」
   async function maybeDone(r, prev, next, need) {
     const gap = (t) => (t || []).some(x => /缺\d+$/.test(x));
     const tot = Object.values(need || {}).reduce((a, b) => a + (+b || 0), 0);
     if (!gap(prev) || gap(next) || !tot || next.includes("全部完成")) return false;
-    if (!await askSure("人都排齊了", `「${r["案名"] || ""}」需要的人都排進 Call Time 了，要標成「人都找齊了」嗎？標了之後找人頁就不會再出現這一檔。`, "標成找齊了")) return false;
+    if (!await askSure("人都排齊了", `「${r["案名"] || ""}」需要的人都排進 Call Time 了，要標成「全部找齊」嗎？標了之後找人頁就不會再出現這一檔。`, "標成找齊了")) return false;
     await store().update("cases", r.id, { "Crew 狀態": ["全部完成"].concat(next.filter(t => t !== "全部完成" && t !== "尚未開始")) }); dirty = true;
     return true;
   }
@@ -1012,7 +1012,7 @@
   }
   // 打開 App 就重算一次（不用先進「我的案子」）
   document.addEventListener("DOMContentLoaded", () => setTimeout(() => { if (T.cfg && T.cfg.named && T.cfg.mode === "google") healNeed().catch(() => {}); }, 4000));
-  // 還缺幾人：同一列（全程、裝拆…）只能選一個；「人都找齊了」選了，上面的缺人就清掉、不能選；「人數尚未確認」不受影響
+  // 還缺幾人：同一列（全程、裝拆…）只能選一個；「全部找齊」選了，上面的缺人就清掉、不能選；「人數尚未確認」不受影響
   function bindNeed(root) {
     const btns = [...root.querySelectorAll(".mg-tag")], done = btns.find(b => b.dataset.tag === "全部完成");
     const sync = () => { const on = !!(done && done.classList.contains("on")); btns.forEach(b => { if (!/缺/.test(b.dataset.tag)) return; if (on) b.classList.remove("on"); b.classList.toggle("dis", on); b.disabled = on; }); };
@@ -1025,7 +1025,7 @@
   }
   function needEditor(stt) {
     return T.NEED_KINDS.map(([kd, max, color]) => `<div class="mg-tagrow"><span>${kd}</span><div>${Array.from({ length: Math.min(max, 6) }, (_, n) => `${kd}缺${n + 1}`).map(t => `<button type="button" class="mg-tag c-${color} ${stt.includes(t) ? "on" : ""}" data-tag="${t}">${t}</button>`).join("")}</div></div>`).join("")
-      + `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
+      + `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button><button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
   }
   async function caseBoard(id) {
     reBoard = () => caseBoard(id);
@@ -1229,7 +1229,7 @@
       <div class="mg-h">人力需求填寫</div><div class="mg-card">
       ${has("cases", "人力分配") ? inp("c_plan", "人力分配（寫給自己看的筆記）", r["人力分配"], 'placeholder="例如：全程1帶2 / 裝2天+拆台1帶4"') : ""}
       <div id="c_need" class="nd-auto" style="display:none"></div><div id="c_needOld" hidden>${T.NEED_KINDS.map(([kind, n, col]) => `<div class="mg-tagrow"><span>${kind}</span><div>${Array.from({ length: n }, (_, i) => `${kind}缺${i + 1}`).map(tg => `<button type="button" class="mg-tag c-${col} ${st.includes(tg) ? "on" : ""}" data-tag="${tg}">${tg}</button>`).join("")}</div></div>`).join("")}
-        <div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${st.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button><button type="button" class="mg-tag c-gray ${st.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div></div>
+        <div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${st.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button><button type="button" class="mg-tag c-gray ${st.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div></div>
       <div class="mg-cardfoot"><button type="button" class="mg-clr2" data-clear="need">清除資料</button></div>
       </div>
       <div class="mg-h mg-hrow"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err ? "" : `<button type="button" class="mg-addcrew" id="c_addCrew">＋ Crew</button>`}</div>
