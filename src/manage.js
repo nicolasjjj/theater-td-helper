@@ -44,6 +44,10 @@
   .mg-it b{font-size:15px;font-weight:700;display:block}.mg-it small{color:var(--muted);font-size:12px;display:block;margin-top:3px;line-height:1.5}
   .mg-it .tg,.mg-mc .tg{display:inline-block;font-size:12px;font-weight:500;border-radius:6px;padding:2px 8px;margin:6px 4px 0 0;background:var(--blue);color:var(--blue-ink)}
   .mg-it .tg.ok,.mg-mc .tg.ok{background:var(--sel);color:var(--accent)}.mg-it .tg.w,.mg-mc .tg.w{background:var(--yellow);color:var(--yellow-ink)}
+  .tg.nd{font-weight:700!important;color:var(--accent-ink,#fff)!important}
+  .tg.nd.c-blue{background:#4a86c5!important}.tg.nd.c-yellow{background:#c99412!important}.tg.nd.c-cyan{background:#0aa3b5!important}.tg.nd.c-orange{background:#d9662b!important}.tg.nd.c-gray{background:#7a746b!important}.tg.nd.c-magenta{background:#c03a8e!important}.tg.nd.c-green{background:#3f9a5a!important}.tg.nd.c-purple{background:#7a5aa8!important}
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tg.nd.c-cyan{background:#22c3d6!important}:root:not([data-theme=light]) .tg.nd.c-magenta{background:#d95aa8!important}}
+  :root[data-theme=dark] .tg.nd.c-cyan{background:#22c3d6!important}:root[data-theme=dark] .tg.nd.c-magenta{background:#d95aa8!important}
   .mg-add{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:532px;bottom:calc(14px + env(safe-area-inset-bottom));border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:15px;font-weight:700;padding:13px;box-shadow:0 6px 18px rgba(0,0,0,.16);cursor:pointer}
   .mg-empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);padding:22px 12px;font-size:14px;line-height:1.7;margin-top:6px}
   .mg-back{border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:4px 0;margin:0 0 6px;cursor:pointer}
@@ -282,8 +286,8 @@
   .mg-act{display:flex;gap:8px;margin-top:12px}.mg-act button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
   .mg-act .pri{background:var(--accent);color:var(--accent-ink)}.mg-act .dan{background:transparent;border:1px solid var(--line);color:var(--tdh-dan);font-weight:500}
   .mg-err{color:var(--tdh-dan);font-size:13px;margin-top:8px}
-  .mg-rt{display:inline-block;vertical-align:2px;font-size:11px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;margin-right:7px;background:var(--accent);color:var(--accent-ink,#fff)}
-  .mg-rt.c{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .mg-rt{display:inline-block;vertical-align:2px;font-size:11px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;margin-right:7px;background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .mg-rt.c{color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--muted)}
   .mg-sub{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
   .mg-sub button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
   .mg-sub button.on{background:var(--sel);border-color:var(--accent);color:var(--accent);font-weight:700}
@@ -415,11 +419,12 @@
       const years = [...new Set(past.map(r => st(r).slice(0, 4)))];
       // 每個案子前面標我在這檔的職位（TD／Crew）；職稱本來就是 Crew 的人不用標
       const LT0 = window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD";
+      const NCOLT = (x) => (T.NEED_KINDS.find(n => String(x).startsWith(n[0])) || [0, 0, "gray"])[2];   // 缺人標籤顏色跟「人力需求」一樣
       const roleTag = (r) => T.solo && T.solo() ? "" : r["職位"] === "Crew" ? `<span class="mg-rt c">Crew</span>` : `<span class="mg-rt">${esc(LT0)}</span>`;
       const item = (r) => {
         const d = r["進場日期"], v = (r["進場地點"] || []).map(id => nameOf("venue", id)).filter(Boolean).join("、");
         const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
-        const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("");
+        const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("");
         return `<button class="mg-it" data-id="${r.id}"><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
       };
       const recent = rows.filter(r => !st(r) || st(r) >= t).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
@@ -432,7 +437,7 @@
           const done = (r["Crew 狀態"] || []).includes("全部完成"), need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
           return `<button class="mg-mc" data-id="${r.id}"><span class="dot ${done ? "ok" : need.length ? "w" : ""}"></span><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b>
             <small>${d ? md(d.start) + (d.end && d.end !== d.start ? " → " + md(d.end) : "") : "還沒填日期"}</small>${v ? `<small class="v">${esc(v)}</small>` : ""}
-            <span class="tgs">${r["職位"] === "Crew" ? "" : done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg w">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
+            <span class="tgs">${r["職位"] === "Crew" ? "" : done ? `<span class="tg ok">人都找齊了</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("")}</span>${r["人力分配"] ? `<small class="pl">${esc(String(r["人力分配"]).split("\n")[0])}</small>` : ""}</button>`;
         };
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {

@@ -97,6 +97,10 @@ async def main():
         rows = await pg.evaluate("[...document.querySelectorAll('#shotLayer .shot-tb tr')].map(r=>[...r.cells].map(c=>c.textContent.trim()).join('|'))"); print("SHOT", rows)
         sh = await pg.inner_text("#shotLayer"); assert "O＝還沒找到" in sh
         load = [r for r in rows if "裝車" in r][0]; assert load.split("|")[1].startswith("O"), load
+        await pg.click("#shotLayer"); await pg.wait_for_timeout(400)
+        await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2500); await shot("5_list")
+        tg = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+getComputedStyle(x).backgroundColor+'|'+getComputedStyle(x).color)"); print("LISTTAGS", tg); assert any("c-cyan" in x for x in tg)
+        await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500); await shot("6_list_dark")
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
         await b.close()
