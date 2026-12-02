@@ -54,7 +54,7 @@
   .ak-ov .ak-body{overscroll-behavior:contain}
   .ak-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}
   .ak-ov.in{background:rgba(0,0,0,.45)}
-  .ak-sh{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.25,1);font-family:"Noto Sans TC",-apple-system,sans-serif}
+  .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto;opacity:.9}.ak-sh{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.25,1);font-family:"Noto Sans TC",-apple-system,sans-serif}
   .ak-ov.in .ak-sh{transform:none}
   .ak-hd{display:flex;align-items:flex-start;gap:10px}.ak-hd h3{margin:0;font-size:18px;flex:1}
   .ak-hd button{border:0;background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:2px 4px}
@@ -114,7 +114,7 @@
 
   function sheet(title, sub) {
     const ov = document.createElement("div"); ov.className = "ak-ov";
-    ov.innerHTML = `<div class="ak-sh"><div class="ak-hd"><h3>${esc(title)}</h3><span class="ak-act"></span></div><div class="ak-sub">${sub || ""}</div><div class="ak-top"></div><div class="ak-body"></div><button class="ak-done" type="button">完成</button></div>`;
+    ov.innerHTML = `<div class="ak-sh"><div class="ak-grab"></div><div class="ak-hd"><h3>${esc(title)}</h3><span class="ak-act"></span></div><div class="ak-sub">${sub || ""}</div><div class="ak-top"></div><div class="ak-body"></div><button class="ak-done" type="button">完成</button></div>`;
     document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("in"));
     // 視窗開著時，後面的頁面固定不動（不然左右滑時背景會跟著捲、觸發下拉更新）
     const y = window.scrollY, bs = document.body.style, keep = { position: bs.position, top: bs.top, left: bs.left, right: bs.right, width: bs.width };
@@ -123,6 +123,13 @@
     const close = () => { ov.classList.remove("in"); unlock(); setTimeout(() => ov.remove(), 280); flush().then(decorate); };
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
     ov.querySelector(".ak-done").onclick = close;
+    // 2026-12-03：拉住上面往下滑就收起（跟按完成一樣）
+    { const sh = ov.querySelector(".ak-sh"); let y0 = null, dy = 0, t0 = 0;
+      const grab = (e) => e.target.closest(".ak-grab,.ak-hd,.ak-sub") && !e.target.closest("button,input,a");
+      sh.addEventListener("touchstart", (e) => { if (!grab(e)) return; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); sh.style.transition = "none"; }, { passive: true });
+      sh.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
+      sh.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; sh.style.transition = ""; const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+        if (dy > 110 || fast) { sh.style.transform = "translateY(100%)"; close(); } else sh.style.transform = ""; }); }
     return { ov, body: ov.querySelector(".ak-body"), top: ov.querySelector(".ak-top"), act: ov.querySelector(".ak-act"), close };
   }
 

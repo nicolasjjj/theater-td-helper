@@ -450,7 +450,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-0300";</script>
+<script>window.TDH_VERSION="2026.12.03-0305";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -580,7 +580,7 @@
   function callRows(start, end, load, skip) {
     const rows = []; skip = skip || [];   // skip：這一檔不用裝車／卸車（人力需求裡選的）
     // 2026-12-03：裝車跟進場第一天同一天（第一天早段裝車）就不另外一列，等於進場人員第一天的工作
-    if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`裝車 ${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]})`, ""]); }
+    if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]}) 裝車`, ""]); /* 2026-12-03：日期放前面，跟拆台一樣 */ }
     if (start) {
       const d = new Date(start + "T00:00:00"), e = new Date((end || start) + "T00:00:00");
       for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
@@ -1796,7 +1796,7 @@
     await st.update("cases", id, { "裝車時間": { start: l }, "裝車時刻": t || "" });
     if (!dayChanged) return;   // 只改了幾點：表格不用動
     const ct = await st.getContent(id), d = day(l);
-    const table = (ct.table || []).map(q => T.ctKey(q[0]) === "裝車" ? [`裝車 ${d.getMonth() + 1}/${d.getDate()} (${"日一二三四五六"[d.getDay()]})`, q[1]] : q);
+    const table = (ct.table || []).map(q => T.ctKey(q[0]) === "裝車" ? [`${d.getMonth() + 1}/${d.getDate()} (${"日一二三四五六"[d.getDay()]}) 裝車`, q[1]] : q);
     await st.update("cases", id, { "內容": { notes: ct.notes, table } });
   }
   async function enable(onStep) {
@@ -3049,7 +3049,7 @@
   async function loadCT(r, isNew) {
     const d = r["進場日期"] || {}, ld = r["裝車時間"] || {};
     ct = { mode: isNew ? "new" : T.cfg.mode, rows: [], notes: null, orig: {} };
-    if (!isNew) { try { const x = await readCT(r); ct.rows = x.rows; ct.notes = x.notes; } catch (e) { if (T.cfg.mode === "google") throw e; ct.err = String(e.message || e); } } else ct.rows = T.callRows(d.start, d.end, ld.start).map(x => ({ key: "", a: x[0], b: "" }));
+    if (!isNew) { try { const x = await readCT(r); ct.rows = x.rows.map(q => { const m = String(q.a || "").match(/^\s*裝車\s+(\d{1,2}\/\d{1,2}.*)$/); return m ? Object.assign({}, q, { a: `${m[1].trim()} 裝車` }) : q; });   /* 舊的「裝車 11/29 (日)」→「11/29 (日) 裝車」 */ ct.notes = x.notes; } catch (e) { if (T.cfg.mode === "google") throw e; ct.err = String(e.message || e); } } else ct.rows = T.callRows(d.start, d.end, ld.start).map(x => ({ key: "", a: x[0], b: "" }));
     ct.rows.forEach(x => { ct.orig[x.key] = x.a + "\u0001" + x.b; });
     if (d.start) ct.rows.forEach(x => {   // 「Day 1」這類標籤 → 照進場日期換成「12/14 (一)」
       const m = String(x.a).match(/^day\s*(\d+)$/i); if (!m) return;
@@ -4787,7 +4787,7 @@
       if (kind === "akpick") el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-ak"><div class="tt-ak-h">記錄問了誰</div><div class="tt-ak-g">① 常找的</div><div class="tt-ak-cs"><span class="on">王小明</span><span class="on tap">陳大華</span><span>林小美</span></div><div class="tt-ak-g">② 偶爾找</div><div class="tt-ak-cs"><span>張阿凱</span><span>李安安</span></div></div></div>`);
       if (kind === "aktrack") el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-ak"><div class="tt-ak-h">問人紀錄</div>
         <div class="tt-ak-r"><b>王小明<small class="late">3 天前</small></b><i class="on">還沒回</i><i>可以</i><i>不行</i></div>
-        <div class="tt-ak-r slide"><em>排進 Call Time</em><b>陳大華<small>只有 3/5 可以</small></b><i>還沒回</i><i class="on y">可以</i><i>不行</i></div>
+        <div class="tt-ak-r slide"><em><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></em><b>陳大華<small>只有 3/5 可以</small></b><i>還沒回</i><i class="on y">可以</i><i>不行</i></div>
         <div class="tt-ak-r"><b>林小美</b><i>還沒回</i><i>可以</i><i class="on n">不行</i></div>
         <div class="tt-ak-more">＋ 記錄再問了誰</div></div></div>`);
       if (kind === "swipe") el.querySelector("p").insertAdjacentHTML("beforebegin", `<div class="tt-demo" aria-hidden="true"><div class="tt-ph"><div class="tt-pg back"><i></i><i></i><i></i></div><div class="tt-pg front"><b></b><i></i><i></i><i></i><i></i></div><span class="tt-fg"></span></div></div>`);
@@ -4907,9 +4907,9 @@
   .tt-ak-r{position:relative;display:flex;align-items:center;gap:4px;padding:7px 0;border-top:1px solid var(--line,#eee)}.tt-ak-r b{flex:1;min-width:0;font-weight:600;display:flex;flex-direction:column}.tt-ak-r b small{font-weight:400;font-size:10.5px;color:var(--muted,#888)}.tt-ak-r b small.late{color:#c0392b;font-weight:700}
   .tt-ak-r i{font-style:normal;font-size:11px;border:1px solid var(--line,#ddd);border-radius:999px;padding:2px 6px;color:var(--muted,#888)}.tt-ak-r i.on{background:var(--ink,#333);border-color:var(--ink,#333);color:var(--card,#fff)}.tt-ak-r i.on.y{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}.tt-ak-r i.on.n{background:#9b9b9b;border-color:#9b9b9b;color:#fff}
   .tt-ak-r.slide em{position:absolute;left:-12px;top:0;bottom:0;width:0;background:var(--accent);color:var(--accent-ink,#fff);font-style:normal;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;animation:ttSlideE 2.6s .6s infinite}
-  .tt-ak-r.slide b,.tt-ak-r.slide i{animation:ttSlideR 2.6s .6s infinite}
-  @keyframes ttSlideE{0%,15%{width:0}40%,70%{width:96px}90%,100%{width:0}}
-  @keyframes ttSlideR{0%,15%{transform:none}40%,70%{transform:translateX(84px)}90%,100%{transform:none}}
+  .tt-ak-r.slide b,.tt-ak-r.slide i{animation:ttSlideR 2.6s .6s infinite}.tt-ak-r.slide em svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  @keyframes ttSlideE{0%,15%{width:0}40%,70%{width:72px}90%,100%{width:0}}
+  @keyframes ttSlideR{0%,15%{transform:none}40%,70%{transform:translateX(60px)}90%,100%{transform:none}}
   .tt-ak-more{border-top:1px solid var(--line,#eee);padding-top:8px;text-align:center;color:var(--accent);font-weight:700}
   .tt-chat{width:100%;max-width:300px;border-radius:16px;overflow:hidden;border:1.5px solid var(--line,#ddd);background:#8ea4c4;font-size:13px;margin-top:12px}
   .tt-ch-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2b3a4f;color:#fff}.tt-ch-h .av{width:22px;height:22px;border-radius:50%;background:#c9d3e2}
@@ -6450,7 +6450,7 @@
   .ak-ov .ak-body{overscroll-behavior:contain}
   .ak-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}
   .ak-ov.in{background:rgba(0,0,0,.45)}
-  .ak-sh{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.25,1);font-family:"Noto Sans TC",-apple-system,sans-serif}
+  .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto;opacity:.9}.ak-sh{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.25,1);font-family:"Noto Sans TC",-apple-system,sans-serif}
   .ak-ov.in .ak-sh{transform:none}
   .ak-hd{display:flex;align-items:flex-start;gap:10px}.ak-hd h3{margin:0;font-size:18px;flex:1}
   .ak-hd button{border:0;background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:2px 4px}
@@ -6510,7 +6510,7 @@
 
   function sheet(title, sub) {
     const ov = document.createElement("div"); ov.className = "ak-ov";
-    ov.innerHTML = `<div class="ak-sh"><div class="ak-hd"><h3>${esc(title)}</h3><span class="ak-act"></span></div><div class="ak-sub">${sub || ""}</div><div class="ak-top"></div><div class="ak-body"></div><button class="ak-done" type="button">完成</button></div>`;
+    ov.innerHTML = `<div class="ak-sh"><div class="ak-grab"></div><div class="ak-hd"><h3>${esc(title)}</h3><span class="ak-act"></span></div><div class="ak-sub">${sub || ""}</div><div class="ak-top"></div><div class="ak-body"></div><button class="ak-done" type="button">完成</button></div>`;
     document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("in"));
     // 視窗開著時，後面的頁面固定不動（不然左右滑時背景會跟著捲、觸發下拉更新）
     const y = window.scrollY, bs = document.body.style, keep = { position: bs.position, top: bs.top, left: bs.left, right: bs.right, width: bs.width };
@@ -6519,6 +6519,13 @@
     const close = () => { ov.classList.remove("in"); unlock(); setTimeout(() => ov.remove(), 280); flush().then(decorate); };
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
     ov.querySelector(".ak-done").onclick = close;
+    // 2026-12-03：拉住上面往下滑就收起（跟按完成一樣）
+    { const sh = ov.querySelector(".ak-sh"); let y0 = null, dy = 0, t0 = 0;
+      const grab = (e) => e.target.closest(".ak-grab,.ak-hd,.ak-sub") && !e.target.closest("button,input,a");
+      sh.addEventListener("touchstart", (e) => { if (!grab(e)) return; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); sh.style.transition = "none"; }, { passive: true });
+      sh.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
+      sh.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; sh.style.transition = ""; const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+        if (dy > 110 || fast) { sh.style.transform = "translateY(100%)"; close(); } else sh.style.transform = ""; }); }
     return { ov, body: ov.querySelector(".ak-body"), top: ov.querySelector(".ak-top"), act: ov.querySelector(".ak-act"), close };
   }
 

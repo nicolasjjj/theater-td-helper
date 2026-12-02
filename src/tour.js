@@ -189,7 +189,7 @@
       if (kind === "akpick") el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-ak"><div class="tt-ak-h">記錄問了誰</div><div class="tt-ak-g">① 常找的</div><div class="tt-ak-cs"><span class="on">王小明</span><span class="on tap">陳大華</span><span>林小美</span></div><div class="tt-ak-g">② 偶爾找</div><div class="tt-ak-cs"><span>張阿凱</span><span>李安安</span></div></div></div>`);
       if (kind === "aktrack") el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-ak"><div class="tt-ak-h">問人紀錄</div>
         <div class="tt-ak-r"><b>王小明<small class="late">3 天前</small></b><i class="on">還沒回</i><i>可以</i><i>不行</i></div>
-        <div class="tt-ak-r slide"><em>排進 Call Time</em><b>陳大華<small>只有 3/5 可以</small></b><i>還沒回</i><i class="on y">可以</i><i>不行</i></div>
+        <div class="tt-ak-r slide"><em><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></em><b>陳大華<small>只有 3/5 可以</small></b><i>還沒回</i><i class="on y">可以</i><i>不行</i></div>
         <div class="tt-ak-r"><b>林小美</b><i>還沒回</i><i>可以</i><i class="on n">不行</i></div>
         <div class="tt-ak-more">＋ 記錄再問了誰</div></div></div>`);
       if (kind === "swipe") el.querySelector("p").insertAdjacentHTML("beforebegin", `<div class="tt-demo" aria-hidden="true"><div class="tt-ph"><div class="tt-pg back"><i></i><i></i><i></i></div><div class="tt-pg front"><b></b><i></i><i></i><i></i><i></i></div><span class="tt-fg"></span></div></div>`);
@@ -309,9 +309,9 @@
   .tt-ak-r{position:relative;display:flex;align-items:center;gap:4px;padding:7px 0;border-top:1px solid var(--line,#eee)}.tt-ak-r b{flex:1;min-width:0;font-weight:600;display:flex;flex-direction:column}.tt-ak-r b small{font-weight:400;font-size:10.5px;color:var(--muted,#888)}.tt-ak-r b small.late{color:#c0392b;font-weight:700}
   .tt-ak-r i{font-style:normal;font-size:11px;border:1px solid var(--line,#ddd);border-radius:999px;padding:2px 6px;color:var(--muted,#888)}.tt-ak-r i.on{background:var(--ink,#333);border-color:var(--ink,#333);color:var(--card,#fff)}.tt-ak-r i.on.y{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}.tt-ak-r i.on.n{background:#9b9b9b;border-color:#9b9b9b;color:#fff}
   .tt-ak-r.slide em{position:absolute;left:-12px;top:0;bottom:0;width:0;background:var(--accent);color:var(--accent-ink,#fff);font-style:normal;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;animation:ttSlideE 2.6s .6s infinite}
-  .tt-ak-r.slide b,.tt-ak-r.slide i{animation:ttSlideR 2.6s .6s infinite}
-  @keyframes ttSlideE{0%,15%{width:0}40%,70%{width:96px}90%,100%{width:0}}
-  @keyframes ttSlideR{0%,15%{transform:none}40%,70%{transform:translateX(84px)}90%,100%{transform:none}}
+  .tt-ak-r.slide b,.tt-ak-r.slide i{animation:ttSlideR 2.6s .6s infinite}.tt-ak-r.slide em svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  @keyframes ttSlideE{0%,15%{width:0}40%,70%{width:72px}90%,100%{width:0}}
+  @keyframes ttSlideR{0%,15%{transform:none}40%,70%{transform:translateX(60px)}90%,100%{transform:none}}
   .tt-ak-more{border-top:1px solid var(--line,#eee);padding-top:8px;text-align:center;color:var(--accent);font-weight:700}
   .tt-chat{width:100%;max-width:300px;border-radius:16px;overflow:hidden;border:1.5px solid var(--line,#ddd);background:#8ea4c4;font-size:13px;margin-top:12px}
   .tt-ch-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2b3a4f;color:#fff}.tt-ch-h .av{width:22px;height:22px;border-radius:50%;background:#c9d3e2}

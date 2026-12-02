@@ -176,7 +176,7 @@
     await st.update("cases", id, { "裝車時間": { start: l }, "裝車時刻": t || "" });
     if (!dayChanged) return;   // 只改了幾點：表格不用動
     const ct = await st.getContent(id), d = day(l);
-    const table = (ct.table || []).map(q => T.ctKey(q[0]) === "裝車" ? [`裝車 ${d.getMonth() + 1}/${d.getDate()} (${"日一二三四五六"[d.getDay()]})`, q[1]] : q);
+    const table = (ct.table || []).map(q => T.ctKey(q[0]) === "裝車" ? [`${d.getMonth() + 1}/${d.getDate()} (${"日一二三四五六"[d.getDay()]}) 裝車`, q[1]] : q);
     await st.update("cases", id, { "內容": { notes: ct.notes, table } });
   }
   async function enable(onStep) {

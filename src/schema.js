@@ -30,7 +30,7 @@
   function callRows(start, end, load, skip) {
     const rows = []; skip = skip || [];   // skip：這一檔不用裝車／卸車（人力需求裡選的）
     // 2026-12-03：裝車跟進場第一天同一天（第一天早段裝車）就不另外一列，等於進場人員第一天的工作
-    if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`裝車 ${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]})`, ""]); }
+    if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]}) 裝車`, ""]); /* 2026-12-03：日期放前面，跟拆台一樣 */ }
     if (start) {
       const d = new Date(start + "T00:00:00"), e = new Date((end || start) + "T00:00:00");
       for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);

@@ -625,7 +625,7 @@
   async function loadCT(r, isNew) {
     const d = r["進場日期"] || {}, ld = r["裝車時間"] || {};
     ct = { mode: isNew ? "new" : T.cfg.mode, rows: [], notes: null, orig: {} };
-    if (!isNew) { try { const x = await readCT(r); ct.rows = x.rows; ct.notes = x.notes; } catch (e) { if (T.cfg.mode === "google") throw e; ct.err = String(e.message || e); } } else ct.rows = T.callRows(d.start, d.end, ld.start).map(x => ({ key: "", a: x[0], b: "" }));
+    if (!isNew) { try { const x = await readCT(r); ct.rows = x.rows.map(q => { const m = String(q.a || "").match(/^\s*裝車\s+(\d{1,2}\/\d{1,2}.*)$/); return m ? Object.assign({}, q, { a: `${m[1].trim()} 裝車` }) : q; });   /* 舊的「裝車 11/29 (日)」→「11/29 (日) 裝車」 */ ct.notes = x.notes; } catch (e) { if (T.cfg.mode === "google") throw e; ct.err = String(e.message || e); } } else ct.rows = T.callRows(d.start, d.end, ld.start).map(x => ({ key: "", a: x[0], b: "" }));
     ct.rows.forEach(x => { ct.orig[x.key] = x.a + "\u0001" + x.b; });
     if (d.start) ct.rows.forEach(x => {   // 「Day 1」這類標籤 → 照進場日期換成「12/14 (一)」
       const m = String(x.a).match(/^day\s*(\d+)$/i); if (!m) return;

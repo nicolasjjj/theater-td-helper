@@ -114,6 +114,15 @@ async def main():
         await pg.click(".tt-next"); await pg.wait_for_timeout(500)
         hid = await pg.evaluate("[getComputedStyle(document.getElementById('fresh')).display, document.querySelector('.fsort') ? getComputedStyle(document.querySelector('.fsort')).display : 'none']"); print("FINDHIDE", hid); assert hid == ["none", "none"]
         ft = await pg.evaluate("[...document.querySelectorAll('#list .tag')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("FINDTAGS", ft); assert len(ft) > 0, ft
+        # 問人視窗：上面有一條槓槓，拉住往下滑就收起
+        await pg.evaluate("(id) => window.__tdh.asks.pick([id])", cid); await pg.wait_for_timeout(900)
+        assert await pg.locator(".ak-ov .ak-grab").count() == 1; await shot("7g_sheet_grab")
+        r = await pg.evaluate("""async () => { const sh = document.querySelector('.ak-sh'), g = sh.querySelector('.ak-grab'), b = g.getBoundingClientRect();
+          const tc = (y) => new Touch({ identifier: 1, target: g, clientX: b.left + 10, clientY: y });
+          const fire = (type, y) => g.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [tc(y)], changedTouches: [tc(y)] }));
+          fire('touchstart', b.top); for (let i = 1; i <= 8; i++) { fire('touchmove', b.top + i * 25); await new Promise(r => setTimeout(r, 30)); } fire('touchend', b.top + 200);
+          await new Promise(r => setTimeout(r, 600)); return !!document.querySelector('.ak-ov'); }""")
+        print("SHEET_AFTER_DRAG", r); assert r is False
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid); await pg.wait_for_timeout(2500)
         await pg.evaluate("[...document.querySelectorAll('.mg-h')].find(h=>h.textContent.includes('人力需求')).scrollIntoView()"); await shot("8_board_need")
         bt = await pg.evaluate("[...document.querySelectorAll('#mgBody .tg.nd')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("BOARDTAGS", bt)
@@ -191,14 +200,14 @@ async def main():
         await pg.locator('.nd-tg[data-sk="裝車"]').first.click(); await pg.wait_for_timeout(1500)
         l0 = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("LOADBACK", l0); assert l0 and l0[0].startswith("裝車"), l0
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(2500)
-        t0 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("LOADBACK_CT", t0); assert any(x.startswith("裝車") for x in t0), t0
+        t0 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("LOADBACK_CT", t0); assert "3/4 (四) 裝車" in t0, t0
         # 前一天裝車：勾選，日期自己算
         ck = lambda: pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"] .nd-chk').classList.contains('on')")
         assert await ck()
         await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(3000)
-        t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("UNLOAD", await ck(), t1); assert not await ck() and not any(x.startswith("裝車") for x in t1)
+        t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("UNLOAD", await ck(), t1); assert not await ck() and not any(("裝車" in x) for x in t1)
         await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(3000)
-        t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("RELOAD", await ck(), t1); assert await ck() and t1[0].startswith("裝車 3/4")
+        t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("RELOAD", await ck(), t1); assert await ck() and t1[0] == "3/4 (四) 裝車"
         await pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"]').scrollIntoView({block:'center'})"); await shot("14_loadchk")
         await pg.locator('.kv.ie[data-ie="loadp"]').click(); await pg.wait_for_timeout(500); await pg.fill("#ie_lp", "大稻埕倉庫"); await shot("14b_loadp")
         await pg.click('[data-ied="loadp"] [data-ok]'); await pg.wait_for_timeout(2500)
