@@ -462,3 +462,8 @@ for _a, _b in [('        clearArm = null; Object.assign(d, { off: false, tin: ""
 for _a, _b in [('    rows.forEach((r, i) => { if (meal.has(r)) return; const nx = rows[i + 1];\n', '    rows.forEach((r, i) => { if (meal.has(r)) return; const nx = rows[i + 1];\n      if (/^(裝車|卸車)$/.test(r.label)) { meal.set(r, { none: true }); return; }   // 2026-12-02：便當只算進場那幾天，裝車、卸車不算\n'), ('const mealTd = (r) => { const m = meal.get(r) || {}; if (m.skip) return "";', 'const mealTd = (r) => { const m = meal.get(r) || {}; if (m.skip) return ""; if (m.none) return `<td class="n ml"></td><td class="n ml"></td>`;')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁案子卡片：缺人標籤加上亮青（裝台）、洋紅（卸車）
+for _a, _b in [('.tag.c-purple{background:#7a5aa8}', '.tag.c-purple{background:#7a5aa8}\n  .tag.c-cyan{background:#0aa3b5}\n  .tag.c-magenta{background:#c03a8e}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-cyan{background:#22c3d6}:root:not([data-theme=light]) .tag.c-magenta{background:#d95aa8}}\n  :root[data-theme=dark] .tag.c-cyan{background:#22c3d6}:root[data-theme=dark] .tag.c-magenta{background:#d95aa8}')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
