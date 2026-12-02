@@ -177,6 +177,13 @@ async def main():
         sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
         assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":4}' in sv[0]
         await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("13_day_table")
+        # 裝車按「不用」再按回「要」：那一列要回來
+        await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(700)
+        await pg.locator('.nd-tg[data-sk="裝車"]').first.click(); await pg.wait_for_timeout(2500)
+        await pg.locator('.nd-tg[data-sk="裝車"]').first.click(); await pg.wait_for_timeout(1500)
+        l0 = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("LOADBACK", l0); assert l0 and l0[0].startswith("裝車"), l0
+        await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(2500)
+        t0 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("LOADBACK_CT", t0); assert any(x.startswith("裝車") for x in t0), t0
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
