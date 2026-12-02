@@ -110,6 +110,7 @@ async def main():
         await pg.click('.nd-row[data-k="裝台"] [data-d="1"]'); await pg.wait_for_timeout(300)
         nb2 = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("NEEDROW+", nb2.replace("\n"," / ")); assert "裝台缺3" in nb2
         pt = await pg.inner_text(".nd-pt"); print("NDPT", pt); assert "這天" in pt
+        al = await pg.evaluate("(()=>{const r=document.querySelector('.nd-auto .mg-tagrow');const a=r.children[0].getBoundingClientRect(),b=r.querySelector('button').getBoundingClientRect();return [a.top+a.height/2,b.top+b.height/2]})()"); print("ALIGN", al); assert abs(al[0]-al[1]) < 2
         await shot("9_need_live"); await pg.wait_for_timeout(1500)
         await pg.click('.nd-row[data-k="裝車"] .nd-tg'); await pg.wait_for_timeout(400); await shot("10_skip_load")
         assert await pg.locator('.nd-row.off[data-k="裝車"]').count() == 1
