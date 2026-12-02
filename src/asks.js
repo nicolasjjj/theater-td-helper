@@ -289,7 +289,10 @@
         const m = summary(c);
         // 2026-12-02：左邊改成「未回幾人・裝台再問幾人・拆台再問幾人…」（假設還沒回的人都可以，每一種各自扣掉未回的人數）
         const per = lackKinds(c), done = (c["Crew 狀態"] || []).includes("全部完成") || !Object.keys(per).length;
-        const asks = Object.entries(per).map(([k, n]) => [k, Math.max(0, n - m.wait)]).filter(x => x[1] > 0);
+        let asks = Object.entries(per).map(([k, n]) => [k, Math.max(0, n - m.wait)]).filter(x => x[1] > 0);
+        // 裝台、拆台再問的人數一樣 → 合併寫「裝拆再問」；不一樣才分開寫
+        const st = asks.find(x => x[0] === "裝台"), tr = asks.find(x => x[0] === "拆台");
+        if (st && tr && st[1] === tr[1]) asks = asks.filter(x => x !== tr).map(x => x === st ? ["裝拆", st[1]] : x);
         const moreTx = done ? `人都找齊了` : asks.length ? asks.map(([k, n]) => `${k}再問 <b>${n}</b> 人`).join("、") : `不用再問人`;
         const lack = Object.values(per).reduce((a, b) => Math.max(a, b), 0);
         const html = m.n ? `<span class="t">未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}、${moreTx}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰${lack ? `・缺 ${lack} 人` : ""}</span><span class="go">記錄 ›</span>`;
