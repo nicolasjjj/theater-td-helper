@@ -549,3 +549,7 @@ for _a, _b in [('  .tag.c-magenta{background:#c03a8e}', '  .tag.c-tea{background
 
 # 2026-12-03：「人都找齊了」改成「全部找齊」
 h = h.replace("人都找齊了", "全部找齊")
+
+# 2026-12-03：打卡有今天就直接跳到今天
+for _a, _b in [('      const el = document.querySelector(".day.today, .day.miss, .day.future");', '      const el = document.querySelector(".day.today") || document.querySelector(".day.miss, .day.future");   // 2026-12-03：有今天就直接跳到今天')]:
+    assert h.count(_a) == 1, _a; h = h.replace(_a, _b, 1)

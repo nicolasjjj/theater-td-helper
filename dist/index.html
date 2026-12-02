@@ -450,7 +450,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-0326";</script>
+<script>window.TDH_VERSION="2026.12.03-0329";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -8013,7 +8013,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     wire(c, rec, tmap);
     if (ptab === "punch" && scrolledFor !== c.id) {
       scrolledFor = c.id;
-      const el = document.querySelector(".day.today, .day.miss, .day.future");
+      const el = document.querySelector(".day.today") || document.querySelector(".day.miss, .day.future");   // 2026-12-03：有今天就直接跳到今天
       if (el && el !== document.querySelector(".day")) setTimeout(() => el.scrollIntoView({ block: "center" }), 50);
     }
   }
