@@ -52,9 +52,9 @@
   
   @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tg.nd.c-olive{background:#9bbf3c!important}}
   :root[data-theme=dark] .tg.nd.c-olive{background:#9bbf3c!important}
-  .tg.nd.c-blue{background:#4a86c5!important}.tg.nd.c-yellow{background:#c99412!important}.tg.nd.c-cyan{background:#0aa3b5!important}.tg.nd.c-orange{background:#d9662b!important}.tg.nd.c-gray{background:#7a746b!important}.tg.nd.c-tea{background:#84654d!important}.tg.nd.c-green{background:#3f9a5a!important}.tg.nd.c-purple{background:#7a5aa8!important}
-  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tg.nd.c-cyan{background:#22c3d6!important}:root:not([data-theme=light]) .tg.nd.c-tea{background:#b08e70!important;color:#111!important}}
-  :root[data-theme=dark] .tg.nd.c-cyan{background:#22c3d6!important}:root[data-theme=dark] .tg.nd.c-tea{background:#b08e70!important;color:#111!important}
+  .tg.nd.c-blue{background:#4a86c5!important}.tg.nd.c-yellow{background:#c99412!important}.tg.nd.c-cyan{background:#0aa3b5!important}.tg.nd.c-orange{background:#d9662b!important}.tg.nd.c-gray{background:#7a746b!important}.tg.nd.c-tea{background:#5a3f2c!important}.tg.nd.c-green{background:#3f9a5a!important}.tg.nd.c-purple{background:#7a5aa8!important}
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tg.nd.c-cyan{background:#22c3d6!important}:root:not([data-theme=light]) .tg.nd.c-tea{background:#89674a!important;color:#111!important}}
+  :root[data-theme=dark] .tg.nd.c-cyan{background:#22c3d6!important}:root[data-theme=dark] .tg.nd.c-tea{background:#89674a!important;color:#111!important}
   .mg-add{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:532px;bottom:calc(14px + env(safe-area-inset-bottom));border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:15px;font-weight:700;padding:13px;box-shadow:0 6px 18px rgba(0,0,0,.16);cursor:pointer}
   .mg-empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);padding:22px 12px;font-size:14px;line-height:1.7;margin-top:6px}
   .mg-back{border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:4px 0;margin:0 0 6px;cursor:pointer}
@@ -95,9 +95,9 @@
   .mg-tag.on.c-olive{background:#6b8e23;border-color:#6b8e23}
   @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .mg-tag.on.c-olive{background:#9bbf3c;border-color:#9bbf3c}}
   :root[data-theme=dark] .mg-tag.on.c-olive{background:#9bbf3c;border-color:#9bbf3c}
-  .mg-tag.on.c-cyan{background:#0aa3b5;border-color:#0aa3b5}.mg-tag.on.c-tea{background:#84654d;border-color:#84654d}
-  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .mg-tag.on.c-cyan{background:#22c3d6;border-color:#22c3d6}:root:not([data-theme=light]) .mg-tag.on.c-tea{background:#b08e70;border-color:#b08e70;color:#111}}
-  :root[data-theme=dark] .mg-tag.on.c-cyan{background:#22c3d6;border-color:#22c3d6}:root[data-theme=dark] .mg-tag.on.c-tea{background:#b08e70;border-color:#b08e70;color:#111}
+  .mg-tag.on.c-cyan{background:#0aa3b5;border-color:#0aa3b5}.mg-tag.on.c-tea{background:#5a3f2c;border-color:#5a3f2c}
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .mg-tag.on.c-cyan{background:#22c3d6;border-color:#22c3d6}:root:not([data-theme=light]) .mg-tag.on.c-tea{background:#89674a;border-color:#89674a;color:#111}}
+  :root[data-theme=dark] .mg-tag.on.c-cyan{background:#22c3d6;border-color:#22c3d6}:root[data-theme=dark] .mg-tag.on.c-tea{background:#89674a;border-color:#89674a;color:#111}
   .mg-tag.on.c-default{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .mg a{color:var(--accent)}
   .mg-dlg-f.ask{flex-wrap:wrap;align-items:center}
@@ -882,7 +882,7 @@
       let t = k; if (k === "裝台" && setupRows.length > 1) { const a = dn(it.rows[0]), z = dn(it.rows[it.rows.length - 1]); t = a > 0 && z > a ? `裝台D${a}–D${z}` : a > 0 ? `裝台D${a}` : "裝台"; }
       return `<i class="nd-kt">${t}</i>`; };
     const lab = (it) => { const r0 = it.rows[0], r1 = it.rows[it.rows.length - 1]; return kt(it) + `<span class="nd-dt">${it.rows.length > 1 ? `${esc(r0.a).replace(/\s+/g, "")}–${esc(r1.a).replace(/\s+/g, "")}` : esc(kt(it) ? String(r0.a || it.keys[0]).replace(/\s*(裝車|拆台)\s*/g, " ").trim() : (r0.a || it.keys[0]))}${it.rows.length > 1 ? " ▾" : ""}</span>`; };   // 日期一整行不換行
-    const KC = { "裝台": "#cf3a32", "演出": "#4a86c5", "拆台": "#c99412", "裝車": "#6b8e23", "卸車": "#84654d" };
+    const KC = { "裝台": "#cf3a32", "演出": "#4a86c5", "拆台": "#c99412", "裝車": "#6b8e23", "卸車": "#5a3f2c" };
     return items.map(it => {
       const keys = it.keys.join("|"), ld = it.kind === "裝車" || it.kind === "卸車";
       const kc = ` style="--kc:${KC[it.kind] || "transparent"}"`;
