@@ -101,6 +101,7 @@ async def main():
         await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2500); await shot("5_list")
         tg = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+getComputedStyle(x).backgroundColor+'|'+getComputedStyle(x).color)"); print("LISTTAGS", tg); assert any("c-yellow" in x for x in tg)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3500); await shot("7_find")
+        hid = await pg.evaluate("[getComputedStyle(document.getElementById('fresh')).display, document.querySelector('.fsort') ? getComputedStyle(document.querySelector('.fsort')).display : 'none']"); print("FINDHIDE", hid); assert hid == ["none", "none"]
         ft = await pg.evaluate("[...document.querySelectorAll('#list .tag')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("FINDTAGS", ft); assert any(x.startswith("裝拆缺2") for x in ft), ft
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid); await pg.wait_for_timeout(2500)
         await pg.evaluate("[...document.querySelectorAll('.mg-h')].find(h=>h.textContent.includes('人力需求')).scrollIntoView()"); await shot("8_board_need")
