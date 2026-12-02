@@ -105,6 +105,7 @@ async def main():
         cb = await pg.inner_text("#copy"); print("COPYBTN0", cb); assert cb == "先勾選案子"
         await pg.locator("#list .card").first.click(); await pg.wait_for_timeout(400); await shot("7b_find_sel")
         cb = await pg.inner_text("#copy"); print("COPYBTN1", cb); assert cb == "複製 1 則訊息"
+        cl = await pg.evaluate("[getComputedStyle(document.getElementById('clear')).display, getComputedStyle(document.getElementById('all')).display, document.getElementById('clear').textContent]"); print("CLEARBTN", cl); assert cl[0] != "none" and cl[1] == "none"
         await pg.locator("#list .card").first.click(); await pg.wait_for_timeout(300)
         await pg.evaluate("window.__tdh.runTour('find', null, true)"); await pg.wait_for_timeout(800)
         for _ in range(6):

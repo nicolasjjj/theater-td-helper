@@ -527,3 +527,13 @@ for _a, _b in [('[TD_NAME, ...window.__tdh.subNames(c.att || {})]', '{ all: [TD_
 for _a, _b in [('r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || (x.includes(a) && x.includes(b))) s.add(n); }); return s; };', 'r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || x.includes(a)) s.add(n); }); return s; };   // 2026-12-02：有來早段就有午餐、有來午段就有晚餐'), ('return !s || (s.includes(a) && s.includes(b)); }).length;', 'return !s || s.includes(a); }).length;')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁：有勾選時顯示「取消選取」
+for _a, _b in [('    $("clear").hidden = !n;\n', '    $("clear").hidden = !n;\n    $("findBar").classList.toggle("has-sel", !!n);   // 2026-12-02：有勾選時顯示「取消選取」、沒勾選時顯示「全選」\n')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-02 截圖卡片：「點一下關閉」提示更大、更清楚、停久一點
+for _a, _b in [('.shot-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:6px 14px;border-radius:999px;transition:opacity .4s}', '.shot-hint{position:fixed;bottom:calc(28px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;font-size:15.5px;font-weight:700;padding:11px 20px;border-radius:999px;transition:opacity .5s;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.25);animation:shotHintIn .35s ease}\n  @keyframes shotHintIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}'), ('<table class="shot-tb">${body}</table></div></div><div class="shot-hint">點一下關閉</div>`;', '<table class="shot-tb">${body}</table></div></div><div class="shot-hint">截好圖後，點一下畫面就關閉</div>`;'), ('setTimeout(() => { const t = o.querySelector(".shot-hint"); if (t) t.classList.add("gone"); }, 1600);', 'setTimeout(() => { const t = o.querySelector(".shot-hint"); if (t) t.classList.add("gone"); }, 4000);'), ('<div class="shot-hint">已經自動橫放，直接截圖・兩指可以放大・點一下關閉</div>', '<div class="shot-hint">已自動橫放，直接截圖・截好後點一下畫面關閉</div>'), ('const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 2400);', 'const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 4500);'), ('<div class="shot-in ${land ? "land" : ""}">${html}</div><div class="shot-hint">點一下關閉</div>`;', '<div class="shot-in ${land ? "land" : ""}">${html}</div><div class="shot-hint">截好圖後，點一下畫面就關閉</div>`;'), ('const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 1600);', 'const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 4000);')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

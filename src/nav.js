@@ -397,7 +397,7 @@
   T.haptic = haptic;
   // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
-  { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar #clear{display:none!important}#findView .tabs{display:none!important}"
+  { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar.has-sel #all{display:none!important}#findView .tabs{display:none!important}"
     + ".fnote{margin:10px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}"
     + ".fsteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;font-size:12.5px;color:var(--muted)}.fsteps span{display:inline-flex;align-items:center;gap:5px}.fsteps b{width:17px;height:17px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-size:11px;display:inline-flex;align-items:center;justify-content:center}"
     + "#list .card .msgl{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}#list .card pre{background:var(--sel,rgba(0,0,0,.04));border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px}#list .card.sel pre{border-style:solid;border-color:var(--accent)}"

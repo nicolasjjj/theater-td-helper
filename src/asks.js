@@ -71,6 +71,7 @@
   .ak-c.yes{border-color:#3f9a5a}.ak-c.no{opacity:.55}
   .ak-edit .ak-c{border-style:dashed}
   .ak-foot{display:flex;gap:8px;margin-top:12px}.ak-foot .ak-done{margin-top:0;flex:2}
+  .ak-skip.ak-skipt{flex:0 0 auto;background:var(--bg);padding:7px 14px;border-radius:999px;font-size:14px;color:var(--muted)}
   .ak-skip{flex:1;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer}
   .ak-done{margin-top:12px;width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:700;background:var(--accent);color:var(--accent-ink);cursor:pointer}
   .ak-row{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:var(--bg);font-size:13.5px;cursor:pointer;color:var(--ink)}
@@ -130,20 +131,18 @@
     try { await load(); } catch (e) { return; }
     const targets = caseIds.map(caseOf).filter(Boolean);
     if (!targets.length) return;
-    const s = sheet("要問誰？", `點名字就記成「問過・今天」${targets.length > 1 ? `（${targets.length} 檔一起記）` : ""}，再點一次取消。這次不想記就按「先不記錄」。`);
+    const s = sheet("要問誰？", `點名字就記成「問過・今天」${targets.length > 1 ? `（${targets.length} 檔一起記）` : ""}，再點一次取消。這次不想記就按右上角「跳過」。`);
     let q = "", editRing = false;
     // 先不記錄：剛剛點的都還原，直接關掉
     const snap = targets.map(c => JSON.stringify(c._asks));
-    { const done = s.ov.querySelector(".ak-done"), sk = document.createElement("button"); sk.type = "button"; sk.className = "ak-skip"; sk.textContent = "先不記錄";
-      const ft = document.createElement("div"); ft.className = "ak-foot"; done.before(ft); ft.append(sk, done);
+    // 2026-12-02：右上角原本的「分圈」拿掉（每個人的找人圈到資料庫改），改成「跳過」＝這次先不記錄
+    { const sk = document.createElement("button"); sk.type = "button"; sk.className = "ak-skip ak-skipt"; sk.textContent = "跳過"; s.act.appendChild(sk);
       sk.onclick = () => { if (T.haptic) T.haptic(); targets.forEach((c, i) => { if (JSON.stringify(c._asks) !== snap[i]) { c._asks = JSON.parse(snap[i]); saveCase(c); } }); s.close(); }; }
     s.top.innerHTML = `<input class="ak-q" placeholder="搜尋名字" autocomplete="off">`;
     s.top.querySelector("input").oninput = (e) => { q = e.target.value.trim(); draw(); };
-    const ringBtn = document.createElement("button"); ringBtn.type = "button"; s.act.appendChild(ringBtn);
-    ringBtn.onclick = () => { editRing = !editRing; draw(); };
+
     const asked = (p) => targets.every(c => (c._asks[p.id] || {}).st);
     const draw = () => {
-      ringBtn.textContent = editRing ? "分圈完成" : "分圈";
       s.body.classList.toggle("ak-edit", editRing);
       const ps = crew.filter(p => p["姓名"] && (q ? String(p["姓名"]).includes(q) : editRing || String(p["找人圈"] || "") !== OUT));
       const groups = RINGS.map(([k, t]) => [k, t, ps.filter(p => String(p["找人圈"] || "") === k)]).concat([["", "還沒分圈", ps.filter(p => !RINGS.some(r => r[0] === String(p["找人圈"] || "")) && String(p["找人圈"] || "") !== OUT)], ["", "沒在做劇場了", ps.filter(p => String(p["找人圈"] || "") === OUT)]]);
