@@ -256,6 +256,12 @@
     const wait = sts.filter(x => x.st === "ask"), late = wait.filter(x => daysAgo(x.at) >= 2).length;
     return { n: ids.length, yes: sts.filter(x => x.st === "yes").length, no: sts.filter(x => x.st === "no").length, wait: wait.length, late };
   }
+  // 還缺幾個人（從「還缺」標籤算）：全程、裝台、拆台是不同的人加起來；裝車、卸車通常是同一批人去，取比較大的那個
+  function lackOf(c) {
+    const n = {}; (c["Crew 狀態"] || []).forEach(t => { const x = String(t).match(/^(.+)缺(\d+)$/); if (x) n[x[1]] = (n[x[1]] || 0) + +x[2]; });
+    const main = (n["全程"] || 0) + (n["裝台"] || 0) + (n["拆台"] || 0) + (n["裝拆"] || 0);
+    return Math.max(main, n["裝車"] || 0, n["卸車"] || 0);
+  }
   let decoT = null, loadedOnce = false;
   function decorate() {
     if (!on()) return;
@@ -275,7 +281,10 @@
         let row = card.querySelector(".ak-row");
         if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
-        const html = m.n ? `<span class="t">已問 <b>${m.n}</b>・可以 ${m.yes}・不行 ${m.no}・未回 ${m.late ? `<span class="r">${m.wait}（${m.late} 超過 2 天）</span>` : m.wait}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        // 2026-12-02：左邊改成「未回幾人・還要再問幾人」（假設還沒回的人都可以）
+        const lack = lackOf(c), more = Math.max(0, lack - m.wait);
+        const moreTx = (c["Crew 狀態"] || []).includes("全部完成") || !lack ? `人都找齊了` : more ? `需要額外問 <b>${more}</b> 人` : `不用再問人`;
+        const html = m.n ? `<span class="t">未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}・${moreTx}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰${lack ? `・缺 ${lack} 人` : ""}</span><span class="go">記錄 ›</span>`;
         if (row.innerHTML !== html) row.innerHTML = html;
       });
     }
