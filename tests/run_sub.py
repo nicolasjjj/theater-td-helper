@@ -99,8 +99,9 @@ async def main():
         load = [r for r in rows if "裝車" in r][0]; assert load.split("|")[1].startswith("O"), load
         await pg.click("#shotLayer"); await pg.wait_for_timeout(400)
         await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2500); await shot("5_list")
-        tg = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+getComputedStyle(x).backgroundColor+'|'+getComputedStyle(x).color)"); print("LISTTAGS", tg); assert any("c-yellow" in x for x in tg)
+        tg = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+getComputedStyle(x).backgroundColor+'|'+getComputedStyle(x).color)"); print("LISTTAGS", tg); assert any("c-red" in x for x in tg)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3500); await shot("7_find")
+        ac = await pg.evaluate("(()=>{const c=document.querySelector('#list .card'),a=c.querySelector('.tblBtn').getBoundingClientRect(),m=c.querySelector('.meta').getBoundingClientRect(),k=c.querySelector('.cact').getBoundingClientRect();return [Math.round(a.top+a.height/2),Math.round((m.top+k.bottom)/2)]})()"); print("ARROWC", ac); assert abs(ac[0]-ac[1]) <= 4
         cb = await pg.inner_text("#copy"); print("COPYBTN0", cb); assert cb == "先勾選案子"
         await pg.locator("#list .card").first.click(); await pg.wait_for_timeout(400); await shot("7b_find_sel")
         cb = await pg.inner_text("#copy"); print("COPYBTN1", cb); assert cb == "複製 1 則訊息"
@@ -110,6 +111,9 @@ async def main():
             if await pg.locator(".tt-chat").count(): break
             await pg.click(".tt-next"); await pg.wait_for_timeout(600)
         await pg.wait_for_timeout(900); await shot("7c_find_tour_chat"); print("CHAT", (await pg.inner_text(".tt-chat")).replace("\n"," / ")[:120]); assert await pg.locator(".tt-chat").count() == 1
+        await pg.click(".tt-next"); await pg.wait_for_timeout(700); await shot("7d_tour_akrow"); print("AKROW", await pg.inner_text(".tdh-tour h2"))
+        await pg.click(".tt-next"); await pg.wait_for_timeout(900); await shot("7e_tour_akpick"); print("AKPICK", await pg.locator(".tt-ak-cs").count())
+        await pg.click(".tt-next"); await pg.wait_for_timeout(1800); await shot("7f_tour_aktrack"); print("AKTRACK", await pg.locator(".tt-ak-r").count())
         await pg.click(".tt-next"); await pg.wait_for_timeout(500)
         hid = await pg.evaluate("[getComputedStyle(document.getElementById('fresh')).display, document.querySelector('.fsort') ? getComputedStyle(document.querySelector('.fsort')).display : 'none']"); print("FINDHIDE", hid); assert hid == ["none", "none"]
         ft = await pg.evaluate("[...document.querySelectorAll('#list .tag')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("FINDTAGS", ft); assert any(x.startswith("裝拆缺2") for x in ft), ft

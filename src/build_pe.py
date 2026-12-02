@@ -512,3 +512,8 @@ for _a, _b in [('<div class="sum"><span class="when"></span><button type="button
 for _a, _b in [('<h1>Call人訊息複製</h1>', '<h1>找人</h1>'), ('<div class="csum"><span class="when"></span><button type="button" class="peekBtn">${openInfo.has(i.key) ? "收起" : "看訊息"}</button></div>', '<div class="csum"><span class="when"></span></div><div class="cact"><button type="button" class="peekBtn">${openInfo.has(i.key) ? "收起訊息" : "看訊息"}</button></div>')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁：「✎ 改內容・已改」統一改成「修改內容」
+for _a, _b in [('el.innerHTML = `<div class="bk-h"><span>${i.note ? "✎ 改內容・已改" : "✎ 改內容"}</span></div>`;', 'el.innerHTML = `<div class="bk-h"><span>修改內容</span></div>`;')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

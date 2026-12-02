@@ -111,10 +111,13 @@
       ["#punchView #exList", "支出明細", "依日期排好；建立時段表試算表時，會一起寫進「支出明細表」。"],
     ],
     find: () => [
-      ["#list .card", "點卡片就是勾選", "這裡只會出現還缺人的案子（人都找齊了就不會出現）。可以一次勾好幾張。勾了之後卡片會展開要複製的訊息；訊息右下角「✎ 改內容」可以補充文字，主要訊息不會被改到。"],
+      ["#list .card", "點卡片就是勾選", "這裡只會出現還缺人的案子（人都找齊了就不會出現）。可以一次勾好幾張。勾了之後卡片會展開要複製的訊息；訊息右下角「修改內容」可以補充文字，主要訊息不會被改到。"],
       ["#list .card .peekBtn", "看訊息", "還不想勾、只想先看訊息內容，點這裡展開，再點一次收起。"],
       ["#list .card .tblBtn", "看排班", "案名旁邊的 › 會跳到這個案子的看板，看 Call Time 排了誰。"],
       [null, "貼給要問的人", "按下面「複製」之後，打開 LINE 或 Messenger，在要問的人（或群組）的對話框長按 →「貼上」送出，就是這個樣子。", "chat"],
+      ["#list .card .ak-row", "問人紀錄", "傳出去之後，回來點這裡記錄問了誰。這裡會一直顯示「已問幾人　未回幾人」。"],
+      [null, "記錄問了誰", "打開後按「記錄問了誰」，名單照你的找人圈分好，點名字就算問過；再點一次取消。", "akpick"],
+      [null, "誰回了、誰還沒回", "對方回了就點「可以」或「不行」；排進 Call Time 的人會自動算「可以」。超過 2 天沒回會標紅。點名字可以寫註記（例如只有 3/5 可以）。往右滑直接排進 Call Time，往左滑刪掉這筆紀錄。", "aktrack"],
     ],
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
@@ -182,6 +185,13 @@
         const e2 = (x) => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
         el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-chat"><div class="tt-ch-h"><span class="av"></span><b>王小明</b></div><div class="tt-ch-b"><div class="tt-ch-msg">${e2(msg.split("\n").slice(0, 6).join("\n"))}</div><small>已讀</small></div><div class="tt-ch-in"><span>Aa</span></div></div></div>`);
       }
+      // 2026-12-02：問人紀錄視窗的示意圖
+      if (kind === "akpick") el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-ak"><div class="tt-ak-h">記錄問了誰</div><div class="tt-ak-g">① 常找的</div><div class="tt-ak-cs"><span class="on">王小明</span><span class="on tap">陳大華</span><span>林小美</span></div><div class="tt-ak-g">② 偶爾找</div><div class="tt-ak-cs"><span>張阿凱</span><span>李安安</span></div></div></div>`);
+      if (kind === "aktrack") el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-ak"><div class="tt-ak-h">問人紀錄</div>
+        <div class="tt-ak-r"><b>王小明<small class="late">3 天前</small></b><i class="on">還沒回</i><i>可以</i><i>不行</i></div>
+        <div class="tt-ak-r slide"><em>排進 Call Time</em><b>陳大華<small>只有 3/5 可以</small></b><i>還沒回</i><i class="on y">可以</i><i>不行</i></div>
+        <div class="tt-ak-r"><b>林小美</b><i>還沒回</i><i>可以</i><i class="on n">不行</i></div>
+        <div class="tt-ak-more">＋ 記錄再問了誰</div></div></div>`);
       if (kind === "swipe") el.querySelector("p").insertAdjacentHTML("beforebegin", `<div class="tt-demo" aria-hidden="true"><div class="tt-ph"><div class="tt-pg back"><i></i><i></i><i></i></div><div class="tt-pg front"><b></b><i></i><i></i><i></i><i></i></div><span class="tt-fg"></span></div></div>`);
       if (kind === "todo") {
         const items = [["cases", "建立你的第一個案子", "填案名和進場日期就好；劇團、場館打字搜尋，沒有的當場新增"]];
@@ -291,6 +301,18 @@
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
   .tt-demo{display:flex;justify-content:center;margin:2px 0 14px}
+  .tt-ak{width:100%;max-width:310px;margin-top:12px;border-radius:16px;border:1.5px solid var(--line,#ddd);background:var(--card,#fff);padding:10px 12px;font-size:12.5px;text-align:left;overflow:hidden}
+  .tt-ak-h{font-weight:700;font-size:13.5px;margin-bottom:6px}.tt-ak-g{color:var(--muted,#888);font-size:11.5px;margin:6px 0 4px}
+  .tt-ak-cs{display:flex;flex-wrap:wrap;gap:6px}.tt-ak-cs span{border:1.5px solid var(--line,#ddd);border-radius:999px;padding:3px 10px}.tt-ak-cs span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .tt-ak-cs span.tap{animation:ttTap 1.6s .4s infinite}
+  @keyframes ttTap{0%,100%{transform:none}10%{transform:scale(.9)}20%{transform:none}}
+  .tt-ak-r{position:relative;display:flex;align-items:center;gap:4px;padding:7px 0;border-top:1px solid var(--line,#eee)}.tt-ak-r b{flex:1;min-width:0;font-weight:600;display:flex;flex-direction:column}.tt-ak-r b small{font-weight:400;font-size:10.5px;color:var(--muted,#888)}.tt-ak-r b small.late{color:#c0392b;font-weight:700}
+  .tt-ak-r i{font-style:normal;font-size:11px;border:1px solid var(--line,#ddd);border-radius:999px;padding:2px 6px;color:var(--muted,#888)}.tt-ak-r i.on{background:var(--ink,#333);border-color:var(--ink,#333);color:var(--card,#fff)}.tt-ak-r i.on.y{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}.tt-ak-r i.on.n{background:#9b9b9b;border-color:#9b9b9b;color:#fff}
+  .tt-ak-r.slide em{position:absolute;left:-12px;top:0;bottom:0;width:0;background:var(--accent);color:var(--accent-ink,#fff);font-style:normal;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;animation:ttSlideE 2.6s .6s infinite}
+  .tt-ak-r.slide b,.tt-ak-r.slide i{animation:ttSlideR 2.6s .6s infinite}
+  @keyframes ttSlideE{0%,15%{width:0}40%,70%{width:96px}90%,100%{width:0}}
+  @keyframes ttSlideR{0%,15%{transform:none}40%,70%{transform:translateX(84px)}90%,100%{transform:none}}
+  .tt-ak-more{border-top:1px solid var(--line,#eee);padding-top:8px;text-align:center;color:var(--accent);font-weight:700}
   .tt-chat{width:100%;max-width:300px;border-radius:16px;overflow:hidden;border:1.5px solid var(--line,#ddd);background:#8ea4c4;font-size:13px;margin-top:12px}
   .tt-ch-h{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2b3a4f;color:#fff}.tt-ch-h .av{width:22px;height:22px;border-radius:50%;background:#c9d3e2}
   .tt-ch-b{display:flex;flex-direction:column;align-items:flex-end;padding:12px 10px 10px;gap:3px}
