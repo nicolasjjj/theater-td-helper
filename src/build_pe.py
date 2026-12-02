@@ -467,3 +467,8 @@ for _a, _b in [('    rows.forEach((r, i) => { if (meal.has(r)) return; const nx 
 for _a, _b in [('.tag.c-purple{background:#7a5aa8}', '.tag.c-purple{background:#7a5aa8}\n  .tag.c-cyan{background:#0aa3b5}\n  .tag.c-magenta{background:#c03a8e}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-cyan{background:#22c3d6}:root:not([data-theme=light]) .tag.c-magenta{background:#d95aa8}}\n  :root[data-theme=dark] .tag.c-cyan{background:#22c3d6}:root[data-theme=dark] .tag.c-magenta{background:#d95aa8}')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁案子卡片：裝車改橄欖綠
+for _a, _b in [('  .tag.c-cyan{background:#0aa3b5}', '  .tag.c-olive{background:#6b8e23}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-olive{background:#9bbf3c}}\n  :root[data-theme=dark] .tag.c-olive{background:#9bbf3c}\n  .tag.c-cyan{background:#0aa3b5}')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
