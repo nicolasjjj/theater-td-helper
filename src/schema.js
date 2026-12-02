@@ -108,7 +108,10 @@
       if (v && typeof v === "object") {
         segs = {};
         DAY_SEG.forEach(x => { const nd = +v[x] || 0, hv = ns.filter(n => { const sl = slotOf(n, r.a); return !sl || sl === "全天" || sl.includes(x); }).length; segs[x] = { need: nd, have: hv, short: Math.max(0, nd - hv) }; sh = Math.max(sh, segs[x].short); });
-      } else { sh = Math.max(0, tot - ns.length); if (isDay(r.a) && ns.some(n => !isFull(n, r.a))) partial.push(String(r.a).replace(/\s*\(.*$/, "").trim()); }
+      } else if (isDay(r.a) && ns.some(n => !isFull(n, r.a))) {
+        // 2026-12-03：有人只來部分時段 → 早、午、晚每一段都要湊滿這個人數，不同的人補不同的洞
+        segs = {}; DAY_SEG.forEach(x => { const hv = ns.filter(n => { const sl = slotOf(n, r.a); return !sl || sl === "全天" || sl.includes(x); }).length; segs[x] = { need: tot, have: hv, short: Math.max(0, tot - hv) }; sh = Math.max(sh, segs[x].short); });
+      } else sh = Math.max(0, tot - ns.length);
       short[kind] = Math.max(short[kind], sh); have[k] = ns.length;
       return tot ? { cur: ns.length, tot, short: sh, kind, segs } : { cur: ns.length, tot: 0, short: 0, kind, segs };
     });

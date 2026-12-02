@@ -168,6 +168,9 @@
   .mg-nm.me.sub small{margin:0 8px 0 0;padding:3px 7px;align-self:stretch;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);display:flex;align-items:center;font-size:12px}
   .mg-nm.me.sub{line-height:1.3}
   .mg-nm.me.sub.tbd{border-style:dashed;color:var(--muted);font-weight:600}
+  .pk-days{display:flex;flex-direction:column;gap:12px;margin:6px 0 4px}.pk-day b{display:block;font-size:14px;font-weight:700;margin-bottom:6px}.pk-cs{display:flex;flex-wrap:wrap;gap:6px}
+  .pk-c{min-height:0;min-width:0;line-height:1.3;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;border-radius:999px;padding:5px 12px;cursor:pointer}.pk-c.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .pk-c.tbd,.pk-c.off{color:var(--muted);border-style:dashed}.pk-c.tbd.on,.pk-c.off.on{background:var(--muted);border-color:var(--muted);border-style:solid;color:var(--card)}
   .pk-subs{display:grid;gap:6px;margin-top:8px}.pk-subs label{display:grid;grid-template-columns:7.2em 1fr;align-items:center;gap:10px;font-size:13.5px}.pk-subs label b{font-weight:600}.pk-subs input{flex:1;min-width:0;min-height:0}
   .mg-nm .mg-sl{font-size:11px;font-weight:700;margin-left:4px;padding:0 5px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff);line-height:1.5}
   .cf-row{position:relative;align-items:center!important}
@@ -188,7 +191,8 @@
   .nd-pt{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e0a030 16%,transparent);font-size:12.5px;line-height:1.5}
   .nd-mode{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}.nd-mode button{flex:1;border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);padding:7px 0;cursor:pointer}.nd-mode button.on{background:var(--accent);color:var(--accent-ink,#fff)}
   .nd-dk{cursor:pointer;display:flex;flex-direction:column;line-height:1.25;flex-basis:6.2em!important}.nd-dk small{font-size:11.5px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:2px;flex-wrap:wrap}.nd-segt{border:0;background:transparent;color:var(--accent);font:inherit;font-size:11.5px;font-weight:700;padding:0;cursor:pointer}.nd-dk .nd-tg.sm{margin-left:6px}
-  .nd-segh{border-bottom:0!important;padding-bottom:0!important}.nd-seg .nd-sk{padding-left:14px;color:var(--muted);font-weight:600}
+  .nd-segs{display:flex;align-items:center;gap:6px;padding:0 0 9px 0;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .nd-row.nd-day:has(+ .nd-segs){border-bottom:0}
   .nd-auto .mg-tagrow{margin-top:10px;align-items:center}.nd-auto .mg-tagrow>span{padding-top:0}.nd-auto .mg-tagrow>div{align-items:center}
   .nd-ov{color:var(--warn,#c0612b)!important;font-weight:700}
   .nd-tg{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 9px;margin-left:8px;cursor:pointer}.nd-tg.sm{padding:1px 7px;font-size:11px}
@@ -847,7 +851,7 @@
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
-  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・點「分三段」可以分別設早、午、晚；只來部分時段的人只算他有來的那幾段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就按「不用」";
+  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・有人只來部分時段：早、午、晚每一段都要湊滿這個人數，不同的人可以補不同的洞（實際出缺席照打卡）\n・那天只有某幾段要人（例如只有早午）：點「只有某幾段」，勾要人的時段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就按「不用」";
   const NDK_COL = { "裝台": "cyan", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "magenta" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">人數超過</em>` : `<em>找齊</em>`;
   const ndStep = (n, attrs) => `<div class="nd-st"${attrs}><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>`;
@@ -870,10 +874,12 @@
       const keys = it.keys.join("|"), ld = it.kind === "裝車" || it.kind === "卸車";
       if (ld && skip.includes(it.kind)) return `<div class="nd-row off" data-keys="${esc(keys)}"><span class="nd-k">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span><button type="button" class="nd-tg" data-sk="${it.kind}">要${it.kind}</button></div>`;
       const cur = it.info.reduce((a, x) => Math.max(a, x.cur || 0), 0), sh = it.info.reduce((a, x) => Math.max(a, x.short || 0), 0);
-      const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${it.rows.length > 1 ? " ▾" : ""}<small>${sub(it)}${ld ? `<button type="button" class="nd-tg sm" data-sk="${it.kind}">不用</button>` : ` · <button type="button" class="nd-segt" data-keys="${esc(keys)}">${it.simple ? "分三段" : "整天"}</button>`}</small></span>`;
+      const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${it.rows.length > 1 ? " ▾" : ""}<small>${sub(it)}${ld ? `<button type="button" class="nd-tg sm" data-sk="${it.kind}">不用</button>` : it.kind === "拆台" ? "" : ` · <button type="button" class="nd-segt" data-keys="${esc(keys)}">${it.simple ? "只有某幾段" : "整天"}</button>`}</small></span>`;
       if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}">${head}${ndStep(+it.v || 0, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
-      const sg = (it.info[0] || {}).segs || {};
-      return `<div class="nd-row nd-day nd-segh" data-keys="${esc(keys)}">${head}</div>` + T.DAY_SEG.map(x => { const n = +(it.v[x] || 0), g = sg[x] || { have: 0, short: 0 }; return `<div class="nd-row nd-seg" data-keys="${esc(keys)}" data-s="${x}"><span class="nd-k nd-sk">${x}</span>${ndStep(n, "")}${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(g.have, n, g.short, it.kind)}</span></div>`; }).join("");
+      // 只來某幾段：一個人數＋勾哪幾段要人（例如第四天只有早午）；每一段都要湊滿這個人數
+      const n = T.dayTot(it.v), on = T.DAY_SEG.filter(x => +(it.v[x] || 0) > 0);
+      return `<div class="nd-row nd-day" data-keys="${esc(keys)}">${head}${ndStep(n, "")}${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`
+        + `<div class="nd-segs" data-keys="${esc(keys)}">${T.DAY_SEG.map(x => `<button type="button" class="nd-sg${on.includes(x) || !n ? " on" : ""}" data-s="${x}">${x}</button>`).join("")}<span>這天要人的時段</span></div>`;
     }).join("");
   }
   function needAutoHtml(need, calc, stt, rows, open) {
@@ -912,8 +918,11 @@
     const hook = () => {
       root.querySelectorAll(".nd-mode button").forEach(b => b.onclick = () => { const m = b.dataset.m === "day" ? "day" : ""; if (m === need.mode) return; need.mode = m; if (m) fillDays(); if (T.haptic) T.haptic(); draw(other()); });
       if (need.mode === "day") {
-        root.querySelectorAll(".nd-day .nd-st button, .nd-seg .nd-st button").forEach(b => b.onclick = () => { const row = b.closest(".nd-row"), keys = row.dataset.keys.split("|"), sg = row.dataset.s, d = +b.dataset.d;
-          keys.forEach(k => { const v = need.days[k]; if (sg) { const o = typeof v === "object" && v ? v : { "早": +v || 0, "午": +v || 0, "晚": +v || 0 }; o[sg] = Math.max(0, Math.min(30, (+o[sg] || 0) + d)); need.days[k] = o; } else need.days[k] = Math.max(0, Math.min(30, (+v || 0) + d)); });
+        root.querySelectorAll(".nd-day .nd-st button").forEach(b => b.onclick = () => { const row = b.closest(".nd-row"), keys = row.dataset.keys.split("|"), d = +b.dataset.d;
+          keys.forEach(k => { const v = need.days[k]; if (typeof v === "object" && v) { const n = Math.max(0, Math.min(30, T.dayTot(v) + d)), on = T.DAY_SEG.filter(x => +(v[x] || 0) > 0); const o = {}; T.DAY_SEG.forEach(x => { o[x] = (on.length ? on.includes(x) : true) ? n : 0; }); need.days[k] = o; } else need.days[k] = Math.max(0, Math.min(30, (+v || 0) + d)); });
+          if (T.haptic) T.haptic(); draw(other()); });
+        root.querySelectorAll(".nd-sg").forEach(b => b.onclick = () => { const keys = b.closest(".nd-segs").dataset.keys.split("|"), x = b.dataset.s;
+          keys.forEach(k => { const v = need.days[k], n = T.dayTot(v) || 0, o = typeof v === "object" && v ? Object.assign({}, v) : { "早": n, "午": n, "晚": n }; const onNow = +(o[x] || 0) > 0; o[x] = onNow ? 0 : (n || 0); if (T.DAY_SEG.every(y => !(+o[y] > 0)) && n) o[x] = n; need.days[k] = o; });
           if (T.haptic) T.haptic(); draw(other()); });
         root.querySelectorAll(".nd-segt").forEach(b => b.onclick = (e) => { e.stopPropagation(); b.dataset.keys.split("|").forEach(k => { const v = need.days[k]; need.days[k] = typeof v === "object" && v ? T.dayTot(v) : { "早": +v || 0, "午": +v || 0, "晚": +v || 0 }; open.add(k); }); if (T.haptic) T.haptic(); draw(other()); });
         root.querySelectorAll(".nd-dk").forEach(el => el.onclick = (e) => { if (e.target.closest("button")) return; const k = el.dataset.open; open.has(k) ? open.delete(k) : open.add(k); draw(other()); });
@@ -1074,7 +1083,7 @@
           : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, slots, plan: () => r["人力分配"], excl: exclOf(r), stt }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
-      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => splitNames(x.b).filter(n => n !== ME), meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; }, isCrew || !Object.keys(need0).length || stt.includes("全部完成") ? null : (() => { const per = T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r)).rows; return (x, i) => { const g = per[i]; if (!g) return null; const k = T.ctKey(x.a), on = !att.off.includes(k) || att.sub ? 1 : 0; return { cur: g.cur + on, tot: g.tot + on, short: g.short }; }; })())}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
+      ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => { const sb = (T.subAt(T.attOf(r), T.ctKey(x.a)) || {}).name; return splitNames(x.b).filter(n => n !== ME && n !== sb); }, meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; }, isCrew || !Object.keys(need0).length || stt.includes("全部完成") ? null : (() => { const per = T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r)).rows; return (x, i) => { const g = per[i]; if (!g) return null; const k = T.ctKey(x.a), on = !att.off.includes(k) || att.sub ? 1 : 0; return { cur: g.cur + on, tot: g.tot + on, short: g.short }; }; })())}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
     const fmNames = [...new Set(ct.rows.flatMap(x => splitNames(x.b)).filter(n => n && n !== ME))];
     if (!isCrew) h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。卡片會自動縮放成一整張塞進畫面，手機直拿時字會偏小，打橫拿畫面會比較大、比較好截。")}</div>
       <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>${esc(window.TEAM ? window.TEAM() : "")}人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
@@ -1320,6 +1329,37 @@
     ov.appendChild(md); requestAnimationFrame(() => md.classList.add("in"));
     const B = md.querySelector("#meB"), shut = () => { md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
     md.querySelector("#meX").onclick = shut; md.onclick = (e) => { if (e.target === md) shut(); };
+    // 2026-12-03：負責人／TD：每一列直接選「我」「這一列已經排的人當代班」「代班還沒找到」「不在」
+    //   選了代班＝我那天不在，代班的人那天不算 Crew 人數（還缺會自動多 1）
+    if (r["職位"] !== "Crew") {
+      const pick = {}; keys.forEach(k => { const s0 = T.subAt(att, k); pick[k] = !s0 ? "@me" : s0.name ? s0.name : s0.tbd ? "@tbd" : "@off"; });
+      const drawT = () => {
+        B.innerHTML = `<div class="clabel">每一天誰帶${T.help("先把人排進表格，再回來選每一天誰帶。點那天排好的人＝他代你帶、你那天不在；代班的人那天不算 Crew，還缺會自動多 1 位。「還沒找到」＝代班還沒找到，表格會標出來、截圖那格是 O。「不在」＝那天不用你也不用代班。")}</div>
+          <div class="pk-days">${ct.rows.map((x, i) => { const k = keys[i], ns = splitNames(x.b).filter(n => n !== ME), cur = pick[k]; if (cur[0] !== "@" && !ns.includes(cur)) ns.unshift(cur);
+            const c = (v, t, cls) => `<button type="button" class="pk-c${cur === v ? " on" : ""}${cls ? " " + cls : ""}" data-k="${esc(k)}" data-v="${esc(v)}">${t}</button>`;
+            return `<div class="pk-day"><b>${esc(x.a || k)}</b><div class="pk-cs">${c("@me", "我")}${ns.map(n => c(n, esc(n), "sub")).join("")}${c("@tbd", "還沒找到", "tbd")}${c("@off", "不在", "off")}</div></div>`; }).join("")}</div>
+          <div class="mg-pkf"><button type="button" class="ghost" id="meC">取消</button><button type="button" class="pri" id="meOk">儲存</button></div>`;
+        B.querySelectorAll(".pk-c").forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; pick[k] = v;
+          // 選了某人當代班：他有排、而且我還在的其他天先不動；只在提示裡給一鍵套用
+          if (v[0] !== "@") { const more = keys.filter((k2, i2) => k2 !== k && pick[k2] === "@me" && splitNames(ct.rows[i2].b).includes(v)); if (more.length && T.toast) T.toast(`${v} 還有排 ${more.length} 天，要也讓他代可以一天一天點`); }
+          if (T.haptic) T.haptic(); drawT(); });
+        B.querySelector("#meC").onclick = shut;
+        B.querySelector("#meOk").onclick = async () => {
+          const ok = B.querySelector("#meOk"); ok.disabled = true; ok.textContent = "儲存中…";
+          const off = keys.filter(k => pick[k] !== "@me"), subs = {};
+          off.forEach(k => { if (pick[k] === "@tbd") subs[k] = ""; else if (pick[k][0] !== "@") subs[k] = pick[k]; });
+          const vals = { "我的出席": off.length ? JSON.stringify(Object.keys(subs).length ? { off, sub: "", subs } : { off, sub: "" }) : "" };
+          const names = [...new Set(Object.values(subs))];
+          if (off.length === keys.length && names.length === 1 && names[0] && Object.keys(subs).length === keys.length) vals["負責人姓名"] = names[0];   // 整檔都是同一位代班
+          else if (r["負責人姓名"] && T.subNames(att).includes(r["負責人姓名"])) vals["負責人姓名"] = null;
+          try {
+            await store().update("cases", id, vals); dirty = true; await loadKind("cases", true); shut(); if (T.toast) T.toast("已儲存"); keepScroll = true; caseBoard(id);
+            if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, off, att.off).catch(() => {});
+          } catch (e) { ok.disabled = false; ok.textContent = "儲存"; alert("沒存成功：" + ((e && e.message) || e)); }
+        };
+      };
+      drawT(); return;
+    }
     let subTxt = att.sub || "";
     // 每一天可以另外指定代班（2026-12-02：例如代班的人裝車那天不能到，另一位還沒找到 → 那天清空＝代班還沒找到）
     const rowSub = {}; Object.keys(att.subs || {}).forEach(k => { rowSub[k] = String(att.subs[k] || ""); });
