@@ -54,11 +54,13 @@
       });
       const segFrom = colL(C.prep), segTo = colL(C.dEnd - 1);
       a[C.total] = `=SUM(${segFrom}${rb}:${segTo}${rb})`;
-      a[C.pay] = p.flat !== null && p.flat !== undefined ? p.flat : `=IF(N(${colL(C.rate)}${ra})=0,"",${colL(C.total)}${ra}*${colL(C.rate)}${ra})`;
+      a[C.pay] = p.flat !== null && p.flat !== undefined ? p.flat
+        : p.subSeg ? `=(${colL(C.total)}${ra}-${p.subSeg})*N(${colL(C.rate)}${ra})+${p.subSeg * p.subRate}`   // 代班的段數比照 TD 時段費
+        : `=IF(N(${colL(C.rate)}${ra})=0,"",${colL(C.total)}${ra}*${colL(C.rate)}${ra})`;
       if (p.role === "TD") {
         a[C.send] = `=IF(${colL(C.pay)}${ra}="","",${colL(C.pay)}${ra}+N(${expRef}))`;
         a[C.note] = `=IF(N(${expRef})>0,"${lead}墊款 "&TEXT(${expRef},"#,##0")&" 元"&CHAR(10)&"詳見「${EXP_TAB}」分頁","")`;
-      } else a[C.send] = `=${colL(C.pay)}${ra}`;
+      } else { a[C.send] = `=${colL(C.pay)}${ra}`; if (p.subSeg) a[C.note] = `代班 ${fmtSeg(p.subSeg)} 段比照${lead}時段費 ${p.subRate}`; }
       rows.push(a, b);
       const la = Math.max(1, ...a.map(v => typeof v === "string" && !v.startsWith("=") ? lines(v) : 1));
       heights.push(Math.max(40, la * 16 + 10), 28);
