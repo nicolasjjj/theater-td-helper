@@ -170,7 +170,7 @@
   // 找人卡片：這一檔問了誰、誰還沒回
   function track(caseId) {
     const c = caseOf(caseId); if (!c) return;
-    const s = sheet(`問人進度・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。點名字可以註記他怎麼回，往右滑可以直接排進 Call Time，記錯了往左滑刪除。");
+    const s = sheet(`問人紀錄・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。點名字可以註記他怎麼回，往右滑可以直接排進 Call Time，記錯了往左滑刪除。");
     let order = null;   // 打開時排一次；標了可以／不行先留在原位，關掉再重排
     const draw = () => {
       const ids = [...new Set(Object.keys(c._asks).concat([...c._booked]))];
@@ -296,7 +296,7 @@
         const moreTx = done ? `人都找齊了` : asks.length ? asks.map(([k, n]) => `${k}再問 <b>${n}</b> 人`).join("、") : `不用再問人`;
         const lack = Object.values(per).reduce((a, b) => Math.max(a, b), 0);
         // 2026-12-02：冠佑覺得「再問幾人」太複雜 → 只顯示未回幾人
-        const html = m.n ? `<span class="t">未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        const html = m.n ? `<span class="t">未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}</span><span class="go">問人紀錄 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
         if (row.innerHTML !== html) row.innerHTML = html;
       });
     }
