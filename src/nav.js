@@ -346,7 +346,7 @@
           const tr = (c["劇團"] || []).map(id => nm(troupes, id, "劇團名稱")).filter(Boolean).join("、");
           const vn = (c["進場地點"] || []).map(id => nm(venues, id, "場館名稱")).filter(Boolean).join("、");
           const tags = c["Crew 狀態"] || [], done = tags.includes("全部完成"), need = tags.filter(x => /缺/.test(x));
-          const pill = stage === "find" ? (done ? `<span class="pill p-ok">人找齊了</span>` : `<span class="pill p-find">找人中</span>`) : stage === "live" ? `<span class="pill p-live">進場中</span>` : `<span class="pill p-close">等結案</span>`;
+          const pill = stage === "find" ? (done ? `<span class="pill p-ok">人都找齊了</span>` : `<span class="pill p-find">找人中</span>`) : stage === "live" ? `<span class="pill p-live">進場中</span>` : `<span class="pill p-close">等結案</span>`;
           const btn = stage === "find" ? `${done ? "" : `<button class="pri" data-go="find">找人</button>`}<button data-go="case">排班表</button>`
             : stage === "live" ? `<button class="pri" data-go="live">今天收工，打卡</button><button data-go="case">排班表</button>`
             : `<button class="pri" data-go="sheet">時段表</button><button data-go="give">對帳卡</button>`;
@@ -395,6 +395,14 @@
     } catch (e) {}
   }
   T.haptic = haptic;
+  // 2026-12-02：iPhone 會把 App 裡的欄位誤認成登入欄位，跳出「要使用密碼登入…嗎？」
+  // ① 所有輸入框都標成不要自動填寫 ② 欄位已經看不到（編輯框關掉、截圖）就把游標拿掉
+  const noFill = (el) => { if (el.dataset.nofill) return; el.dataset.nofill = "1"; if (!el.hasAttribute("autocomplete") || el.getAttribute("autocomplete") === "on") el.setAttribute("autocomplete", "off"); el.setAttribute("data-lpignore", "true"); el.setAttribute("data-1p-ignore", ""); };
+  const scanFill = (root) => { try { (root.querySelectorAll ? root : document).querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea").forEach(noFill); } catch (e) {} };
+  document.addEventListener("DOMContentLoaded", () => { scanFill(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (/^(INPUT|TEXTAREA)$/.test(n.tagName)) noFill(n); else scanFill(n); } }))).observe(document.body, { childList: true, subtree: true }); });
+  const dropHiddenFocus = () => { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && (!ae.offsetParent || ae.closest(".ie-ed:not(.open)"))) ae.blur(); };
+  document.addEventListener("click", () => setTimeout(dropHiddenFocus, 0), true);
+  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-shot], .shotBtn, #shotLayer")) { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } }, true);
   // 常按的按鈕：點下去輕輕震一下（iPhone 只在「點一下」時允許）。之後要加，往這裡加選擇器
   const HAPTIC_SEL = [
     ".tdh-tabbar button",                         // 底部分頁

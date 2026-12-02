@@ -80,9 +80,13 @@
     return { have, short, partial, rows: per, linked };
   }
   // 自動算出來的「還缺」標籤：手動的「人都找齊了」「人數尚未確認」留著
-  function needTags(stt, short) {
+  function needTags(stt, short, need) {
     const gap = NEED_AUTO.filter(k => short[k] > 0).map(k => `${k}缺${short[k]}`);
-    const keep = (stt || []).filter(t => !/缺\d+$/.test(t) && t !== "尚未開始" && !(gap.length && t === "全部完成"));   // 還缺人就不算找齊
+    let keep = (stt || []).filter(t => !/缺\d+$/.test(t) && t !== "尚未開始" && !(gap.length && t === "全部完成"));   // 還缺人就不算找齊
+    // 2026-12-02：有填需要幾人、而且不缺人 → 自動標「人都找齊了」
+    const sk = (need && Array.isArray(need.skip)) ? need.skip : [];
+    const tot = need ? NEED_AUTO.reduce((a, k) => a + (sk.includes(k) ? 0 : (+need[k] || 0)), 0) : 0;
+    if (!gap.length && tot > 0 && !keep.includes("全部完成")) keep = ["全部完成"].concat(keep);
     return gap.concat(keep);
   }
   // 舊的案子（只有手動標籤）：需要人數＝目前排到的人＋標籤上缺的人
