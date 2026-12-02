@@ -397,7 +397,9 @@
   T.haptic = haptic;
   // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
-  { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}"; document.head.appendChild(st); }
+  { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar #clear{display:none!important}#findView .tabs{display:none!important}"
+    + ".fsteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 12px;font-size:12.5px;color:var(--muted)}.fsteps span{display:inline-flex;align-items:center;gap:5px}.fsteps b{width:17px;height:17px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-size:11px;display:inline-flex;align-items:center;justify-content:center}"
+    + "#list .card .msgl{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}#list .card pre{background:var(--sel,rgba(0,0,0,.04));border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px}#list .card.sel pre{border-style:solid;border-color:var(--accent)}"; document.head.appendChild(st); }
   // 2026-12-02：iPhone 會把 App 裡的欄位誤認成登入欄位，跳出「要使用密碼登入…嗎？」
   // ① 所有輸入框都標成不要自動填寫 ② 欄位已經看不到（編輯框關掉、截圖）就把游標拿掉
   const noFill = (el) => { if (el.dataset.nofill) return; el.dataset.nofill = "1"; if (!el.hasAttribute("autocomplete") || el.getAttribute("autocomplete") === "on") el.setAttribute("autocomplete", "off"); el.setAttribute("data-lpignore", "true"); el.setAttribute("data-1p-ignore", ""); };

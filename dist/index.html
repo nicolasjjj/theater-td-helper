@@ -449,7 +449,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.02-1307";</script>
+<script>window.TDH_VERSION="2026.12.02-1315";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -4272,7 +4272,9 @@
   T.haptic = haptic;
   // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
-  { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}"; document.head.appendChild(st); }
+  { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar #clear{display:none!important}#findView .tabs{display:none!important}"
+    + ".fsteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 12px;font-size:12.5px;color:var(--muted)}.fsteps span{display:inline-flex;align-items:center;gap:5px}.fsteps b{width:17px;height:17px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-size:11px;display:inline-flex;align-items:center;justify-content:center}"
+    + "#list .card .msgl{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}#list .card pre{background:var(--sel,rgba(0,0,0,.04));border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px}#list .card.sel pre{border-style:solid;border-color:var(--accent)}"; document.head.appendChild(st); }
   // 2026-12-02：iPhone 會把 App 裡的欄位誤認成登入欄位，跳出「要使用密碼登入…嗎？」
   // ① 所有輸入框都標成不要自動填寫 ② 欄位已經看不到（編輯框關掉、截圖）就把游標拿掉
   const noFill = (el) => { if (el.dataset.nofill) return; el.dataset.nofill = "1"; if (!el.hasAttribute("autocomplete") || el.getAttribute("autocomplete") === "on") el.setAttribute("autocomplete", "off"); el.setAttribute("data-lpignore", "true"); el.setAttribute("data-1p-ignore", ""); };
@@ -4519,10 +4521,9 @@
       ["#punchView #exList", "支出明細", "依日期排好；建立時段表試算表時，會一起寫進「支出明細表」。"],
     ],
     find: () => [
-      ["#findView .tabs", "篩選", "只看全程或裝拆缺人的案子。"],
       ["#list .card", "點卡片就是勾選", "可以一次勾好幾張。勾好後，下面會出現「複製」按鈕，複製的訊息直接貼給你想問的人。"],
-      ["#list .card .bookBar", "加註文字內容", "想補充的話寫在這裡，會空一行接在找人訊息下面，主要訊息不會被改到。"],
-      ["#list .card .tblBtn", "目前人力", "跳到這個案子的看板，看 Call Time 排了誰。"],
+      ["#list .card .bookBar", "改訊息內容", "想補充的話寫在這裡，會空一行接在找人訊息下面，主要訊息不會被改到。"],
+      ["#list .card .tblBtn", "看排班", "跳到這個案子的看板，看 Call Time 排了誰。"],
     ],
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
@@ -6466,8 +6467,8 @@
         if (st && tr && st[1] === tr[1]) asks = asks.filter(x => x !== tr).map(x => x === st ? ["裝拆", st[1]] : x);
         const moreTx = done ? `人都找齊了` : asks.length ? asks.map(([k, n]) => `${k}再問 <b>${n}</b> 人`).join("、") : `不用再問人`;
         const lack = Object.values(per).reduce((a, b) => Math.max(a, b), 0);
-        // 2026-12-02：冠佑覺得「再問幾人」太複雜 → 只顯示未回幾人
-        const html = m.n ? `<span class="t">未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}</span><span class="go">問人紀錄 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
+        // 2026-12-02：冠佑覺得「再問幾人」太複雜 → 只顯示「已問幾人　未回幾人」
+        const html = m.n ? `<span class="t">已問 <b>${m.n}</b> 人　未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}</span><span class="go">問人紀錄 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰</span><span class="go">記錄 ›</span>`;
         if (row.innerHTML !== html) row.innerHTML = html;
       });
     }
@@ -6506,6 +6507,7 @@
     <button class="icon-btn" id="refresh">重新整理</button>
   </header>
   <div class="sub" id="fresh">讀取中…</div>
+  <div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2</b>按下面複製</span><span><b>3</b>貼給要問的人</span></div>
 
   <div class="tabs">
     <button class="tab on" data-f="all">全部</button>
@@ -6533,7 +6535,7 @@
     <div class="count" id="count">點卡片勾選</div>
     <button class="ghost" id="clear" hidden>取消選取</button>
     <button class="ghost" id="all">全選</button>
-    <button class="primary" id="copy" disabled>複製文字訊息</button>
+    <button class="primary" id="copy" disabled>先勾選案子</button>
   </div>
 </div>
 
@@ -6714,8 +6716,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         c.className = "card" + (selected.has(i.key) ? " sel" : ""); c.dataset.url = i.url || "";
         c.innerHTML = `<div class="check"></div>
           <div class="meta">${((tg) => { const a = tg.find(t => /^裝台缺\d+$/.test(t)), b = tg.find(t => /^拆台缺\d+$/.test(t)); return a && b && a.slice(3) === b.slice(3) ? tg.filter(t => t !== b).map(t => t === a ? "裝拆缺" + a.slice(3) : t) : tg; })(i.tags).map(t => `<span class="tag c-${(((window.__tdh.NEED_KINDS || []).find(n => t.startsWith(n[0] + "缺")) || [])[2]) || "gray"}">${t}</span>`).join("")}
-          <span class="case"></span></div><pre></pre><div class="info"></div>
-          <div class="cardBtns"><button class="tblBtn">目前人力</button><button class="bookBar"></button></div>`;
+          <span class="case"></span></div><div class="msgl">勾選後會複製這段訊息</div><pre></pre><div class="info"></div>
+          <div class="cardBtns"><button class="tblBtn">看排班</button><button class="bookBar"></button></div>`;
         c.querySelector(".case").textContent = i.title;
         c.querySelector("pre").textContent = i.text;
         fillInfo(c.querySelector(".info"), i);
@@ -6742,6 +6744,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const n = selected.size;
     $("count").innerHTML = n ? `已選 <b>${n}</b> 則` : "點卡片勾選";
     $("copy").disabled = !n;
+    $("copy").textContent = n ? `複製 ${n} 則訊息` : "先勾選案子";   // 2026-12-02：按鈕跟著狀態說下一步
     $("clear").hidden = !n;
     const allOn = shown.length && shown.every(i => selected.has(i.key));
     $("all").textContent = allOn ? "取消全選" : "全選";
@@ -6799,7 +6802,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   }
   // 卡片最下面：確定人選（Call Time 表格裡已經排的人）
   function fillBook(el, i) {
-    el.innerHTML = `<div class="bk-h"><span>${i.note ? "加註文字內容・已加註" : "加註文字內容"}</span></div>`;
+    el.innerHTML = `<div class="bk-h"><span>${i.note ? "改訊息內容・已改" : "改訊息內容"}</span></div>`;
   }
   const NOTE_K = "tdh.findNote";
   function noteMap() { try { return JSON.parse(localStorage.getItem(NOTE_K) || "{}") || {}; } catch (e) { return {}; } }

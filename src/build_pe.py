@@ -482,3 +482,13 @@ for _a, _b in [('  .tag.c-olive{background:#6b8e23}', '  .tag.c-red{background:#
 for _a, _b in [('<div class="meta">${i.tags.map(t =>', '<div class="meta">${((tg) => { const a = tg.find(t => /^裝台缺\\d+$/.test(t)), b = tg.find(t => /^拆台缺\\d+$/.test(t)); return a && b && a.slice(3) === b.slice(3) ? tg.filter(t => t !== b).map(t => t === a ? "裝拆缺" + a.slice(3) : t) : tg; })(i.tags).map(t =>')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁：三步驟小字、複製按鈕跟著狀態、卡片按鈕白話、標出會複製的訊息
+for _a, _b in [('<div class="sub" id="fresh">讀取中…</div>', '<div class="sub" id="fresh">讀取中…</div>\n  <div class="fsteps"><span><b>1</b>點卡片勾選要問的案子</span><span><b>2</b>按下面「複製」</span><span><b>3</b>貼給要問的人</span></div>'), ('    $("copy").disabled = !n;\n', '    $("copy").disabled = !n;\n    $("copy").textContent = n ? `複製 ${n} 則訊息` : "先勾選案子";   // 2026-12-02：按鈕跟著狀態說下一步\n'), ('<button class="tblBtn">目前人力</button>', '<button class="tblBtn">看排班</button>'), ('el.innerHTML = `<div class="bk-h"><span>${i.note ? "加註文字內容・已加註" : "加註文字內容"}</span></div>`;', 'el.innerHTML = `<div class="bk-h"><span>${i.note ? "改訊息內容・已改" : "改訊息內容"}</span></div>`;'), ('<span class="case"></span></div><pre></pre><div class="info"></div>', '<span class="case"></span></div><div class="msgl">勾選後會複製這段訊息</div><pre></pre><div class="info"></div>'), ('<button class="primary" id="copy" disabled>複製文字訊息</button>', '<button class="primary" id="copy" disabled>先勾選案子</button>')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-02 三步驟縮短成一行
+for _a, _b in [('<div class="fsteps"><span><b>1</b>點卡片勾選要問的案子</span><span><b>2</b>按下面「複製」</span><span><b>3</b>貼給要問的人</span></div>', '<div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2</b>按下面複製</span><span><b>3</b>貼給要問的人</span></div>')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
