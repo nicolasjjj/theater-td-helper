@@ -27,15 +27,15 @@
   const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const WK = "日一二三四五六";
   // 新案子的 Call Time 表格：裝車、每一天、卸車
-  function callRows(start, end, load) {
-    const rows = [];
-    if (load) { const l = new Date(load + "T00:00:00"); rows.push([`裝車 ${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]})`, ""]); }
+  function callRows(start, end, load, skip) {
+    const rows = []; skip = skip || [];   // skip：這一檔不用裝車／卸車（人力需求裡選的）
+    if (load && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`裝車 ${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]})`, ""]); }
     if (start) {
       const d = new Date(start + "T00:00:00"), e = new Date((end || start) + "T00:00:00");
       for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
       rows.push([`${e.getMonth() + 1}/${e.getDate()} (${WK[e.getDay()]}) 拆台`, ""]);   // 進場最後一天的拆台另外一列（拆台常常是另一批人）
     }
-    if (load) rows.push(["卸車", ""]);
+    if (load && !skip.includes("卸車")) rows.push(["卸車", ""]);
     return rows;
   }
   // 表格列的「身分」：裝車、卸車、拆台不管後面寫什麼日期都算同一列；其他列看日期（去掉星期）
@@ -64,7 +64,8 @@
     const extra = (r) => r ? names(r.b).filter(n => !W.has(n)).length : 0;
     const cnt = (r) => r ? names(r.b).length : 0;
     const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": cnt(row("裝車")), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒排人：預設拆台那一批人去
-    const short = {}; NEED_AUTO.forEach(k => { short[k] = Math.max(0, (+need[k] || 0) - have[k]); });
+    const skip = Array.isArray(need.skip) ? need.skip : [];   // 這一檔不用裝車／卸車
+    const short = {}; NEED_AUTO.forEach(k => { short[k] = skip.includes(k) ? 0 : Math.max(0, (+need[k] || 0) - have[k]); });
     const linked = !cnt(row("卸車")) && (+need["卸車"] || 0) === (+need["全程"] || 0) + (+need["拆台"] || 0);
     if (linked) short["卸車"] = 0;   // 卸車跟拆台同一批人：缺的已經算在拆台，不另外標
     Object.defineProperty(have, "_unload", { value: !!row("卸車"), enumerable: false });
@@ -73,7 +74,7 @@
     const per = rows.map(r => {
       let cur, tot;
       if (isDay(r.a)) { cur = full(r).length; tot = N("全程") + (setSet.has(r) ? N("裝台") : 0); }
-      else { const k = ctKey(r.a); if (k === "拆台") { cur = W.size + have[k]; tot = N("全程") + N(k); } else if (k === "裝車" || k === "卸車") { cur = have[k]; tot = N(k); } else return null; }
+      else { const k = ctKey(r.a); if (k === "拆台") { cur = W.size + have[k]; tot = N("全程") + N(k); } else if (k === "裝車" || k === "卸車") { if (skip.includes(k)) return null; cur = have[k]; tot = N(k); } else return null; }
       return tot ? { cur, tot, short: Math.max(0, tot - cur) } : null;
     });
     return { have, short, partial, rows: per, linked };
