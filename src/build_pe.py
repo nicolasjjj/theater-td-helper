@@ -472,3 +472,8 @@ for _a, _b in [('.tag.c-purple{background:#7a5aa8}', '.tag.c-purple{background:#
 for _a, _b in [('  .tag.c-cyan{background:#0aa3b5}', '  .tag.c-olive{background:#6b8e23}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-olive{background:#9bbf3c}}\n  :root[data-theme=dark] .tag.c-olive{background:#9bbf3c}\n  .tag.c-cyan{background:#0aa3b5}')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁案子卡片：拆台改紅色（跟裝拆的黃橘分開）
+for _a, _b in [('  .tag.c-olive{background:#6b8e23}', '  .tag.c-red{background:#cf3a32}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-red{background:#e5605a}}\n  :root[data-theme=dark] .tag.c-red{background:#e5605a}\n  .tag.c-olive{background:#6b8e23}')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

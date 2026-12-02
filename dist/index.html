@@ -62,6 +62,9 @@
   .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;color:var(--accent-ink,#fff);background:#7a746b}
   .tag.c-blue{background:#4a86c5}.tag.c-yellow{background:#c99412}.tag.c-green{background:#3f9a5a}
   .tag.c-orange{background:#d9662b}.tag.c-gray{background:#7a746b}.tag.c-purple{background:#7a5aa8}
+  .tag.c-red{background:#cf3a32}
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-red{background:#e5605a}}
+  :root[data-theme=dark] .tag.c-red{background:#e5605a}
   .tag.c-olive{background:#6b8e23}
   @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-olive{background:#9bbf3c}}
   :root[data-theme=dark] .tag.c-olive{background:#9bbf3c}
@@ -446,7 +449,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.02-1238";</script>
+<script>window.TDH_VERSION="2026.12.02-1242";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -547,7 +550,7 @@
 // 劇場幫幫｜資料欄位（劇場幫幫雲端；舊的 Notion、Google 試算表搬家時也照這份對應）
 // 欄位型別：title 標題、text 文字、number 數字、select 單選、multi 多選、rel:xxx 關聯、date 日期（可有結束日）、url 網址、checkbox 勾選、content 內文
 (() => {
-  const NEED_KINDS = [["全程", 6, "blue"], ["裝拆", 9, "yellow"], ["裝台", 6, "cyan"], ["拆台", 6, "orange"], ["裝車", 3, "olive"], ["卸車", 3, "magenta"]];
+  const NEED_KINDS = [["全程", 6, "blue"], ["裝拆", 9, "yellow"], ["裝台", 6, "cyan"], ["拆台", 6, "red"], ["裝車", 3, "olive"], ["卸車", 3, "magenta"]];
   const STATUS = [["尚未開始", "gray"], ["等待製作確認", "gray"], ["全部完成", "default"]];
   NEED_KINDS.forEach(([k, n, c]) => { for (let i = 1; i <= n; i++) STATUS.push([`${k}缺${i}`, c]); });
   const AREAS = ["雙北地區", "桃竹苗地區", "中部地區", "南部地區", "東部地區", "海外地區"];
@@ -2419,7 +2422,10 @@
   .mg-it .tg.ok,.mg-mc .tg.ok{background:var(--sel);color:var(--accent)}.mg-it .tg.w,.mg-mc .tg.w{background:var(--yellow);color:var(--yellow-ink)}
   .tg.nd{display:inline-block;font-size:12px!important;font-weight:700!important;line-height:1.5;padding:2px 8px!important;border-radius:6px!important;color:var(--accent-ink,#fff)!important;white-space:nowrap}
   .kv .tg.nd{margin:2px 4px 2px 0}
-  .tg.nd.c-done{background:var(--accent)!important}.tg.nd.c-olive{background:#6b8e23!important}
+  .tg.nd.c-done{background:var(--accent)!important}.tg.nd.c-olive{background:#6b8e23!important}.tg.nd.c-red{background:#cf3a32!important}
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tg.nd.c-red{background:#e5605a!important}}
+  :root[data-theme=dark] .tg.nd.c-red{background:#e5605a!important}
+  
   @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tg.nd.c-olive{background:#9bbf3c!important}}
   :root[data-theme=dark] .tg.nd.c-olive{background:#9bbf3c!important}
   .tg.nd.c-blue{background:#4a86c5!important}.tg.nd.c-yellow{background:#c99412!important}.tg.nd.c-cyan{background:#0aa3b5!important}.tg.nd.c-orange{background:#d9662b!important}.tg.nd.c-gray{background:#7a746b!important}.tg.nd.c-magenta{background:#c03a8e!important}.tg.nd.c-green{background:#3f9a5a!important}.tg.nd.c-purple{background:#7a5aa8!important}
@@ -2459,6 +2465,9 @@
   .mg-tag.on.c-blue{background:#4a86c5;border-color:#4a86c5}.mg-tag.on.c-yellow{background:#c99412;border-color:#c99412}
   .mg-tag.on.c-green{background:#3f9a5a;border-color:#3f9a5a}.mg-tag.on.c-orange{background:#d9662b;border-color:#d9662b}
   .mg-tag.on.c-gray{background:#7a746b;border-color:#7a746b}.mg-tag.on.c-purple{background:#7a5aa8;border-color:#7a5aa8}
+  .mg-tag.on.c-red{background:#cf3a32;border-color:#cf3a32}
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .mg-tag.on.c-red{background:#e5605a;border-color:#e5605a}}
+  :root[data-theme=dark] .mg-tag.on.c-red{background:#e5605a;border-color:#e5605a}
   .mg-tag.on.c-olive{background:#6b8e23;border-color:#6b8e23}
   @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .mg-tag.on.c-olive{background:#9bbf3c;border-color:#9bbf3c}}
   :root[data-theme=dark] .mg-tag.on.c-olive{background:#9bbf3c;border-color:#9bbf3c}
