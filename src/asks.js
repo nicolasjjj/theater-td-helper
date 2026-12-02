@@ -146,7 +146,9 @@
       s.body.classList.toggle("ak-edit", editRing);
       const ps = crew.filter(p => p["姓名"] && (q ? String(p["姓名"]).includes(q) : editRing || String(p["找人圈"] || "") !== OUT));
       const groups = RINGS.map(([k, t]) => [k, t, ps.filter(p => String(p["找人圈"] || "") === k)]).concat([["", "還沒分圈", ps.filter(p => !RINGS.some(r => r[0] === String(p["找人圈"] || "")) && String(p["找人圈"] || "") !== OUT)], ["", "沒在做劇場了", ps.filter(p => String(p["找人圈"] || "") === OUT)]]);
-      s.body.innerHTML = (editRing ? `<div class="ak-sub" style="margin-top:6px">點名字換圈：① → ② → ③ → ④ → 沒在做劇場了 → 不分圈。「沒在做劇場了」平常不會出現，搜尋名字才找得到。</div>` : "") + groups.filter(g => g[2].length).map(([k, t, list]) => `<div class="ak-g">${k ? `<i>${k}</i>` : ""}${t}</div><div class="ak-chips">${list.map(p => {
+      // 2026-12-03：不分圈顯示，全部名字排在一起（照原本①②③④的順序），「沒在做劇場了」還是分開
+      if (!editRing) { const out = groups.pop(); groups.splice(0, groups.length, ["", "", groups.flatMap(g => g[2])], out); }
+      s.body.innerHTML = (editRing ? `<div class="ak-sub" style="margin-top:6px">點名字換圈：① → ② → ③ → ④ → 沒在做劇場了 → 不分圈。「沒在做劇場了」平常不會出現，搜尋名字才找得到。</div>` : "") + groups.filter(g => g[2].length).map(([k, t, list]) => `${t ? `<div class="ak-g">${k ? `<i>${k}</i>` : ""}${t}</div>` : ""}<div class="ak-chips">${list.map(p => {
         const hs = hintOf(p, targets[0]), note = String(p["備註"] || "").trim();
         const st = targets.length === 1 ? stOf(targets[0], p.id) : "";
         return `<button type="button" class="ak-c ${asked(p) ? "on" : ""} ${st}" data-id="${esc(p.id)}">${esc(p["姓名"])}${hs.map(h => `<small class="${/已排/.test(h) ? "w" : ""}">${esc(h)}</small>`).join("")}${note ? `<small>${esc(note)}</small>` : ""}</button>`;

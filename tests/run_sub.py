@@ -118,19 +118,18 @@ async def main():
         await pg.evaluate("[...document.querySelectorAll('.mg-h')].find(h=>h.textContent.includes('人力需求')).scrollIntoView()"); await shot("8_board_need")
         bt = await pg.evaluate("[...document.querySelectorAll('#mgBody .tg.nd')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("BOARDTAGS", bt)
         nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("NEEDROW", nb.replace("\n"," / ")); assert "3/1 這天有部分時段" in nb
+        # 2026-12-03：沒有按類型設定了，舊的案子打開就換成按天
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(600)
-        await pg.click('.nd-row[data-k="裝台"] [data-d="1"]'); await pg.wait_for_timeout(300)
-        nb2 = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("NEEDROW+", nb2.replace("\n"," / ")); assert "裝台缺3" in nb2
-        pt = await pg.inner_text(".nd-pt"); print("NDPT", pt); assert "這天" in pt
+        assert await pg.locator(".nd-mode").count() == 0 and await pg.locator(".nd-day").count() > 0
         al = await pg.evaluate("(()=>{const r=document.querySelector('.nd-auto .mg-tagrow');const a=r.children[0].getBoundingClientRect(),b=r.querySelector('button').getBoundingClientRect();return [a.top+a.height/2,b.top+b.height/2]})()"); print("ALIGN", al); assert abs(al[0]-al[1]) < 2
         await shot("9_need_live"); await pg.wait_for_timeout(1500)
-        await pg.click('.nd-row[data-k="裝車"] .nd-tg'); await pg.wait_for_timeout(400); await shot("10_skip_load")
-        assert await pg.locator('.nd-row.off[data-k="裝車"]').count() == 1
+        await pg.locator('.nd-box[data-sk="裝車"]').click(); await pg.wait_for_timeout(2500); await shot("10_skip_load")
+        assert await pg.locator('.nd-row.off .nd-box[data-sk="裝車"]').count() == 1
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3500)
         rows1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct td.d')].map(x=>x.textContent)"); print("ROWS_SKIP", rows1); assert not any("裝車" in x for x in rows1)
-        cs = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['我的出席']]; })", cid); print("SKIPSAVED", cs); assert '"skip":["裝車"]' in cs[0]
+        cs = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['我的出席']]; })", cid); print("SKIPSAVED", cs); assert '"skip":["裝車"]' in cs[0] and '"mode":"day"' in cs[0]
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(600)
-        await pg.click('.nd-row.off[data-k="裝車"] .nd-tg'); await pg.wait_for_timeout(400)
+        await pg.locator('.nd-box[data-sk="裝車"]').click(); await pg.wait_for_timeout(400)
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3500)
         rows2 = await pg.evaluate("[...document.querySelectorAll('.mg-ct td.d')].map(x=>x.textContent)"); print("ROWS_BACK", rows2); assert "裝車" in rows2[0]
         await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2000)
@@ -153,7 +152,7 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(3500)
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(700)
-        on = await pg.inner_text(".nd-mode button.on"); print("DAYMODE default", on); assert on == "按天設定"
+        assert await pg.locator(".nd-mode").count() == 0
         labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS", labs)
         async def plus(i, n, sel=".nd-day"):
             for _ in range(n): await pg.locator(f"{sel} .nd-st").nth(i).locator('[data-d="1"]').click(); await pg.wait_for_timeout(60)
@@ -201,9 +200,9 @@ async def main():
         await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(3000)
         t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("RELOAD", await ck(), t1); assert await ck() and t1[0].startswith("裝車 3/4")
         await pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"]').scrollIntoView({block:'center'})"); await shot("14_loadchk")
-        await pg.locator('.kv.ie[data-ie="loadx"]').click(); await pg.wait_for_timeout(500); await pg.fill("#ie_lp", "大稻埕倉庫"); await shot("14b_loadx")
-        await pg.click('[data-ied="loadx"] [data-ok]'); await pg.wait_for_timeout(2500)
-        lx = await pg.inner_text('.kv.ie[data-ie="loadx"] > b'); print("LOADX", lx); assert "大稻埕倉庫" in lx
+        await pg.locator('.kv.ie[data-ie="loadp"]').click(); await pg.wait_for_timeout(500); await pg.fill("#ie_lp", "大稻埕倉庫"); await shot("14b_loadp")
+        await pg.click('[data-ied="loadp"] [data-ok]'); await pg.wait_for_timeout(2500)
+        lx = await pg.inner_text('.kv.ie[data-ie="loadp"] > b'); print("LOADX", lx); assert "大稻埕倉庫" in lx
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
