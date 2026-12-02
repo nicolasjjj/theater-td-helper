@@ -123,6 +123,12 @@ async def main():
           fire('touchstart', b.top); for (let i = 1; i <= 8; i++) { fire('touchmove', b.top + i * 25); await new Promise(r => setTimeout(r, 30)); } fire('touchend', b.top + 200);
           await new Promise(r => setTimeout(r, 600)); return !!document.querySelector('.ak-ov'); }""")
         print("SHEET_AFTER_DRAG", r); assert r is False
+        # 有人超過 2 天沒回 → 找人 icon 紅點
+        d0 = await pg.evaluate("!!document.querySelector('.tdh-tabbar [data-t=\"find\"] .ak-dot:not([hidden])')"); print("DOT_BEFORE", d0)
+        await pg.evaluate("(id) => window.__tdh.store().create('crew', { '姓名': '慢回小王' }).then(p => { return window.__tdh.store().update('cases', id, { '問人紀錄': JSON.stringify({ [p.id || p]: { st: 'ask', at: '2026-11-20' } }) }); })", cid)
+        await pg.evaluate("window.__tdh.asks.decorate()"); await pg.wait_for_timeout(2500)
+        d1 = await pg.evaluate("!!document.querySelector('.tdh-tabbar [data-t=\"find\"] .ak-dot:not([hidden])')"); print("DOT_AFTER", d1); assert d1
+        await shot("7h_dot")
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid); await pg.wait_for_timeout(2500)
         await pg.evaluate("[...document.querySelectorAll('.mg-h')].find(h=>h.textContent.includes('人力需求')).scrollIntoView()"); await shot("8_board_need")
         bt = await pg.evaluate("[...document.querySelectorAll('#mgBody .tg.nd')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("BOARDTAGS", bt)

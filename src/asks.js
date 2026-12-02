@@ -109,6 +109,7 @@
   .ak-st button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 9px;cursor:pointer}
   .ak-st button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
   .ak-st button.on.no{background:#7a746b}
+  .tdh-tabbar button{position:relative}.ak-dot{position:absolute;top:7px;left:calc(50% + 5px);width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card);pointer-events:none}.ak-dot[hidden]{display:none}
   `;
   document.head.appendChild(css);
 
@@ -288,6 +289,7 @@
     }, 60);
   }
   function paint() {
+    badge();
     {
       const cards = [...document.querySelectorAll("#list .card")]; if (!cards.length) return;
       cards.forEach(card => {
@@ -329,5 +331,14 @@
     const late = cases.reduce((a, c) => a + summary(c).late, 0);
     if (late) { try { localStorage.setItem("tdh.akNag", today()); } catch (x) {} T.toast && T.toast(`有 ${late} 人超過 2 天還沒回，看卡片上的紅字`); }
   });
-  T.asks = { pick, track, decorate };
+  // 2026-12-03：有人超過 2 天還沒回 → 下面「找人」icon 右上角出現紅點（只算還在找人、還沒結束的案子）
+  function badge() {
+    const btn = document.querySelector('.tdh-tabbar [data-t="find"]'); if (!btn) return;
+    const now = today(), late = cases.filter(c => !(c["Crew 狀態"] || []).includes("全部完成") && !c["封存"] && (((c["進場日期"] || {}).end || (c["進場日期"] || {}).start || "9999") >= now)).reduce((a, c) => a + summary(c).late, 0);
+    let dot = btn.querySelector(".ak-dot"); if (!dot) { const svg = btn.querySelector("svg"); if (!svg) return; dot = document.createElement("i"); dot.className = "ak-dot"; svg.insertAdjacentElement("afterend", dot); }
+    dot.hidden = !late; btn.setAttribute("aria-label", late ? `找人（${late} 人超過 2 天還沒回）` : "找人");
+  }
+  (async () => { for (let i = 0; i < 40 && !document.querySelector(".tdh-tabbar"); i++) await new Promise(r => setTimeout(r, 500)); try { if (!loadedOnce) { await load(); loadedOnce = true; } } catch (e) { return; } badge(); })();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loadedOnce) load().then(badge).catch(() => {}); });
+  T.asks = { pick, track, decorate, badge };
 })();

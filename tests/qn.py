@@ -30,7 +30,7 @@ async def new_case(pg, vals):
         if not await pg.locator('.kv.ie[data-ie="load"]:visible').count(): await pg.click(".mg-more summary"); await pg.wait_for_timeout(300)
         await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(450)
         await pg.fill(".ie-ed.open #ie_l", vals.pop("l")); await pg.click(".ie-ed.open [data-ok]"); await pg.wait_for_timeout(1500)
-    for k, lab in (("troupe", "劇團"), ("venue", "演出場館")):
+    for k, lab in (("troupe", "劇團"), ("venue", "進場地點")):
         if k in vals: await ie_combo(pg, lab, vals.pop(k))
     return vals
 
