@@ -449,7 +449,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.02-1613";</script>
+<script>window.TDH_VERSION="2026.12.02-1620";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7988,10 +7988,10 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     // 只來某幾段的人：名字後面標（早午），另外算午餐、晚餐各幾位
     const slotOf = (r, n) => r.key && c.slots ? (c.slots[n] || {})[r.key] || "" : "";
     const anySlot = rows.some(r => r.names.some(n => slotOf(r, n)));
-    const mealN = (r, a, b) => (tdOf(r) ? 1 : 0) + r.names.filter(n => n !== tdOf(r)).filter(n => { const s = slotOf(r, n); return !s || (s.includes(a) && s.includes(b)); }).length;
+    const mealN = (r, a, b) => (tdOf(r) ? 1 : 0) + r.names.filter(n => n !== tdOf(r)).filter(n => { const s = slotOf(r, n); return !s || s.includes(a); }).length;
     // 便當：拆台那天（演出時段＋拆台時段）合併算一次：午餐看演出那一列，晚餐＝演出那一列吃晚餐的人＋拆台的人（拆台通常傍晚，只吃晚餐）
     const tear = (r) => r.label === "拆台", sameDay = (x, y) => x && y && x.date && y.date && x.date.toDateString() === y.date.toDateString();
-    const mealSet = (r, a, b) => { const s = new Set(); if (tdOf(r)) s.add(tdOf(r)); r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || (x.includes(a) && x.includes(b))) s.add(n); }); return s; };
+    const mealSet = (r, a, b) => { const s = new Set(); if (tdOf(r)) s.add(tdOf(r)); r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || x.includes(a)) s.add(n); }); return s; };   // 2026-12-02：有來早段就有午餐、有來午段就有晚餐
     const meal = new Map();
     rows.forEach((r, i) => { if (meal.has(r)) return; const nx = rows[i + 1];
       if (/^(裝車|卸車)$/.test(r.label)) { meal.set(r, { none: true }); return; }   // 2026-12-02：便當只算進場那幾天，裝車、卸車不算

@@ -522,3 +522,8 @@ for _a, _b in [('el.innerHTML = `<div class="bk-h"><span>${i.note ? "✎ 改內�
 for _a, _b in [('[TD_NAME, ...window.__tdh.subNames(c.att || {})]', '{ all: [TD_NAME], byKey: Object.fromEntries(((c.att || {}).off || []).map(k => [k, [(window.__tdh.subAt(c.att, k) || {}).name].filter(Boolean)])) }')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 便當：有來早段就有午餐、有來午段就有晚餐
+for _a, _b in [('r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || (x.includes(a) && x.includes(b))) s.add(n); }); return s; };', 'r.names.filter(n => n !== tdOf(r)).forEach(n => { const x = slotOf(r, n); if (!x || x.includes(a)) s.add(n); }); return s; };   // 2026-12-02：有來早段就有午餐、有來午段就有晚餐'), ('return !s || (s.includes(a) && s.includes(b)); }).length;', 'return !s || s.includes(a); }).length;')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
