@@ -134,6 +134,9 @@ async def main():
         await shot("9_need_live"); await pg.wait_for_timeout(1500)
         await pg.locator('.nd-box[data-sk="裝車"]').click(); await pg.wait_for_timeout(2500); await shot("10_skip_load")
         assert await pg.locator('.nd-row.off .nd-box[data-sk="裝車"]').count() == 1
+        await pg.locator('.nd-box[data-sk="裝車"]').click(); await pg.wait_for_timeout(600)   # 勾回來人數還在
+        kept = await pg.evaluate("[...document.querySelectorAll('.nd-day')].find(r=>r.querySelector('.nd-box[data-sk=\"裝車\"]')).querySelector('.nd-st b').textContent"); print("KEPT", kept); assert not kept.startswith("0"), kept
+        await pg.locator('.nd-box[data-sk="裝車"]').click(); await pg.wait_for_timeout(2500)
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3500)
         rows1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct td.d')].map(x=>x.textContent)"); print("ROWS_SKIP", rows1); assert not any("裝車" in x for x in rows1)
         cs = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['我的出席']]; })", cid); print("SKIPSAVED", cs); assert '"skip":["裝車"]' in cs[0] and '"mode":"day"' in cs[0]

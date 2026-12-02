@@ -450,7 +450,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-0305";</script>
+<script>window.TDH_VERSION="2026.12.03-0311";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -3378,7 +3378,7 @@
           keys.forEach(k => { const v = need.days[k]; if (typeof v !== "object" || !v) return; need.days[k] = Object.assign({}, v, { [x]: Math.max(0, Math.min(30, (+v[x] || 0) + d)) }); });
           if (T.haptic) T.haptic(); draw(other()); });
         root.querySelectorAll(".nd-segt").forEach(b => b.onclick = (e) => { e.stopPropagation(); if (b.classList.contains("on")) return; b.dataset.keys.split("|").forEach(k => { const v = need.days[k]; need.days[k] = typeof v === "object" && v ? T.dayTot(v) : { "早": +v || 0, "午": +v || 0, "晚": +v || 0 }; open.add(k); }); if (T.haptic) T.haptic(); draw(other()); });
-        root.querySelectorAll(".nd-tg").forEach(b => b.onclick = () => { const k = b.dataset.sk; if (need.skip.includes(k)) need.skip = need.skip.filter(x => x !== k); else { need.skip = need.skip.concat(k); need.days[k] = 0; } if (T.haptic) T.haptic(); draw(other()); });
+        root.querySelectorAll(".nd-tg").forEach(b => b.onclick = () => { const k = b.dataset.sk; if (need.skip.includes(k)) need.skip = need.skip.filter(x => x !== k); else { need.skip = need.skip.concat(k);   /* 人數留著，再勾回來還在 */ } if (T.haptic) T.haptic(); draw(other()); });
         bindNeed(root); return;
       }
       root.querySelectorAll(".nd-st button").forEach(b => b.onclick = () => { const k = b.closest(".nd-row").dataset.k; const tdn = need["全程"] + need["拆台"]; need[k] = Math.max(0, Math.min(30, need[k] + +b.dataset.d)); if ((k === "全程" || k === "拆台") && need["卸車"] === tdn) need["卸車"] = need["全程"] + need["拆台"];   /* 卸車預設跟拆台同一批人 */ if (T.haptic) T.haptic(); draw(other()); });
@@ -4328,13 +4328,17 @@
     };
     drawer.addEventListener("touchend", dEnd); drawer.addEventListener("touchcancel", dEnd);
   }
+  const OWNER = ["u_a9fe15041ac9b9aa475ecd2e"];
+  T.isOwner = async () => { try { if (localStorage.getItem("tdh.ph.me")) return true; const raw = (T.cfg || {}).cloud || ""; if (!raw) return false;
+    const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tdh:" + raw)); return OWNER.includes("u_" + Array.from(new Uint8Array(h)).slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("")); } catch (e) { return false; } };
   function openDrawer() {
     if (!drawer) buildDrawer();
     drawer.querySelectorAll(".it[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === cur));
     if (["troupe", "crew", "venue"].includes(cur)) { drawer.querySelector("#dbWrap").classList.add("open"); drawer.querySelector("#dbTog").classList.add("open"); }
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
-    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = false);   // 自動填寫製作表單：開放給所有人
+    // 2026-12-03：自動填寫製作表單先只開放給冠佑（這台有 ?ph=me 標記，或是他的雲端帳號）
+    T.isOwner().then(ok => drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = !ok));
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }

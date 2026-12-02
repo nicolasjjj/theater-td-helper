@@ -274,13 +274,17 @@
     };
     drawer.addEventListener("touchend", dEnd); drawer.addEventListener("touchcancel", dEnd);
   }
+  const OWNER = ["u_a9fe15041ac9b9aa475ecd2e"];
+  T.isOwner = async () => { try { if (localStorage.getItem("tdh.ph.me")) return true; const raw = (T.cfg || {}).cloud || ""; if (!raw) return false;
+    const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tdh:" + raw)); return OWNER.includes("u_" + Array.from(new Uint8Array(h)).slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("")); } catch (e) { return false; } };
   function openDrawer() {
     if (!drawer) buildDrawer();
     drawer.querySelectorAll(".it[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === cur));
     if (["troupe", "crew", "venue"].includes(cur)) { drawer.querySelector("#dbWrap").classList.add("open"); drawer.querySelector("#dbTog").classList.add("open"); }
     const at = T.snap ? T.snap.syncAt() : 0, sy = drawer.querySelector("#drSync");
     if (sy) { const d = new Date(at); sy.textContent = at ? `資料更新於 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}・往下拉可重新整理` : ""; }
-    drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = false);   // 自動填寫製作表單：開放給所有人
+    // 2026-12-03：自動填寫製作表單先只開放給冠佑（這台有 ?ph=me 標記，或是他的雲端帳號）
+    T.isOwner().then(ok => drawer.querySelectorAll("[data-fill],[data-mev]").forEach(b => b.hidden = !ok));
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
