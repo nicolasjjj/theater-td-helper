@@ -186,6 +186,9 @@
   @media (max-width:360px){.nd-row{gap:7px}.nd-k{flex-basis:4.7em;font-size:13.5px}.nd-st button{width:27px}.nd-st b{min-width:32px}}
   .nd-s{margin-left:auto;font-size:13px}.nd-s em{font-style:normal;color:var(--muted)}.nd-s .mg-tag{margin:0;cursor:default}
   .nd-pt{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e0a030 16%,transparent);font-size:12.5px;line-height:1.5}
+  .nd-mode{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}.nd-mode button{flex:1;border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);padding:7px 0;cursor:pointer}.nd-mode button.on{background:var(--accent);color:var(--accent-ink,#fff)}
+  .nd-dk{cursor:pointer;display:flex;flex-direction:column;line-height:1.25;flex-basis:6.2em!important}.nd-dk small{font-size:11.5px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:2px;flex-wrap:wrap}.nd-segt{border:0;background:transparent;color:var(--accent);font:inherit;font-size:11.5px;font-weight:700;padding:0;cursor:pointer}.nd-dk .nd-tg.sm{margin-left:6px}
+  .nd-segh{border-bottom:0!important;padding-bottom:0!important}.nd-seg .nd-sk{padding-left:14px;color:var(--muted);font-weight:600}
   .nd-auto .mg-tagrow{margin-top:10px;align-items:center}.nd-auto .mg-tagrow>span{padding-top:0}.nd-auto .mg-tagrow>div{align-items:center}
   .nd-ov{color:var(--warn,#c0612b)!important;font-weight:700}
   .nd-tg{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 9px;margin-left:8px;cursor:pointer}.nd-tg.sm{padding:1px 7px;font-size:11px}
@@ -844,9 +847,42 @@
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
-  function needAutoHtml(need, calc, stt) {
-    const skip = need.skip || [];
-    return `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k], ld = k === "裝車" || k === "卸車";
+  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・點「分三段」可以分別設早、午、晚；只來部分時段的人只算他有來的那幾段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就按「不用」";
+  const NDK_COL = { "裝台": "cyan", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "magenta" };
+  const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">人數超過</em>` : `<em>找齊</em>`;
+  const ndStep = (n, attrs) => `<div class="nd-st"${attrs}><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>`;
+  // 按天設定：每一天一列（中間設定一樣的幾天併成一列，點日期展開）
+  function needDayHtml(need, calc, rows, open) {
+    const days = need.days || {}, skip = need.skip || [], dr = calc.dayRows || [];
+    if (!rows.length) return `<div class="nd-pt">先在基本資料填好進場日期，這裡就會列出每一天。</div>`;
+    const kindOf = T.dayKinds(need, rows, T.isDayRow);
+    const dRows = rows.filter(r => T.isDayRow(r.a));
+    const items = []; rows.forEach((r, i) => { const k = T.ctKey(r.a), info = dr[i] || { kind: "" }, kind = kindOf(r), v = days[k];
+      const last = items[items.length - 1], simple = typeof v !== "object";
+      const dIdx = dRows.indexOf(r), mid = dIdx > 0 && dIdx < dRows.length - 1;   // 第一天、最後一天（拆台那天）不併
+      if (mid && simple && last && last.mid && last.simple && +last.v === +(v || 0) && !open.has(last.keys[0])) {   /* 中間設定一樣的幾天併成一列（不管算裝台還是演出，免得填到一半一直拆開） */ last.keys.push(k); last.rows.push(r); last.info.push(info); return; }
+      items.push({ kind, keys: [k], rows: [r], info: [info], v: v === undefined ? 0 : v, simple, mid }); });
+    items.forEach(it => { if (it.rows.length > 1) it.kind = kindOf(it.rows[it.rows.length - 1]); });
+    const lab = (it) => { const a = (x) => String(x.a).replace(/\s*\(.*$/, "").replace(/\s*拆台$/, "").trim(); const r0 = it.rows[0], r1 = it.rows[it.rows.length - 1];
+      return it.kind === "拆台" ? `${esc(a(r0))} 拆台` : it.kind === "裝車" || it.kind === "卸車" ? esc(String(r0.a).replace(/\s*\(.*$/, "")) : it.rows.length > 1 ? `${esc(a(r0))}–${esc(a(r1).replace(/^\d+\//, ""))}` : esc(a(r0)); };
+    const sub = (it) => { const i0 = dRows.indexOf(it.rows[0]); return it.kind === "拆台" ? "時間不一定" : it.rows.length > 1 ? `中間 ${it.rows.length} 天` : it.kind === "裝台" ? (i0 === 0 ? "第一天・裝台" : "裝台") : it.kind === "演出" ? (i0 === 0 ? "第一天" : i0 === dRows.length - 1 ? "最後一天・演出" : "演出") : ""; };
+    return items.map(it => {
+      const keys = it.keys.join("|"), ld = it.kind === "裝車" || it.kind === "卸車";
+      if (ld && skip.includes(it.kind)) return `<div class="nd-row off" data-keys="${esc(keys)}"><span class="nd-k">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span><button type="button" class="nd-tg" data-sk="${it.kind}">要${it.kind}</button></div>`;
+      const cur = it.info.reduce((a, x) => Math.max(a, x.cur || 0), 0), sh = it.info.reduce((a, x) => Math.max(a, x.short || 0), 0);
+      const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${it.rows.length > 1 ? " ▾" : ""}<small>${sub(it)}${ld ? `<button type="button" class="nd-tg sm" data-sk="${it.kind}">不用</button>` : ` · <button type="button" class="nd-segt" data-keys="${esc(keys)}">${it.simple ? "分三段" : "整天"}</button>`}</small></span>`;
+      if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}">${head}${ndStep(+it.v || 0, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
+      const sg = (it.info[0] || {}).segs || {};
+      return `<div class="nd-row nd-day nd-segh" data-keys="${esc(keys)}">${head}</div>` + T.DAY_SEG.map(x => { const n = +(it.v[x] || 0), g = sg[x] || { have: 0, short: 0 }; return `<div class="nd-row nd-seg" data-keys="${esc(keys)}" data-s="${x}"><span class="nd-k nd-sk">${x}</span>${ndStep(n, "")}${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(g.have, n, g.short, it.kind)}</span></div>`; }).join("");
+    }).join("");
+  }
+  function needAutoHtml(need, calc, stt, rows, open) {
+    const skip = need.skip || [], day = need.mode === "day";
+    const sw = `<div class="nd-mode"><button type="button" data-m="sum" class="${day ? "" : "on"}">全程＋額外</button><button type="button" data-m="day" class="${day ? "on" : ""}">按天設定</button></div>`;
+    if (day) return sw + `<div class="nd-h">每天要幾個人（不含你自己）${T.help(NEED_HELP_DAY)}</div>` + needDayHtml(need, calc, rows || [], open || new Set())
+      + (calc.partial.length ? `<div class="nd-pt">${esc(partDays(calc.partial))}有人只來部分時段（算 1 人），請自己確認</div>` : "")
+      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_TAGK.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">人都找齊了</button>`}<button type="button" class="mg-tag c-gray ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div>`;
+    return sw + `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k], ld = k === "裝車" || k === "卸車";
       if (ld && skip.includes(k)) return `<div class="nd-row off" data-k="${k}"><span class="nd-k">${k}</span><span class="nd-offt">這一檔不用${k}</span><button type="button" class="nd-tg" data-sk="${k}">要${k}</button></div>`;
       return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}${ld ? `<button type="button" class="nd-tg sm" data-sk="${k}">不用</button>` : ""}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" || k === "裝車" || k === "卸車" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${k === "卸車" && n && calc.linked ? `<em>同拆台那批人</em>` : n ? (s ? `<span class="tg nd c-${NCOL(k)}">缺 ${s} 人</span>` : ((calc.have[k] || 0) > n ? `<em class="nd-ov">人數超過</em>` : `<em>找齊</em>`)) : ""}</span></div>`; }).join("")
       + (calc.partial.length ? `<div class="nd-pt">${esc(partDays(calc.partial))}有人只來部分時段（算 1 人），請自己確認</div>` : "")
@@ -857,20 +893,39 @@
     const need = {}; T.NEED_AUTO.forEach(k => { need[k] = +((ctx.need || {})[k] || 0); });
     const skip0 = Array.isArray((ctx.need || {}).skip) ? ctx.need.skip.slice() : [];
     Object.defineProperty(need, "skip", { value: skip0, enumerable: false, writable: true });
+    // 按天設定（2026-12-02）：mode、days 也跟著存
+    Object.defineProperty(need, "mode", { value: (ctx.need || {}).mode || "", enumerable: false, writable: true });
+    Object.defineProperty(need, "days", { value: JSON.parse(JSON.stringify((ctx.need || {}).days || {})), enumerable: false, writable: true });
+    const open = new Set();
+    // 第一次切到按天：照現在的全程／額外人數幫每一天先填好
+    const fillDays = () => { const rows = ctx.rows() || [], isD = (a) => /^\s*\d{1,2}\s*\/\s*\d{1,2}/.test(a || "") && !/裝車|卸車|拆台/.test(a || ""), m = String(ctx.plan() || "").match(/裝台?([0-9一二三四五六七]+)天/), sd = m ? (parseInt(m[1], 10) || "一二三四五六七".indexOf(m[1]) + 1 || 1) : 1; let di = 0;
+      rows.forEach(r => { const k = T.ctKey(r.a); if (k in need.days) return; if (k === "裝車" || k === "卸車") need.days[k] = need[k] || 0; else if (k === "拆台") need.days[k] = (need["全程"] || 0) + (need["拆台"] || 0); else if (isD(r.a)) { need.days[k] = (need["全程"] || 0) + (di < sd ? (need["裝台"] || 0) : 0); di++; } }); };
+    const full = () => { const o = Object.assign({}, need); if (need.skip.length) o.skip = need.skip; if (need.mode) o.mode = need.mode; if (Object.keys(need.days).length) o.days = need.days; return o; };
     const other = () => [...root.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag);
     const draw = (stt) => {
       const calc = T.needCalc(need, ctx.rows(), ctx.slots, ctx.plan(), ctx.excl);
-      root.innerHTML = needAutoHtml(need, calc, stt); hook();
+      root.innerHTML = needAutoHtml(need, calc, stt, ctx.rows() || [], open); hook();
       // 2026-12-02：加減人數時，上面「還缺」那一欄也跟著變
       const ed = root.closest(".ie-ed"), kv = ed && ed.previousElementSibling, b = kv && kv.dataset.ie === "need" ? kv.querySelector(":scope > b") : null;
       if (b) { const nx = T.needTags(other(), calc.short, need), done = nx.includes("全部完成"); b.innerHTML = (needTagsHtml(nx) || `<span style="color:var(--muted)">不缺人</span>`) + (!done ? partSmall(calc.partial) : ""); }
     };
-    const hook = () => { root.querySelectorAll(".nd-st button").forEach(b => b.onclick = () => { const k = b.closest(".nd-row").dataset.k; const tdn = need["全程"] + need["拆台"]; need[k] = Math.max(0, Math.min(30, need[k] + +b.dataset.d)); if ((k === "全程" || k === "拆台") && need["卸車"] === tdn) need["卸車"] = need["全程"] + need["拆台"];   /* 卸車預設跟拆台同一批人 */ if (T.haptic) T.haptic(); draw(other()); });
+    const hook = () => {
+      root.querySelectorAll(".nd-mode button").forEach(b => b.onclick = () => { const m = b.dataset.m === "day" ? "day" : ""; if (m === need.mode) return; need.mode = m; if (m) fillDays(); if (T.haptic) T.haptic(); draw(other()); });
+      if (need.mode === "day") {
+        root.querySelectorAll(".nd-day .nd-st button, .nd-seg .nd-st button").forEach(b => b.onclick = () => { const row = b.closest(".nd-row"), keys = row.dataset.keys.split("|"), sg = row.dataset.s, d = +b.dataset.d;
+          keys.forEach(k => { const v = need.days[k]; if (sg) { const o = typeof v === "object" && v ? v : { "早": +v || 0, "午": +v || 0, "晚": +v || 0 }; o[sg] = Math.max(0, Math.min(30, (+o[sg] || 0) + d)); need.days[k] = o; } else need.days[k] = Math.max(0, Math.min(30, (+v || 0) + d)); });
+          if (T.haptic) T.haptic(); draw(other()); });
+        root.querySelectorAll(".nd-segt").forEach(b => b.onclick = (e) => { e.stopPropagation(); b.dataset.keys.split("|").forEach(k => { const v = need.days[k]; need.days[k] = typeof v === "object" && v ? T.dayTot(v) : { "早": +v || 0, "午": +v || 0, "晚": +v || 0 }; open.add(k); }); if (T.haptic) T.haptic(); draw(other()); });
+        root.querySelectorAll(".nd-dk").forEach(el => el.onclick = (e) => { if (e.target.closest("button")) return; const k = el.dataset.open; open.has(k) ? open.delete(k) : open.add(k); draw(other()); });
+        root.querySelectorAll(".nd-tg").forEach(b => b.onclick = () => { const k = b.dataset.sk; if (need.skip.includes(k)) need.skip = need.skip.filter(x => x !== k); else { need.skip = need.skip.concat(k); need.days[k] = 0; } if (T.haptic) T.haptic(); draw(other()); });
+        bindNeed(root); return;
+      }
+      root.querySelectorAll(".nd-st button").forEach(b => b.onclick = () => { const k = b.closest(".nd-row").dataset.k; const tdn = need["全程"] + need["拆台"]; need[k] = Math.max(0, Math.min(30, need[k] + +b.dataset.d)); if ((k === "全程" || k === "拆台") && need["卸車"] === tdn) need["卸車"] = need["全程"] + need["拆台"];   /* 卸車預設跟拆台同一批人 */ if (T.haptic) T.haptic(); draw(other()); });
       // 裝車、卸車：這一檔要不要（不用＝表格不會有那一列，我自己也不會在）
       root.querySelectorAll(".nd-tg").forEach(b => b.onclick = () => { const k = b.dataset.sk; if (need.skip.includes(k)) need.skip = need.skip.filter(x => x !== k); else { need.skip = need.skip.concat(k); need[k] = 0; } if (T.haptic) T.haptic(); draw(other()); });
       bindNeed(root); };
-    root._read = () => { const calc = T.needCalc(need, ctx.rows(), ctx.slots, ctx.plan(), ctx.excl); return { "需要人數": JSON.stringify(need.skip.length ? Object.assign({}, need, { skip: need.skip }) : need), "Crew 狀態": T.needTags(other(), calc.short, need) }; };
-    root._reset = () => { T.NEED_AUTO.forEach(k => { need[k] = 0; }); draw([]); };
+    root._read = () => { const calc = T.needCalc(need, ctx.rows(), ctx.slots, ctx.plan(), ctx.excl); return { "需要人數": JSON.stringify(full()), "Crew 狀態": T.needTags(other(), calc.short, need) }; };
+    root._reset = () => { T.NEED_AUTO.forEach(k => { need[k] = 0; }); need.days = {}; if (need.mode === "day") fillDays(); draw([]); };
     draw(ctx.stt || []);
   }
   // 好看一點的確認視窗
@@ -975,7 +1030,8 @@
     const tOpts = (data.troupe || []).map(x => [x.id, x["劇團名稱"] || "（未命名）"]).sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"));
     const v = (box, sel) => box.querySelector(sel).value.trim();
     // 還缺幾人：有填「需要人數」就照 Call Time 自動算；舊案子先用目前的標籤推回去
-    const need0 = needOf(r) || (ct.err ? null : T.needMigrate(stt, T.needCalc({}, ct.rows, slots, r["人力分配"], exclOf(r)).have)) || {};
+    // 2026-12-02：新案子（還沒設過、也沒有舊的缺人標籤）預設「按天設定」
+    const need0 = needOf(r) || (!stt.some(t => /缺\d+$/.test(t)) ? { mode: "day" } : null) || (ct.err ? null : T.needMigrate(stt, T.needCalc({}, ct.rows, slots, r["人力分配"], exclOf(r)).have)) || {};
     const needCalc0 = ct.err ? { partial: [] } : T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r));
     // 2026-12-02：存著的「還缺」標籤是舊規則算的（例如只來部分時段的人還沒算進去）→ 照現在的規則重算、順手存回去，跟下面每一列的缺人數一致
     if (!ct.err && needOf(r) && true) { const nx = T.needTags(stt, needCalc0.short, need0); if (JSON.stringify(nx) !== JSON.stringify(stt)) { const was = stt.slice(); stt.splice(0, stt.length, ...nx); store().update("cases", id, { "Crew 狀態": nx }).then(() => { dirty = true; return maybeDone(r, was, nx, need0); }).then(() => loadKind("cases", true)).catch(e => console.warn("還缺標籤沒更新", e)); } }

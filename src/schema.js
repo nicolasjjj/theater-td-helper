@@ -1,7 +1,7 @@
 // 劇場幫幫｜資料欄位（劇場幫幫雲端；舊的 Notion、Google 試算表搬家時也照這份對應）
 // 欄位型別：title 標題、text 文字、number 數字、select 單選、multi 多選、rel:xxx 關聯、date 日期（可有結束日）、url 網址、checkbox 勾選、content 內文
 (() => {
-  const NEED_KINDS = [["全程", 6, "blue"], ["裝拆", 9, "red"], ["裝台", 6, "cyan"], ["拆台", 6, "yellow"], ["裝車", 3, "olive"], ["卸車", 3, "magenta"]];
+  const NEED_KINDS = [["全程", 6, "blue"], ["裝拆", 9, "red"], ["裝台", 6, "cyan"], ["拆台", 6, "yellow"], ["裝車", 3, "olive"], ["卸車", 3, "magenta"], ["演出", 6, "blue"]];
   const STATUS = [["尚未開始", "gray"], ["等待製作確認", "gray"], ["全部完成", "default"]];
   NEED_KINDS.forEach(([k, n, c]) => { for (let i = 1; i <= n; i++) STATUS.push([`${k}缺${i}`, c]); });
   const AREAS = ["雙北地區", "桃竹苗地區", "中部地區", "南部地區", "東部地區", "海外地區"];
@@ -29,7 +29,8 @@
   // 新案子的 Call Time 表格：裝車、每一天、卸車
   function callRows(start, end, load, skip) {
     const rows = []; skip = skip || [];   // skip：這一檔不用裝車／卸車（人力需求裡選的）
-    if (load && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`裝車 ${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]})`, ""]); }
+    // 2026-12-03：裝車跟進場第一天同一天（第一天早段裝車）就不另外一列，等於進場人員第一天的工作
+    if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`裝車 ${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]})`, ""]); }
     if (start) {
       const d = new Date(start + "T00:00:00"), e = new Date((end || start) + "T00:00:00");
       for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
@@ -44,6 +45,10 @@
   // 全程：每一個進場日都排到（全天）的人；裝台、拆台：全程以外另外排到的人；裝車、卸車：各自獨立算那一列的總人數
   // 不含自己（和代班）；只來部分時段的人一樣算 1 人，另外列出日期讓人自己確認
   const NEED_AUTO = ["全程", "裝台", "拆台", "裝車", "卸車"];
+  const NEED_TAGK = ["全程", "裝台", "演出", "拆台", "裝車", "卸車"];   // 還缺標籤的順序（「演出」只有按天設定會出現）
+  const DAY_SEG = ["早", "午", "晚"];
+  const isDayRow = (a) => /^\s*\d{1,2}\s*\/\s*\d{1,2}/.test(a || "") && !/裝車|卸車|拆台/.test(a || "");
+  const dayTot = (v) => v && typeof v === "object" ? Math.max(0, ...DAY_SEG.map(x => +v[x] || 0)) : (+v || 0);
   const ZH_N = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7 };
   function needCalc(need, rows, slots, plan, excl) {
     need = need || {}; rows = rows || []; slots = slots || {};
@@ -54,6 +59,7 @@
     const isDay = (a) => /^\s*\d{1,2}\s*\/\s*\d{1,2}/.test(a || "") && !/裝車|卸車|拆台/.test(a || "");
     const slotOf = (n, a) => ((slots[n] || {})[ctKey(a)]) || "";
     const isFull = (n, a) => { const s = slotOf(n, a); return !s || s === "全天" || ["早", "午", "晚"].every(x => s.includes(x)); };
+    if (need.mode === "day") return needCalcDay(need, rows, names, slotOf, isFull, isDay);
     const days = rows.filter(r => isDay(r.a));
     const full = (r) => names(r.b, r.a);   // 只來部分時段的人也算 1 人（另外列出日期提醒自己確認）
     const partial = days.filter(r => names(r.b, r.a).some(n => !isFull(n, r.a))).map(r => String(r.a).replace(/\s*\(.*$/, "").trim());
@@ -65,7 +71,7 @@
     const row = (k) => rows.find(r => ctKey(r.a) === k);
     const extra = (r) => r ? names(r.b, r.a).filter(n => !W.has(n)).length : 0;
     const cnt = (r) => r ? names(r.b, r.a).length : 0;
-    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": cnt(row("裝車")), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒排人：預設拆台那一批人去
+    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": row("裝車") ? cnt(row("裝車")) : (days.length ? full(days[0]).length : 0), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒排人：預設拆台那一批人去
     const skip = Array.isArray(need.skip) ? need.skip : [];   // 這一檔不用裝車／卸車
     const short = {}; NEED_AUTO.forEach(k => { short[k] = skip.includes(k) ? 0 : Math.max(0, (+need[k] || 0) - have[k]); });
     const linked = !cnt(row("卸車")) && (+need["卸車"] || 0) === (+need["全程"] || 0) + (+need["拆台"] || 0);
@@ -81,15 +87,42 @@
     });
     return { have, short, partial, rows: per, linked };
   }
+  // ---------- 2026-12-02：人力需求「按天設定」 ----------
+  // need = { mode: "day", days: { 列: 人數 或 { 早, 午, 晚 } }, skip }
+  // 每一列照那一列排到的人算；分三段的列，每一段只算有來那一段的人（整天的人每段都算）
+  // 裝台＝前面人數比最後一個演出天多的那幾天；其他進場日＝演出；拆台、裝車、卸車照列名
+  function dayKinds(need, rows, isDay) {
+    const days = need.days || {}, dr = rows.filter(r => isDay(r.a));
+    const tot = (r) => dayTot(days[ctKey(r.a)]), base = dr.length ? tot(dr[dr.length - 1]) : 0, setup = new Set();
+    if (dr.length === 1) setup.add(dr[0]); else for (const r of dr.slice(0, -1)) { if (tot(r) > base) setup.add(r); else break; }
+    return (r) => { const k = ctKey(r.a); return k === "裝車" || k === "卸車" || k === "拆台" ? k : isDay(r.a) ? (setup.has(r) ? "裝台" : "演出") : ""; };
+  }
+  function needCalcDay(need, rows, names, slotOf, isFull, isDay) {
+    const days = need.days || {}, skip = Array.isArray(need.skip) ? need.skip : [], kindOf = dayKinds(need, rows, isDay);
+    const short = { "全程": 0, "裝台": 0, "演出": 0, "拆台": 0, "裝車": 0, "卸車": 0 }, have = {}, partial = [];
+    const per = rows.map(r => {
+      const k = ctKey(r.a), kind = kindOf(r), v = days[k];
+      if (!kind || v === undefined || skip.includes(kind)) return null;
+      const ns = names(r.b, r.a), tot = dayTot(v);
+      let sh = 0, segs = null;
+      if (v && typeof v === "object") {
+        segs = {};
+        DAY_SEG.forEach(x => { const nd = +v[x] || 0, hv = ns.filter(n => { const sl = slotOf(n, r.a); return !sl || sl === "全天" || sl.includes(x); }).length; segs[x] = { need: nd, have: hv, short: Math.max(0, nd - hv) }; sh = Math.max(sh, segs[x].short); });
+      } else { sh = Math.max(0, tot - ns.length); if (isDay(r.a) && ns.some(n => !isFull(n, r.a))) partial.push(String(r.a).replace(/\s*\(.*$/, "").trim()); }
+      short[kind] = Math.max(short[kind], sh); have[k] = ns.length;
+      return tot ? { cur: ns.length, tot, short: sh, kind, segs } : { cur: ns.length, tot: 0, short: 0, kind, segs };
+    });
+    return { have, short, partial, rows: per.map(x => x && x.tot ? x : null), dayRows: per, linked: false, day: true };
+  }
   // 自動算出來的「還缺」標籤：手動的「人都找齊了」「人數尚未確認」留著
   function needTags(stt, short, need) {
-    let gap = NEED_AUTO.filter(k => short[k] > 0).map(k => `${k}缺${short[k]}`);
+    let gap = NEED_TAGK.filter(k => short[k] > 0).map(k => `${k}缺${short[k]}`);
     // 2026-12-02：裝台、拆台缺的人數一樣 → 合併成「裝拆缺N」（通常就是同一批人）
     if (short["裝台"] > 0 && short["裝台"] === short["拆台"]) { const n = short["裝台"]; gap = gap.filter(t => !/^(裝台|拆台)缺/.test(t)); gap.splice(gap.length && gap[0].startsWith("全程") ? 1 : 0, 0, `裝拆缺${n}`); }
     let keep = (stt || []).filter(t => !/缺\d+$/.test(t) && t !== "尚未開始" && !(gap.length && t === "全部完成"));   // 還缺人就不算找齊
     // 2026-12-02：有填需要幾人、而且不缺人 → 自動標「人都找齊了」
     const sk = (need && Array.isArray(need.skip)) ? need.skip : [];
-    const tot = need ? NEED_AUTO.reduce((a, k) => a + (sk.includes(k) ? 0 : (+need[k] || 0)), 0) : 0;
+    const tot = need ? (need.mode === "day" ? Object.values(need.days || {}).reduce((a, v) => a + dayTot(v), 0) : NEED_AUTO.reduce((a, k) => a + (sk.includes(k) ? 0 : (+need[k] || 0)), 0)) : 0;
     if (!gap.length && tot > 0 && !keep.includes("全部完成")) keep = ["全部完成"].concat(keep);
     return gap.concat(keep);
   }
@@ -110,7 +143,7 @@
   const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];
   const hex32 = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
   window.__tdh = window.__tdh || {};
-  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, needCalc, needTags, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
+  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
   // 內建常用場館：新使用者第一次建立資料時自動放進去（名稱, 地區）
   window.__tdh.BUILTIN_VENUES = [["ET實驗劇場", "雙北地區"], ["NT國家劇院", "雙北地區"], ["北藝中心_大劇院", "雙北地區"], ["北藝中心_球劇場", "雙北地區"], ["北藝中心_藍盒子", "雙北地區"], ["南村劇場", "雙北地區"], ["城市舞台", "雙北地區"], ["戲曲中心_多功能廳", "雙北地區"], ["戲曲中心_大表演廳", "雙北地區"], ["戲曲中心_小表演廳", "雙北地區"], ["水源劇場", "雙北地區"], ["空總劇場", "雙北地區"], ["華山烏梅劇場", "雙北地區"], ["萬座曉劇場", "雙北地區"], ["西門紅樓", "雙北地區"], ["親子劇場", "雙北地區"], ["遊心劇場", "雙北地區"], ["新竹縣政府文化局_實驗劇場", "桃竹苗地區"], ["新竹縣政府文化局_演藝廳", "桃竹苗地區"], ["桃園米倉劇場", "桃竹苗地區"], ["台中歌劇院_中劇院", "中部地區"], ["台中歌劇院_大劇場", "中部地區"], ["台中歌劇院_大劇院", "中部地區"], ["台中歌劇院_小劇場", "中部地區"], ["員林演藝廳", "中部地區"], ["台南原生劇場", "南部地區"], ["台南吳園", "南部地區"], ["大東文化中心演藝廳", "南部地區"], ["屏東演藝廳", "南部地區"], ["衛武營_戲劇院", "南部地區"], ["衛武營_繪景工廠", "南部地區"], ["屏東藝術館", "南部地區"], ["高雄中山堂", "南部地區"], ["宜蘭傳藝中心_蔣渭水演藝廳", "東部地區"], ["廣藝廳", ""]];
 })();

@@ -149,6 +149,34 @@ async def main():
         lt = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+x.textContent)"); print("LIST_DONE", lt); assert any("c-done" in x for x in lt)
         r2 = await pg.evaluate("""() => { const T = window.__tdh; const rows=[{a:'裝車 2/28 (日)',b:'陳賢達'},{a:'3/1 (一)',b:'陳賢達'}]; const att={off:['3/1'],sub:'陳賢達',subs:{}}; const byKey={}; att.off.forEach(k=>{const s=T.subAt(att,k); if(s&&s.name) byKey[k]=[s.name];}); return T.needCalc({'全程':0,'裝車':1}, rows, {}, '', {all:['李小華'], byKey}).short; }""")
         print("SUBEXCL", r2); assert r2["裝車"] == 0
+        # 2026-12-02：按天設定（正式演出的例子）
+        cid2 = await pg.evaluate("""() => window.__tdh.store().create('cases', {
+            '案名': '太陽依舊升起_正式演出', '職位': '負責人', '進場日期': { start: '2027-03-05', end: '2027-03-08' }, '裝車時間': { start: '2027-03-04' },
+            'Crew 時段': JSON.stringify({ '戊': { '3/5': '早午' }, '己': { '3/5': '早午' }, '庚': { '3/5': '早午' } }) },
+          { notes: [], table: [['裝車 3/4 (四)', '甲'], ['3/5 (五)', 'A、B、C、D、戊、己、庚'], ['3/6 (六)', 'A、B'], ['3/7 (日)', 'A、B'], ['3/8 (一)', 'A、B'], ['3/8 (一) 拆台', 'A、B、C'], ['卸車', '']] })""")
+        await pg.reload(); await pg.wait_for_timeout(3500)
+        await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
+        await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(700)
+        on = await pg.inner_text(".nd-mode button.on"); print("DAYMODE default", on); assert on == "按天設定"
+        labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS", labs)
+        async def plus(i, n, sel=".nd-day"):
+            for _ in range(n): await pg.locator(f"{sel} .nd-st").nth(i).locator('[data-d="1"]').click(); await pg.wait_for_timeout(60)
+        # 裝車 1；3/5 分三段 早8 午8 晚4；中間 2；拆台 8
+        await plus(0, 1)
+        await pg.locator(".nd-segt").nth(0).click(); await pg.wait_for_timeout(300)
+        await plus(0, 8, ".nd-seg"); await plus(1, 8, ".nd-seg"); await plus(2, 4, ".nd-seg")
+        await pg.wait_for_timeout(300); labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS2", labs)
+        await plus(1, 2)   # 3/6–3/7 中間（併成一列）
+        await plus(2, 2)   # 3/8 最後一天演出
+        await plus(3, 8)   # 拆台
+        await pg.wait_for_timeout(400); await shot("12_daymode")
+        nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DAYTAGS", nb.replace("\n"," / "))
+        assert "裝台缺1" in nb and "拆台缺5" in nb and "演出" not in nb, nb
+        await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3000)
+        sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
+        assert '"mode":"day"' in sv[0]
+        await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("13_day_table")
+        os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
         await b.close()
