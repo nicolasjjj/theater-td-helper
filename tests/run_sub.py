@@ -161,7 +161,11 @@ async def main():
         await plus(0, 1)
         await plus(1, 8)   # 3/5 第一天 8 人
         await pg.locator('.nd-segt[data-to="seg"]').nth(0).click(); await pg.wait_for_timeout(300)
-        await pg.locator('.nd-segs').nth(0).locator('.nd-sg[data-s="晚"]').click(); await pg.wait_for_timeout(300)   # 只有早午
+        # 晚段另外設人數：早午 8、晚段 4
+        for _ in range(4): await pg.locator('.nd-segs .nd-st[data-ev] [data-d="-1"]').click(); await pg.wait_for_timeout(80)
+        await plus(1, 1); await plus(1, 1); await pg.locator(".nd-day .nd-st").nth(1).locator('[data-d="-1"]').click(); await pg.locator(".nd-day .nd-st").nth(1).locator('[data-d="-1"]').click(); await pg.wait_for_timeout(200)   # 早午加減，晚段不跟著動
+        ev = await pg.inner_text('.nd-segs .nd-st[data-ev] b'); print("EVENING", ev); assert ev.startswith("4"), ev
+        await pg.wait_for_timeout(300); await shot("12a_evening")
         await pg.wait_for_timeout(300); labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS2", labs)
         await plus(2, 2)   # 3/6–3/7 中間（併成一列）
         await plus(3, 2)   # 3/8 最後一天演出
@@ -171,7 +175,7 @@ async def main():
         assert "裝台缺1" in nb and "拆台缺5" in nb and "演出" not in nb, nb
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3000)
         sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
-        assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":0}' in sv[0]
+        assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":4}' in sv[0]
         await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("13_day_table")
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
