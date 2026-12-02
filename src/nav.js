@@ -398,9 +398,17 @@
   // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
   { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar #clear{display:none!important}#findView .tabs{display:none!important}"
+    + ".fnote{margin:-6px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}"
     + ".fsteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 12px;font-size:12.5px;color:var(--muted)}.fsteps span{display:inline-flex;align-items:center;gap:5px}.fsteps b{width:17px;height:17px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-size:11px;display:inline-flex;align-items:center;justify-content:center}"
     + "#list .card .msgl{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}#list .card pre{background:var(--sel,rgba(0,0,0,.04));border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px}#list .card.sel pre{border-style:solid;border-color:var(--accent)}"
-    + "#list .card.sel{background:var(--card)!important}#list .card.sel pre{background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}#list .card.sel>.meta,#list .card.sel>.msgl,#list .card.sel>.info,#list .card.sel>.cardBtns,#list .card.sel>.ak-row{opacity:.35;transition:opacity .2s}"; /* 2026-12-02：選了之後只亮會複製的那段，其他變暗 */ document.head.appendChild(st); }
+    + "#list .card.sel{background:var(--card)!important}#list .card.sel pre{background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}#list .card.sel>.meta,#list .card.sel>.csum{opacity:.4;transition:opacity .2s}"
+    + "#list .card .meta{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}#list .card .meta .case{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    + "#list .card .tblBtn.go{flex:0 0 auto;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:22px;line-height:1;margin:-4px -4px -4px 0}"
+    + "#list .card .csum{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--muted);min-width:0}#list .card .csum .when{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    + "#list .card .peekBtn{flex:0 0 auto;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;padding:2px 0;cursor:pointer}"
+    + "#list .card .ak-row.mini{flex:0 0 auto;margin:0;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--bg)}#list .card .ak-row.mini .go{display:none}"
+    + "#list .card pre,#list .card .cardBtns{display:none}#list .card.sel pre,#list .card.peek pre{display:block;margin-top:10px}#list .card.sel .cardBtns,#list .card.peek .cardBtns{display:flex;justify-content:flex-end;margin-top:6px}"
+    + "#list .card .bookBar{flex:0 0 auto;width:auto;margin:0;padding:3px 4px;background:transparent;color:var(--accent);font-size:13px;font-weight:700}#list .card .msgl{display:none}#list .card .info:empty{display:none}#list .card.sel .peekBtn{display:none}#list .card .bk-h{color:var(--accent)!important;font-size:13px}"; /* 2026-12-02：選了之後只亮會複製的那段，其他變暗 */ document.head.appendChild(st); }
   // 2026-12-02：iPhone 會把 App 裡的欄位誤認成登入欄位，跳出「要使用密碼登入…嗎？」
   // ① 所有輸入框都標成不要自動填寫 ② 欄位已經看不到（編輯框關掉、截圖）就把游標拿掉
   const noFill = (el) => { if (el.dataset.nofill) return; el.dataset.nofill = "1"; if (!el.hasAttribute("autocomplete") || el.getAttribute("autocomplete") === "on") el.setAttribute("autocomplete", "off"); el.setAttribute("data-lpignore", "true"); el.setAttribute("data-1p-ignore", ""); };

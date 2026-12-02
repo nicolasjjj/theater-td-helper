@@ -492,3 +492,18 @@ for _a, _b in [('<div class="sub" id="fresh">讀取中…</div>', '<div class="s
 for _a, _b in [('<div class="fsteps"><span><b>1</b>點卡片勾選要問的案子</span><span><b>2</b>按下面「複製」</span><span><b>3</b>貼給要問的人</span></div>', '<div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2</b>按下面複製</span><span><b>3</b>貼給要問的人</span></div>')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁卡片精簡：兩行摘要、勾選或看訊息才展開、看排班改成案名旁的 ›、改內容變小連結
+for _a, _b in [('          <span class="case"></span></div><div class="msgl">勾選後會複製這段訊息</div><pre></pre><div class="info"></div>\n          <div class="cardBtns"><button class="tblBtn">看排班</button><button class="bookBar"></button></div>`;\n        c.querySelector(".case").textContent = i.title;', '          <span class="case"></span><button type="button" class="tblBtn go" aria-label="看排班">›</button></div>\n          <div class="sum"><span class="when"></span><button type="button" class="peekBtn">${openInfo.has(i.key) ? "收起" : "看訊息"}</button></div><pre></pre><div class="info"></div>\n          <div class="cardBtns"><button class="bookBar"></button></div>`;\n        c.querySelector(".case").textContent = i.title;\n        // 2026-12-02：卡片精簡：平常只有兩行（標籤＋案名／日期場館＋問人紀錄），勾選或按「看訊息」才展開訊息\n        if (openInfo.has(i.key)) c.classList.add("peek");\n        c.querySelector(".when").textContent = String(i.text || "").split("\\n").slice(1).map(x => x.trim()).filter(x => x && !/^⚠️|^保留/.test(x)).join("・");'), ('          if (e.target.closest(".infoTog")) {', '          if (e.target.closest(".peekBtn")) { e.stopPropagation(); openInfo.has(i.key) ? openInfo.delete(i.key) : openInfo.add(i.key); render(); return; }\n          if (e.target.closest(".infoTog")) {'), ('    el.innerHTML = `<div class="bk-h"><span>${i.note ? "改訊息內容・已改" : "改訊息內容"}</span></div>`;', '    el.innerHTML = `<div class="bk-h"><span>${i.note ? "✎ 改內容・已改" : "✎ 改內容"}</span></div>`;')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁：說明只會出現還缺人的案子
+for _a, _b in [('<div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2</b>按下面複製</span><span><b>3</b>貼給要問的人</span></div>', '<div class="fnote">這裡只會出現還缺人的案子</div>\n  <div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2</b>按下面複製</span><span><b>3</b>貼給要問的人</span></div>')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-02 卡片摘要列改名 csum（.sum 是打卡頁的樣式）
+for _a, _b in [('<div class="sum"><span class="when"></span><button type="button" class="peekBtn">', '<div class="csum"><span class="when"></span><button type="button" class="peekBtn">')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

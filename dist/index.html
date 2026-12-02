@@ -449,7 +449,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.02-1329";</script>
+<script>window.TDH_VERSION="2026.12.02-1340";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -4273,9 +4273,17 @@
   // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
   { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar #clear{display:none!important}#findView .tabs{display:none!important}"
+    + ".fnote{margin:-6px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}"
     + ".fsteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 12px;font-size:12.5px;color:var(--muted)}.fsteps span{display:inline-flex;align-items:center;gap:5px}.fsteps b{width:17px;height:17px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-size:11px;display:inline-flex;align-items:center;justify-content:center}"
     + "#list .card .msgl{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}#list .card pre{background:var(--sel,rgba(0,0,0,.04));border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px}#list .card.sel pre{border-style:solid;border-color:var(--accent)}"
-    + "#list .card.sel{background:var(--card)!important}#list .card.sel pre{background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}#list .card.sel>.meta,#list .card.sel>.msgl,#list .card.sel>.info,#list .card.sel>.cardBtns,#list .card.sel>.ak-row{opacity:.35;transition:opacity .2s}"; /* 2026-12-02：選了之後只亮會複製的那段，其他變暗 */ document.head.appendChild(st); }
+    + "#list .card.sel{background:var(--card)!important}#list .card.sel pre{background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}#list .card.sel>.meta,#list .card.sel>.csum{opacity:.4;transition:opacity .2s}"
+    + "#list .card .meta{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}#list .card .meta .case{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    + "#list .card .tblBtn.go{flex:0 0 auto;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:22px;line-height:1;margin:-4px -4px -4px 0}"
+    + "#list .card .csum{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--muted);min-width:0}#list .card .csum .when{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    + "#list .card .peekBtn{flex:0 0 auto;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;padding:2px 0;cursor:pointer}"
+    + "#list .card .ak-row.mini{flex:0 0 auto;margin:0;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--bg)}#list .card .ak-row.mini .go{display:none}"
+    + "#list .card pre,#list .card .cardBtns{display:none}#list .card.sel pre,#list .card.peek pre{display:block;margin-top:10px}#list .card.sel .cardBtns,#list .card.peek .cardBtns{display:flex;justify-content:flex-end;margin-top:6px}"
+    + "#list .card .bookBar{flex:0 0 auto;width:auto;margin:0;padding:3px 4px;background:transparent;color:var(--accent);font-size:13px;font-weight:700}#list .card .msgl{display:none}#list .card .info:empty{display:none}#list .card.sel .peekBtn{display:none}#list .card .bk-h{color:var(--accent)!important;font-size:13px}"; /* 2026-12-02：選了之後只亮會複製的那段，其他變暗 */ document.head.appendChild(st); }
   // 2026-12-02：iPhone 會把 App 裡的欄位誤認成登入欄位，跳出「要使用密碼登入…嗎？」
   // ① 所有輸入框都標成不要自動填寫 ② 欄位已經看不到（編輯框關掉、截圖）就把游標拿掉
   const noFill = (el) => { if (el.dataset.nofill) return; el.dataset.nofill = "1"; if (!el.hasAttribute("autocomplete") || el.getAttribute("autocomplete") === "on") el.setAttribute("autocomplete", "off"); el.setAttribute("data-lpignore", "true"); el.setAttribute("data-1p-ignore", ""); };
@@ -4522,9 +4530,9 @@
       ["#punchView #exList", "支出明細", "依日期排好；建立時段表試算表時，會一起寫進「支出明細表」。"],
     ],
     find: () => [
-      ["#list .card", "點卡片就是勾選", "可以一次勾好幾張。勾好後，下面會出現「複製」按鈕，複製的訊息直接貼給你想問的人。"],
-      ["#list .card .bookBar", "改訊息內容", "想補充的話寫在這裡，會空一行接在找人訊息下面，主要訊息不會被改到。"],
-      ["#list .card .tblBtn", "看排班", "跳到這個案子的看板，看 Call Time 排了誰。"],
+      ["#list .card", "點卡片就是勾選", "這裡只會出現還缺人的案子（人都找齊了就不會出現）。可以一次勾好幾張。勾了之後卡片會展開要複製的訊息；訊息右下角「✎ 改內容」可以補充文字，主要訊息不會被改到。"],
+      ["#list .card .peekBtn", "看訊息", "還不想勾、只想先看訊息內容，點這裡展開，再點一次收起。"],
+      ["#list .card .tblBtn", "看排班", "案名旁邊的 › 會跳到這個案子的看板，看 Call Time 排了誰。"],
       [null, "貼給要問的人", "按下面「複製」之後，打開 LINE 或 Messenger，在要問的人（或群組）的對話框長按 →「貼上」送出，就是這個樣子。", "chat"],
     ],
     live: () => [
@@ -6472,7 +6480,7 @@
       cards.forEach(card => {
         const c = caseOf(idOfUrl(card.dataset.url)); if (!c) return;
         let row = card.querySelector(".ak-row");
-        if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
+        if (!row) { row = document.createElement("div"); row.className = "ak-row"; const sum = card.querySelector(".csum"), btns = card.querySelector(".cardBtns"); if (sum) { row.classList.add("mini"); sum.appendChild(row); } else btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
         // 2026-12-02：左邊改成「未回幾人・裝台再問幾人・拆台再問幾人…」（假設還沒回的人都可以，每一種各自扣掉未回的人數）
         const per = lackKinds(c), done = (c["Crew 狀態"] || []).includes("全部完成") || !Object.keys(per).length;
@@ -6522,6 +6530,7 @@
     <button class="icon-btn" id="refresh">重新整理</button>
   </header>
   <div class="sub" id="fresh">讀取中…</div>
+  <div class="fnote">這裡只會出現還缺人的案子</div>
   <div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2</b>按下面複製</span><span><b>3</b>貼給要問的人</span></div>
 
   <div class="tabs">
@@ -6731,9 +6740,13 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         c.className = "card" + (selected.has(i.key) ? " sel" : ""); c.dataset.url = i.url || "";
         c.innerHTML = `<div class="check"></div>
           <div class="meta">${((tg) => { const a = tg.find(t => /^裝台缺\d+$/.test(t)), b = tg.find(t => /^拆台缺\d+$/.test(t)); return a && b && a.slice(3) === b.slice(3) ? tg.filter(t => t !== b).map(t => t === a ? "裝拆缺" + a.slice(3) : t) : tg; })(i.tags).map(t => `<span class="tag c-${(((window.__tdh.NEED_KINDS || []).find(n => t.startsWith(n[0] + "缺")) || [])[2]) || "gray"}">${t}</span>`).join("")}
-          <span class="case"></span></div><div class="msgl">勾選後會複製這段訊息</div><pre></pre><div class="info"></div>
-          <div class="cardBtns"><button class="tblBtn">看排班</button><button class="bookBar"></button></div>`;
+          <span class="case"></span><button type="button" class="tblBtn go" aria-label="看排班">›</button></div>
+          <div class="csum"><span class="when"></span><button type="button" class="peekBtn">${openInfo.has(i.key) ? "收起" : "看訊息"}</button></div><pre></pre><div class="info"></div>
+          <div class="cardBtns"><button class="bookBar"></button></div>`;
         c.querySelector(".case").textContent = i.title;
+        // 2026-12-02：卡片精簡：平常只有兩行（標籤＋案名／日期場館＋問人紀錄），勾選或按「看訊息」才展開訊息
+        if (openInfo.has(i.key)) c.classList.add("peek");
+        c.querySelector(".when").textContent = String(i.text || "").split("\n").slice(1).map(x => x.trim()).filter(x => x && !/^⚠️|^保留/.test(x)).join("・");
         c.querySelector("pre").textContent = i.text;
         fillInfo(c.querySelector(".info"), i);
         fillBook(c.querySelector(".bookBar"), i);
@@ -6743,6 +6756,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
           if (e.target.closest(".askBtn")) { e.stopPropagation(); openAsk(i); return; }
           if (e.target.closest(".bookBar")) { e.stopPropagation(); openNote(i); return; }
           if (e.target.closest(".tblBtn")) { e.stopPropagation(); const T2 = window.__tdh, m = String(i.url || "").replace(/-/g, "").match(/[0-9a-f]{32}/i); if (T2 && T2.showTab && m) T2.showTab("cases", { caseId: m[0].toLowerCase(), scrollTo: "ct" }); else openTable(i); return; }
+          if (e.target.closest(".peekBtn")) { e.stopPropagation(); openInfo.has(i.key) ? openInfo.delete(i.key) : openInfo.add(i.key); render(); return; }
           if (e.target.closest(".infoTog")) { e.stopPropagation(); openInfo.has(i.key) ? openInfo.delete(i.key) : openInfo.add(i.key); fillInfo(c.querySelector(".info"), i); return; }
           selected.has(i.key) ? selected.delete(i.key) : selected.add(i.key);
           render();
@@ -6817,7 +6831,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   }
   // 卡片最下面：確定人選（Call Time 表格裡已經排的人）
   function fillBook(el, i) {
-    el.innerHTML = `<div class="bk-h"><span>${i.note ? "改訊息內容・已改" : "改訊息內容"}</span></div>`;
+    el.innerHTML = `<div class="bk-h"><span>${i.note ? "✎ 改內容・已改" : "✎ 改內容"}</span></div>`;
   }
   const NOTE_K = "tdh.findNote";
   function noteMap() { try { return JSON.parse(localStorage.getItem(NOTE_K) || "{}") || {}; } catch (e) { return {}; } }
