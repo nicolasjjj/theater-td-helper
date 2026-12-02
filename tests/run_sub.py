@@ -167,9 +167,9 @@ async def main():
         ev = await pg.evaluate("[...document.querySelectorAll('.nd-sgn b')].map(b=>b.textContent).join(',')"); print("SEGS", ev); assert ev == "8,8,4", ev
         await pg.wait_for_timeout(300); await shot("12a_evening")
         await pg.wait_for_timeout(300); labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS2", labs)
-        await plus(1, 2)   # 3/6–3/7 中間（併成一列）
-        await plus(2, 2)   # 3/8 最後一天演出
-        await plus(3, 8)   # 拆台
+        await plus(1, 2); await plus(2, 2)   # 3/6、3/7 每天分開列
+        await plus(3, 2)   # 3/8 最後一天演出
+        await plus(4, 8)   # 拆台
         await pg.wait_for_timeout(400); await shot("12_daymode")
         nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DAYTAGS", nb.replace("\n"," / "))
         assert "裝台缺1" in nb and "拆台缺5" in nb and "演出" not in nb, nb
