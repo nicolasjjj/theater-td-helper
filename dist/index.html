@@ -439,7 +439,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.02-1208";</script>
+<script>window.TDH_VERSION="2026.12.02-1211";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -540,7 +540,7 @@
 // 劇場幫幫｜資料欄位（劇場幫幫雲端；舊的 Notion、Google 試算表搬家時也照這份對應）
 // 欄位型別：title 標題、text 文字、number 數字、select 單選、multi 多選、rel:xxx 關聯、date 日期（可有結束日）、url 網址、checkbox 勾選、content 內文
 (() => {
-  const NEED_KINDS = [["全程", 6, "blue"], ["裝拆", 9, "yellow"], ["裝台", 6, "green"], ["拆台", 6, "orange"], ["裝車", 3, "gray"], ["卸車", 3, "purple"]];
+  const NEED_KINDS = [["全程", 6, "blue"], ["裝拆", 9, "yellow"], ["裝台", 6, "cyan"], ["拆台", 6, "orange"], ["裝車", 3, "gray"], ["卸車", 3, "magenta"]];
   const STATUS = [["尚未開始", "gray"], ["等待製作確認", "gray"], ["全部完成", "default"]];
   NEED_KINDS.forEach(([k, n, c]) => { for (let i = 1; i <= n; i++) STATUS.push([`${k}缺${i}`, c]); });
   const AREAS = ["雙北地區", "桃竹苗地區", "中部地區", "南部地區", "東部地區", "海外地區"];
@@ -2439,6 +2439,9 @@
   .mg-tag.on.c-blue{background:#4a86c5;border-color:#4a86c5}.mg-tag.on.c-yellow{background:#c99412;border-color:#c99412}
   .mg-tag.on.c-green{background:#3f9a5a;border-color:#3f9a5a}.mg-tag.on.c-orange{background:#d9662b;border-color:#d9662b}
   .mg-tag.on.c-gray{background:#7a746b;border-color:#7a746b}.mg-tag.on.c-purple{background:#7a5aa8;border-color:#7a5aa8}
+  .mg-tag.on.c-cyan{background:#0aa3b5;border-color:#0aa3b5}.mg-tag.on.c-magenta{background:#c03a8e;border-color:#c03a8e}
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .mg-tag.on.c-cyan{background:#22c3d6;border-color:#22c3d6}:root:not([data-theme=light]) .mg-tag.on.c-magenta{background:#d95aa8;border-color:#d95aa8}}
+  :root[data-theme=dark] .mg-tag.on.c-cyan{background:#22c3d6;border-color:#22c3d6}:root[data-theme=dark] .mg-tag.on.c-magenta{background:#d95aa8;border-color:#d95aa8}
   .mg-tag.on.c-default{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .mg a{color:var(--accent)}
   .mg-dlg-f.ask{flex-wrap:wrap;align-items:center}
