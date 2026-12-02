@@ -115,6 +115,13 @@
       short[kind] = Math.max(short[kind], sh); have[k] = ns.length;
       return tot ? { cur: ns.length, tot, short: sh, kind, segs } : { cur: ns.length, tot: 0, short: 0, kind, segs };
     });
+    // 2026-12-03：每天都缺的那幾個算「全程缺」，其他天多缺的才算裝台／演出／拆台／卸車缺（例如每天缺 2、裝台那兩天缺 4 → 全程缺2、裝台缺2）
+    const core = per.filter(x => x && x.tot && (x.kind === "裝台" || x.kind === "演出" || x.kind === "拆台"));
+    // 沒有「演出缺」：演出天缺的都算全程缺（演出天的人就是全程的人）
+    const show = core.filter(x => x.kind === "演出"), base = show.length ? Math.max(...show.map(x => x.short)) : core.length > 1 ? Math.min(...core.map(x => x.short)) : 0;
+    short["演出"] = 0;
+    if (base > 0) { ["裝台", "拆台"].forEach(k => { short[k] = 0; }); core.forEach(x => { if (x.kind !== "演出") short[x.kind] = Math.max(short[x.kind], x.short - base); }); short["全程"] = base;
+      const un = per.find(x => x && x.kind === "卸車" && x.tot); if (un) short["卸車"] = Math.max(0, un.short - base); }   // 卸車通常是拆台那批人：全程的人也算
     return { have, short, partial, rows: per.map(x => x && x.tot ? x : null), dayRows: per, linked: false, day: true };
   }
   // 自動算出來的「還缺」標籤：手動的「全部找齊」「人數尚未確認」留著

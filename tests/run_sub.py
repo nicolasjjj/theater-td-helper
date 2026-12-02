@@ -173,6 +173,15 @@ async def main():
         await pg.wait_for_timeout(400); await shot("12_daymode")
         nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DAYTAGS", nb.replace("\n"," / "))
         assert "裝台缺1" in nb and "拆台缺5" in nb and "演出" not in nb, nb
+        # 每天都缺 2、裝台兩天和拆台多缺 2 → 全程缺2、裝拆缺2（卸車算全程那批人）
+        tg = await pg.evaluate("""() => { const T = window.__tdh, rows = [['裝車 11/29 (日)','甲'],['11/30 (一)','甲'],['12/1 (二)','甲'],['12/2 (三)','甲'],['12/3 (四)','甲'],['12/6 (日)','甲'],['12/6 (日) 拆台','甲'],['卸車','甲']].map(([a,b])=>({a,b}));
+          const need = { mode: 'day', days: { '裝車': 5, '11/30': 5, '12/1': 5, '12/2': 3, '12/3': 3, '12/6': 3, '拆台': 5, '卸車': 3 } };
+          const c = T.needCalc(need, rows, {}, '', null); return T.needTags([], c.short, need).join(' '); }""")
+        print("FULLGAP", tg); assert tg == "全程缺2 裝拆缺2 裝車缺4", tg
+        tg2 = await pg.evaluate("""() => { const T = window.__tdh, rows = [['11/30 (一)','甲'],['12/1 (二)','甲'],['12/2 (三)','甲'],['12/3 (四)','甲'],['12/3 (四) 拆台','甲']].map(([a,b])=>({a,b}));
+          const need = { mode: 'day', days: { '11/30': 2, '12/1': 2, '12/2': 3, '12/3': 2, '拆台': 2 } };
+          const c = T.needCalc(need, rows, {}, '', null); return T.needTags([], c.short, need).join(' '); }""")
+        print("SHOWGAP", tg2); assert tg2 == "全程缺2", tg2   # 演出那天多缺的也算全程
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3000)
         sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
         assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":4}' in sv[0]
