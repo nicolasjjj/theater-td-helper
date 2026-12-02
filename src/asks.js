@@ -256,6 +256,12 @@
     const wait = sts.filter(x => x.st === "ask"), late = wait.filter(x => daysAgo(x.at) >= 2).length;
     return { n: ids.length, yes: sts.filter(x => x.st === "yes").length, no: sts.filter(x => x.st === "no").length, wait: wait.length, late };
   }
+  // 每一種還缺幾人（從「還缺」標籤算；「裝拆缺N」＝裝台、拆台各缺 N）
+  function lackKinds(c) {
+    const n = {}; (c["Crew 狀態"] || []).forEach(t => { const x = String(t).match(/^(.+)缺(\d+)$/); if (!x) return; (x[1] === "裝拆" ? ["裝台", "拆台"] : [x[1]]).forEach(k => { n[k] = (n[k] || 0) + +x[2]; }); });
+    const o = {}; ["全程", "裝台", "拆台", "裝車", "卸車"].forEach(k => { if (n[k]) o[k] = n[k]; });
+    return o;
+  }
   // 還缺幾個人（從「還缺」標籤算）：全程、裝台、拆台是不同的人加起來；裝車、卸車通常是同一批人去，取比較大的那個
   function lackOf(c) {
     const n = {}; (c["Crew 狀態"] || []).forEach(t => { const x = String(t).match(/^(.+)缺(\d+)$/); if (x) n[x[1]] = (n[x[1]] || 0) + +x[2]; });
@@ -281,10 +287,12 @@
         let row = card.querySelector(".ak-row");
         if (!row) { row = document.createElement("div"); row.className = "ak-row"; const btns = card.querySelector(".cardBtns"); btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
-        // 2026-12-02：左邊改成「未回幾人・還要再問幾人」（假設還沒回的人都可以）
-        const lack = lackOf(c), more = Math.max(0, lack - m.wait);
-        const moreTx = (c["Crew 狀態"] || []).includes("全部完成") || !lack ? `人都找齊了` : more ? `需要額外問 <b>${more}</b> 人` : `不用再問人`;
-        const html = m.n ? `<span class="t">未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}・${moreTx}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰${lack ? `・缺 ${lack} 人` : ""}</span><span class="go">記錄 ›</span>`;
+        // 2026-12-02：左邊改成「未回幾人・裝台再問幾人・拆台再問幾人…」（假設還沒回的人都可以，每一種各自扣掉未回的人數）
+        const per = lackKinds(c), done = (c["Crew 狀態"] || []).includes("全部完成") || !Object.keys(per).length;
+        const asks = Object.entries(per).map(([k, n]) => [k, Math.max(0, n - m.wait)]).filter(x => x[1] > 0);
+        const moreTx = done ? `人都找齊了` : asks.length ? asks.map(([k, n]) => `${k}再問 <b>${n}</b> 人`).join("、") : `不用再問人`;
+        const lack = Object.values(per).reduce((a, b) => Math.max(a, b), 0);
+        const html = m.n ? `<span class="t">未回 ${m.late ? `<span class="r">${m.wait} 人（${m.late} 超過 2 天）</span>` : `<b>${m.wait}</b> 人`}、${moreTx}</span><span class="go">問人進度 ›</span>` : `<span style="color:var(--muted)">還沒記錄問過誰${lack ? `・缺 ${lack} 人` : ""}</span><span class="go">記錄 ›</span>`;
         if (row.innerHTML !== html) row.innerHTML = html;
       });
     }
