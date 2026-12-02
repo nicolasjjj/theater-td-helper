@@ -18,7 +18,7 @@ async def main():
     fg = FakeGoogle(); fc = FakeCloud(); CAL = {}
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+        ctx = await b.new_context(viewport={"width": 375, "height": 667}, device_scale_factor=2)
         await ctx.add_init_script(CLOCK); pg = await ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: (errs.append(str(e)), print("PAGEERR", e)))
         pg.on("console", lambda m: errs.append("console:" + m.text) if m.type == "error" else None)
