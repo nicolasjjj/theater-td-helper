@@ -163,13 +163,13 @@ async def main():
         await pg.locator('.nd-segt[data-to="seg"]').nth(0).click(); await pg.wait_for_timeout(300)
         # 早午晚各自調：晚段減到 4；上面的人數三段一起加減
         for _ in range(4): await pg.locator('.nd-sgn[data-s="晚"] [data-d="-1"]').click(); await pg.wait_for_timeout(80)
-        await plus(1, 1); await pg.locator(".nd-day .nd-st").nth(1).locator('[data-d="-1"]').click(); await pg.wait_for_timeout(200)
+        assert await pg.locator(".nd-segd .nd-st").count() == 0   # 分段時沒有大按鈕
         ev = await pg.evaluate("[...document.querySelectorAll('.nd-sgn b')].map(b=>b.textContent).join(',')"); print("SEGS", ev); assert ev == "8,8,4", ev
         await pg.wait_for_timeout(300); await shot("12a_evening")
         await pg.wait_for_timeout(300); labs = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("DAYROWS2", labs)
-        await plus(2, 2)   # 3/6–3/7 中間（併成一列）
-        await plus(3, 2)   # 3/8 最後一天演出
-        await plus(4, 8)   # 拆台
+        await plus(1, 2)   # 3/6–3/7 中間（併成一列）
+        await plus(2, 2)   # 3/8 最後一天演出
+        await plus(3, 8)   # 拆台
         await pg.wait_for_timeout(400); await shot("12_daymode")
         nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DAYTAGS", nb.replace("\n"," / "))
         assert "裝台缺1" in nb and "拆台缺5" in nb and "演出" not in nb, nb

@@ -450,7 +450,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-0129";</script>
+<script>window.TDH_VERSION="2026.12.03-0134";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -2610,7 +2610,7 @@
   .nd-dk{cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;flex-basis:7.6em!important;font-size:13px!important}
   .nd-day,.nd-segs{border-left:4px solid var(--kc,transparent);padding-left:9px}
   .nd-sw{display:inline-flex;margin-top:5px;border:1.5px solid var(--line);border-radius:7px;overflow:hidden}.nd-sw button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;padding:2px 7px;cursor:pointer;min-height:0}.nd-sw button.on{background:var(--ink);color:var(--card)}.nd-dk small{font-size:11.5px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:2px;flex-wrap:wrap}.nd-segt{border:0;background:transparent;color:var(--accent);font:inherit;font-size:11.5px;font-weight:700;padding:0;cursor:pointer}.nd-dk .nd-tg.sm{margin-left:6px}.nd-kt{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--kc);line-height:1.2;margin-bottom:1px}
-  .nd-segs{display:flex;align-items:center;gap:6px;padding-bottom:9px;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-segs{flex-wrap:wrap;gap:6px 8px!important}.nd-sgn{display:inline-flex;align-items:center;border:1.5px solid var(--accent);border-radius:9px;overflow:hidden;font-size:13px}.nd-sgn em{font-style:normal;font-weight:800;background:var(--accent);color:var(--accent-ink,#fff);padding:3px 7px}.nd-sgn button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;width:26px;padding:3px 0;cursor:pointer;min-height:0}.nd-sgn b{min-width:16px;text-align:center}.nd-sgn.zero{border-color:var(--line);opacity:.6}.nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .nd-segs{display:flex;align-items:center;gap:6px;padding-bottom:9px;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-segs{flex-wrap:wrap;gap:6px 8px!important}.nd-segd .nd-sp{flex:1}.nd-dt{white-space:nowrap}.nd-dk:has(.nd-dt){flex:0 0 auto!important;min-width:7.6em}.nd-sgn{display:inline-flex;align-items:center;border:1.5px solid var(--accent);border-radius:9px;overflow:hidden;font-size:13px}.nd-sgn em{font-style:normal;font-weight:800;background:var(--accent);color:var(--accent-ink,#fff);padding:3px 7px}.nd-sgn button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;width:26px;padding:3px 0;cursor:pointer;min-height:0}.nd-sgn b{min-width:16px;text-align:center}.nd-sgn.zero{border-color:var(--line);opacity:.6}.nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
   .nd-row.nd-day:has(+ .nd-segs){border-bottom:0}
   .mg-tag.nd-chk{display:inline-flex;align-items:center;gap:8px;border:0!important;background:transparent!important;color:var(--ink)!important;padding:4px 2px!important;font-weight:600}.mg-tag.nd-chk i{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.mg-tag.nd-chk.on i{background:var(--accent);border-color:var(--accent)}.mg-tag.nd-chk.on i::after{content:"";width:10px;height:5px;border-left:2.5px solid var(--accent-ink,#fff);border-bottom:2.5px solid var(--accent-ink,#fff);transform:translateY(-1px) rotate(-45deg)}
   .ie-quick{float:right;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:0;cursor:pointer;min-height:0}
@@ -3296,7 +3296,7 @@
       if (su.length && su.length < it.rows.length) return `<i class="nd-kt">${setupRows.length > 1 ? `裝台D${dn(su[0])}${su.length > 1 ? `–D${dn(su[su.length - 1])}` : ""}` : "裝台"}＋演出</i>`;   // 併在一起的幾天有裝台也有演出
       let t = k; if (k === "裝台" && setupRows.length > 1) { const a = dn(it.rows[0]), z = dn(it.rows[it.rows.length - 1]); t = a > 0 && z > a ? `裝台D${a}–D${z}` : a > 0 ? `裝台D${a}` : "裝台"; }
       return `<i class="nd-kt">${t}</i>`; };
-    const lab = (it) => { const r0 = it.rows[0], r1 = it.rows[it.rows.length - 1]; return kt(it) + (it.rows.length > 1 ? `${esc(r0.a)}–${esc(r1.a)}` : esc(r0.a || it.keys[0])); };
+    const lab = (it) => { const r0 = it.rows[0], r1 = it.rows[it.rows.length - 1]; return kt(it) + `<span class="nd-dt">${it.rows.length > 1 ? `${esc(r0.a).replace(/\s+/g, "")}–${esc(r1.a).replace(/\s+/g, "")}` : esc(r0.a || it.keys[0])}${it.rows.length > 1 ? " ▾" : ""}</span>`; };   // 日期一整行不換行
     const KC = { "裝台": "#0aa3b5", "演出": "#4a86c5", "拆台": "#c99412", "裝車": "#6b8e23", "卸車": "#c03a8e" };
     return items.map(it => {
       const keys = it.keys.join("|"), ld = it.kind === "裝車" || it.kind === "卸車";
@@ -3304,12 +3304,13 @@
       if (ld && skip.includes(it.kind)) return `<div class="nd-row nd-day off" data-keys="${esc(keys)}"${kc}><span class="nd-k">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span><button type="button" class="nd-tg" data-sk="${it.kind}">要${it.kind}</button></div>`;
       const cur = it.info.reduce((a, x) => Math.max(a, x.cur || 0), 0), sh = it.info.reduce((a, x) => Math.max(a, x.short || 0), 0);
       const sw = `<span class="nd-sw"><button type="button" class="nd-segt${it.simple ? " on" : ""}" data-keys="${esc(keys)}" data-to="all">整天</button><button type="button" class="nd-segt${it.simple ? "" : " on"}" data-keys="${esc(keys)}" data-to="seg">某幾段</button></span>`;
-      const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${it.rows.length > 1 ? " ▾" : ""}${ld ? `<small><button type="button" class="nd-tg sm" data-sk="${it.kind}">不用</button></small>` : it.kind === "拆台" ? "" : sw}</span>`;
+      const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${ld ? `<small><button type="button" class="nd-tg sm" data-sk="${it.kind}">不用</button></small>` : it.kind === "拆台" ? "" : sw}</span>`;
       if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(+it.v || 0, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
       // 只來某幾段：一個人數＋勾哪幾段要人（例如第四天只有早午）；每一段都要湊滿這個人數
       // 2026-12-03：早、午、晚每一段都可以自己調人數（0＝那段不用人）；上面的人數＝三段一起加減
       const n = T.dayTot(it.v);
-      return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(n, "")}${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`
+      // 2026-12-03：分段時拿掉上面的大按鈕，只調下面三段；缺人看缺最多的那一段
+      return `<div class="nd-row nd-day nd-segd" data-keys="${esc(keys)}"${kc}>${head}<span class="nd-sp"></span>${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`
         + `<div class="nd-segs" data-keys="${esc(keys)}"${kc}>${T.DAY_SEG.map(x => { const c = +(it.v[x] || 0); return `<span class="nd-sgn${c ? "" : " zero"}" data-s="${x}"><em>${x}</em><button type="button" data-d="-1" aria-label="${x}減少">−</button><b>${c}</b><button type="button" data-d="1" aria-label="${x}增加">＋</button></span>`; }).join("")}</div>`;
     }).join("");
   }
