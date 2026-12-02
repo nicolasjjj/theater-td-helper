@@ -477,3 +477,8 @@ for _a, _b in [('  .tag.c-cyan{background:#0aa3b5}', '  .tag.c-olive{background:
 for _a, _b in [('  .tag.c-olive{background:#6b8e23}', '  .tag.c-red{background:#cf3a32}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-red{background:#e5605a}}\n  :root[data-theme=dark] .tag.c-red{background:#e5605a}\n  .tag.c-olive{background:#6b8e23}')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁案子卡片：裝台、拆台缺的人數一樣 → 顯示成「裝拆缺N」
+for _a, _b in [('<div class="meta">${i.tags.map(t =>', '<div class="meta">${((tg) => { const a = tg.find(t => /^裝台缺\\d+$/.test(t)), b = tg.find(t => /^拆台缺\\d+$/.test(t)); return a && b && a.slice(3) === b.slice(3) ? tg.filter(t => t !== b).map(t => t === a ? "裝拆缺" + a.slice(3) : t) : tg; })(i.tags).map(t =>')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

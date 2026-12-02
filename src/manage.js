@@ -913,6 +913,7 @@
   let healed = false;
   async function healNeed() {
     if (healed || T.cfg.mode !== "google") return; healed = true;
+    try { await loadKind("cases"); } catch (e) { healed = false; return; }
     const today = new Date().toISOString().slice(0, 10); let n = 0;
     for (const r of (data.cases || []).slice()) {
       try {
@@ -922,8 +923,10 @@
         if (JSON.stringify(next) !== JSON.stringify(stt)) { await store().update("cases", r.id, { "Crew 狀態": next }); r["Crew 狀態"] = next; n++; }
       } catch (e) { console.warn("還缺標籤重算失敗", e); }
     }
-    if (n) { dirty = true; await loadKind("cases", true); }
+    if (n) { dirty = true; await loadKind("cases", true); if (T.refreshNow) T.refreshNow(); }   // 找人頁也跟著換成新標籤
   }
+  // 打開 App 就重算一次（不用先進「我的案子」）
+  document.addEventListener("DOMContentLoaded", () => setTimeout(() => { if (T.cfg && T.cfg.named && T.cfg.mode === "google") healNeed().catch(() => {}); }, 4000));
   // 還缺幾人：同一列（全程、裝拆…）只能選一個；「人都找齊了」選了，上面的缺人就清掉、不能選；「人數尚未確認」不受影響
   function bindNeed(root) {
     const btns = [...root.querySelectorAll(".mg-tag")], done = btns.find(b => b.dataset.tag === "全部完成");
