@@ -285,7 +285,7 @@
       cards.forEach(card => {
         const c = caseOf(idOfUrl(card.dataset.url)); if (!c) return;
         let row = card.querySelector(".ak-row");
-        if (!row) { row = document.createElement("div"); row.className = "ak-row"; const sum = card.querySelector(".csum"), btns = card.querySelector(".cardBtns"); if (sum) { row.classList.add("mini"); sum.appendChild(row); } else btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
+        if (!row) { row = document.createElement("div"); row.className = "ak-row"; const sum = card.querySelector(".cact"), btns = card.querySelector(".cardBtns"); if (sum) { row.classList.add("mini"); sum.appendChild(row); } else btns ? btns.before(row) : card.appendChild(row); row.addEventListener("click", (e) => { e.stopPropagation(); track(idOfUrl(card.dataset.url)); }); }
         const m = summary(c);
         // 2026-12-02：左邊改成「未回幾人・裝台再問幾人・拆台再問幾人…」（假設還沒回的人都可以，每一種各自扣掉未回的人數）
         const per = lackKinds(c), done = (c["Crew 狀態"] || []).includes("全部完成") || !Object.keys(per).length;

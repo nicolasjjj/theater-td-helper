@@ -398,13 +398,13 @@
   // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
   { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar #clear{display:none!important}#findView .tabs{display:none!important}"
-    + ".fnote{margin:-6px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}"
-    + ".fsteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 12px;font-size:12.5px;color:var(--muted)}.fsteps span{display:inline-flex;align-items:center;gap:5px}.fsteps b{width:17px;height:17px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-size:11px;display:inline-flex;align-items:center;justify-content:center}"
+    + ".fnote{margin:10px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}"
+    + ".fsteps{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;font-size:12.5px;color:var(--muted)}.fsteps span{display:inline-flex;align-items:center;gap:5px}.fsteps b{width:17px;height:17px;border-radius:50%;background:var(--accent);color:var(--accent-ink,#fff);font-size:11px;display:inline-flex;align-items:center;justify-content:center}"
     + "#list .card .msgl{font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 5px}#list .card pre{background:var(--sel,rgba(0,0,0,.04));border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px}#list .card.sel pre{border-style:solid;border-color:var(--accent)}"
-    + "#list .card.sel{background:var(--card)!important}#list .card.sel pre{background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}#list .card.sel>.meta,#list .card.sel>.csum{opacity:.4;transition:opacity .2s}"
+    + "#list .card.sel{background:var(--card)!important}#list .card.sel pre{background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}#list .card.sel>.meta,#list .card.sel>.csum,#list .card.sel>.cact{opacity:.4;transition:opacity .2s}"
     + "#list .card .meta{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}#list .card .meta .case{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
     + "#list .card .tblBtn.go{flex:0 0 auto;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:22px;line-height:1;margin:-4px -4px -4px 0}"
-    + "#list .card .csum{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--muted);min-width:0}#list .card .csum .when{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    + "#list .card .csum{margin-top:6px;font-size:13.5px;color:var(--muted);min-width:0}#list .card .csum .when{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list .card .cact{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:26px}"
     + "#list .card .peekBtn{flex:0 0 auto;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;padding:2px 0;cursor:pointer}"
     + "#list .card .ak-row.mini{flex:0 0 auto;margin:0;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--bg)}#list .card .ak-row.mini .go{display:none}"
     + "#list .card pre,#list .card .cardBtns{display:none}#list .card.sel pre,#list .card.peek pre{display:block;margin-top:10px}#list .card.sel .cardBtns,#list .card.peek .cardBtns{display:flex;justify-content:flex-end;margin-top:6px}"

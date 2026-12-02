@@ -507,3 +507,8 @@ for _a, _b in [('<div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2
 for _a, _b in [('<div class="sum"><span class="when"></span><button type="button" class="peekBtn">', '<div class="csum"><span class="when"></span><button type="button" class="peekBtn">')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 找人頁：標題改「找人」；卡片改三行（案名／日期場館／看訊息＋問人紀錄）
+for _a, _b in [('<h1>Call人訊息複製</h1>', '<h1>找人</h1>'), ('<div class="csum"><span class="when"></span><button type="button" class="peekBtn">${openInfo.has(i.key) ? "收起" : "看訊息"}</button></div>', '<div class="csum"><span class="when"></span></div><div class="cact"><button type="button" class="peekBtn">${openInfo.has(i.key) ? "收起訊息" : "看訊息"}</button></div>')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
