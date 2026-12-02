@@ -81,7 +81,9 @@
   }
   // 自動算出來的「還缺」標籤：手動的「人都找齊了」「人數尚未確認」留著
   function needTags(stt, short, need) {
-    const gap = NEED_AUTO.filter(k => short[k] > 0).map(k => `${k}缺${short[k]}`);
+    let gap = NEED_AUTO.filter(k => short[k] > 0).map(k => `${k}缺${short[k]}`);
+    // 2026-12-02：裝台、拆台缺的人數一樣 → 合併成「裝拆缺N」（通常就是同一批人）
+    if (short["裝台"] > 0 && short["裝台"] === short["拆台"]) { const n = short["裝台"]; gap = gap.filter(t => !/^(裝台|拆台)缺/.test(t)); gap.splice(gap.length && gap[0].startsWith("全程") ? 1 : 0, 0, `裝拆缺${n}`); }
     let keep = (stt || []).filter(t => !/缺\d+$/.test(t) && t !== "尚未開始" && !(gap.length && t === "全部完成"));   // 還缺人就不算找齊
     // 2026-12-02：有填需要幾人、而且不缺人 → 自動標「人都找齊了」
     const sk = (need && Array.isArray(need.skip)) ? need.skip : [];

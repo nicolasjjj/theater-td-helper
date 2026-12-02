@@ -77,7 +77,7 @@ async def main():
         tags = await pg.evaluate("[...document.querySelectorAll('.mg-tag.on')].map(x=>x.textContent)"); print("TAGS", tags)
         await pg.wait_for_timeout(1500)
         st = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => rs.find(r => r.id === id)['Crew 狀態'])", cid); print("SAVED", st)
-        assert "裝台缺4" not in st and "裝台缺2" in st, st
+        assert "裝台缺4" not in st and "裝拆缺2" in st, st
         # 我自己：裝車那天代班清空＝還沒找到
         await pg.locator(".mg-ct [data-me]").nth(0).click(); await pg.wait_for_timeout(600)
         labs = await pg.evaluate("[...document.querySelectorAll('.pk-subs label')].map(l=>l.textContent+'='+l.querySelector('input').value)"); print("PKSUBS", labs)
@@ -99,7 +99,7 @@ async def main():
         load = [r for r in rows if "裝車" in r][0]; assert load.split("|")[1].startswith("O"), load
         await pg.click("#shotLayer"); await pg.wait_for_timeout(400)
         await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2500); await shot("5_list")
-        tg = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+getComputedStyle(x).backgroundColor+'|'+getComputedStyle(x).color)"); print("LISTTAGS", tg); assert any("c-cyan" in x for x in tg)
+        tg = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+getComputedStyle(x).backgroundColor+'|'+getComputedStyle(x).color)"); print("LISTTAGS", tg); assert any("c-yellow" in x for x in tg)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3500); await shot("7_find")
         ft = await pg.evaluate("[...document.querySelectorAll('#list .tag')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("FINDTAGS", ft)
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid); await pg.wait_for_timeout(2500)
