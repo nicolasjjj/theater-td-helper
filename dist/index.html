@@ -449,7 +449,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.02-1610";</script>
+<script>window.TDH_VERSION="2026.12.02-1613";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -596,22 +596,24 @@
   const ZH_N = { "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7 };
   function needCalc(need, rows, slots, plan, excl) {
     need = need || {}; rows = rows || []; slots = slots || {};
-    const ex = new Set((excl || []).map(x => String(x || "").trim()).filter(Boolean));
-    const names = (b) => [...new Set(String(b || "").split(/[、,，\n]+/).map(x => x.trim()).filter(x => x && !ex.has(x)))];
+    // excl：不算進人數的人。陣列＝每一列都不算（自己）；{ all, byKey } ＝ byKey 只在那一列不算（代班只在他代班的那天不算）
+    const exAll = Array.isArray(excl) ? excl : ((excl && excl.all) || []), exBy = (excl && !Array.isArray(excl) && excl.byKey) || {};
+    const ex = new Set(exAll.map(x => String(x || "").trim()).filter(Boolean));
+    const names = (b, a) => { const rx = a !== undefined && exBy[ctKey(a)] ? new Set(exBy[ctKey(a)].map(x => String(x || "").trim())) : null; return [...new Set(String(b || "").split(/[、,，\n]+/).map(x => x.trim()).filter(x => x && !ex.has(x) && !(rx && rx.has(x))))]; };
     const isDay = (a) => /^\s*\d{1,2}\s*\/\s*\d{1,2}/.test(a || "") && !/裝車|卸車|拆台/.test(a || "");
     const slotOf = (n, a) => ((slots[n] || {})[ctKey(a)]) || "";
     const isFull = (n, a) => { const s = slotOf(n, a); return !s || s === "全天" || ["早", "午", "晚"].every(x => s.includes(x)); };
     const days = rows.filter(r => isDay(r.a));
-    const full = (r) => names(r.b);   // 只來部分時段的人也算 1 人（另外列出日期提醒自己確認）
-    const partial = days.filter(r => names(r.b).some(n => !isFull(n, r.a))).map(r => String(r.a).replace(/\s*\(.*$/, "").trim());
+    const full = (r) => names(r.b, r.a);   // 只來部分時段的人也算 1 人（另外列出日期提醒自己確認）
+    const partial = days.filter(r => names(r.b, r.a).some(n => !isFull(n, r.a))).map(r => String(r.a).replace(/\s*\(.*$/, "").trim());
     let whole = days.length ? full(days[0]) : [];
     days.slice(1).forEach(r => { const f = new Set(full(r)); whole = whole.filter(n => f.has(n)); });
     const W = new Set(whole);
     const m = String(plan || "").match(/裝台?([0-9一二三四五六七]+)天/), sd = m ? (ZH_N[m[1]] || parseInt(m[1], 10) || 1) : 1;
     const setDays = days.slice(0, Math.max(1, sd));
     const row = (k) => rows.find(r => ctKey(r.a) === k);
-    const extra = (r) => r ? names(r.b).filter(n => !W.has(n)).length : 0;
-    const cnt = (r) => r ? names(r.b).length : 0;
+    const extra = (r) => r ? names(r.b, r.a).filter(n => !W.has(n)).length : 0;
+    const cnt = (r) => r ? names(r.b, r.a).length : 0;
     const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": cnt(row("裝車")), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒排人：預設拆台那一批人去
     const skip = Array.isArray(need.skip) ? need.skip : [];   // 這一檔不用裝車／卸車
     const short = {}; NEED_AUTO.forEach(k => { short[k] = skip.includes(k) ? 0 : Math.max(0, (+need[k] || 0) - have[k]); });
@@ -3213,7 +3215,8 @@
   // ---------- 還缺幾人：填需要幾人，照 Call Time 自動算 ----------
   const needOf = (r) => { try { const o = JSON.parse((r && r["需要人數"]) || ""); return o && typeof o === "object" ? o : null; } catch (e) { return null; } };
   const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
-  const exclOf = (r) => [(T.cfg.tdName || "").trim(), ...T.subNames(T.attOf(r))];
+  // 不算進人數的人：自己每一列都不算；代班只在他代班的那一列不算（2026-12-02：之前代班的人在所有列都被扣掉，裝車明明有排人還顯示缺人）
+  const exclOf = (r) => { const att = T.attOf(r), byKey = {}; att.off.forEach(k => { const s = T.subAt(att, k); if (s && s.name) byKey[k] = [s.name]; }); return { all: [(T.cfg.tdName || "").trim()], byKey }; };
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
   const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就按「不用」\n・排進 Call Time 後自動算還缺幾個，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
   // 「還缺」那一欄顯示的標籤（看板、人力需求加減時即時更新共用）
@@ -7952,7 +7955,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const entry = rec.days.filter(d => d.stage === "進場");
     const by = (s) => rec.days.find(d => d.stage === s);
     if (Array.isArray(t)) {
-      const nf = c.need && !c.done ? window.__tdh.needCalc(c.need, t.map(x => ({ a: x.label, b: x.names.join("、") })), c.slots, c.plan, [TD_NAME, ...window.__tdh.subNames(c.att || {})]).rows : [];
+      const nf = c.need && !c.done ? window.__tdh.needCalc(c.need, t.map(x => ({ a: x.label, b: x.names.join("、") })), c.slots, c.plan, { all: [TD_NAME], byKey: Object.fromEntries(((c.att || {}).off || []).map(k => [k, [(window.__tdh.subAt(c.att, k) || {}).name].filter(Boolean)])) }).rows : [];
       return t.map((row, ri) => {
         let label = row.label, d = null, m;
         if (/裝車/.test(label)) { d = by("裝車"); label = "裝車"; }

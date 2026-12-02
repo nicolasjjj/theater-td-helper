@@ -517,3 +517,8 @@ for _a, _b in [('<h1>Call人訊息複製</h1>', '<h1>找人</h1>'), ('<div class
 for _a, _b in [('el.innerHTML = `<div class="bk-h"><span>${i.note ? "✎ 改內容・已改" : "✎ 改內容"}</span></div>`;', 'el.innerHTML = `<div class="bk-h"><span>修改內容</span></div>`;')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-02 人員名單截圖：代班只在他代班的那一列不算人數
+for _a, _b in [('[TD_NAME, ...window.__tdh.subNames(c.att || {})]', '{ all: [TD_NAME], byKey: Object.fromEntries(((c.att || {}).off || []).map(k => [k, [(window.__tdh.subAt(c.att, k) || {}).name].filter(Boolean)])) }')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

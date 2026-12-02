@@ -146,6 +146,8 @@ async def main():
         nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DONE_ROW", nb); assert "人都找齊了" in nb
         await pg.evaluate("window.__tdh.showTab('cases')"); await pg.wait_for_timeout(2500); await shot("11_list_done")
         lt = await pg.evaluate("[...document.querySelectorAll('.tg.nd')].map(x=>x.className+'|'+x.textContent)"); print("LIST_DONE", lt); assert any("c-done" in x for x in lt)
+        r2 = await pg.evaluate("""() => { const T = window.__tdh; const rows=[{a:'裝車 2/28 (日)',b:'陳賢達'},{a:'3/1 (一)',b:'陳賢達'}]; const att={off:['3/1'],sub:'陳賢達',subs:{}}; const byKey={}; att.off.forEach(k=>{const s=T.subAt(att,k); if(s&&s.name) byKey[k]=[s.name];}); return T.needCalc({'全程':0,'裝車':1}, rows, {}, '', {all:['李小華'], byKey}).short; }""")
+        print("SUBEXCL", r2); assert r2["裝車"] == 0
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
         await b.close()
