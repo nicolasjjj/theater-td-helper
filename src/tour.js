@@ -176,9 +176,9 @@
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
       const dm = el.querySelector(".tt-demo"); if (dm) dm.remove();
-      // 2026-12-02：找人教學最後一頁：複製出來的訊息貼到聊天室的樣子（用畫面上第一張卡片的訊息）
+      // 2026-12-02：找人教學最後一頁：複製出來的訊息貼到聊天室的樣子（用畫面上第一張自己的案子；只有【測試】案子時才用測試的）
       if (kind === "chat") {
-        const pre = document.querySelector("#list .card pre"), msg = (pre && pre.textContent.trim()) || "《午後的信》\n3/1(一)裝台\n3/2(二)拆台\n@水源劇場";
+        const pres = [...document.querySelectorAll("#list .card pre")], pre = pres.find(x => !/【測試】/.test(x.closest(".card").textContent)) || pres[0], msg = (pre && pre.textContent.trim()) || "《午後的信》\n3/1(一)裝台\n3/2(二)拆台\n@水源劇場";
         const e2 = (x) => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
         el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-demo" aria-hidden="true"><div class="tt-chat"><div class="tt-ch-h"><span class="av"></span><b>王小明</b></div><div class="tt-ch-b"><div class="tt-ch-msg">${e2(msg.split("\n").slice(0, 6).join("\n"))}</div><small>已讀</small></div><div class="tt-ch-in"><span>Aa</span></div></div></div>`);
       }
