@@ -228,6 +228,13 @@ async def main():
         await pg.locator('.kv.ie[data-ie="loadp"]').click(); await pg.wait_for_timeout(500); await pg.fill("#ie_lp", "大稻埕倉庫"); await shot("14b_loadp")
         await pg.click('[data-ied="loadp"] [data-x]'); await pg.wait_for_timeout(2500)
         lx = await pg.inner_text('.kv.ie[data-ie="loadp"] > b'); print("LOADX", lx); assert "大稻埕倉庫" in lx
+        # 進場地點：打一個新的場館名字按「新增」，要存得起來（2026-12-03 朋友回報新增不了）
+        q = pg.locator('.kv.ie[data-ie="venue"]'); await q.click(); await pg.wait_for_timeout(500)
+        await pg.locator('.ie-ed.open .cb-q').fill("臺中國家歌劇院"); await pg.wait_for_timeout(300)
+        await pg.locator('.ie-ed.open .cb-new').click(); await pg.wait_for_timeout(2500)
+        await pg.locator('.ie-ed.open [data-x]').click(); await pg.wait_for_timeout(2500)
+        vn = await pg.inner_text('.kv.ie[data-ie="venue"] > b'); print("VENUE", vn); assert "臺中國家歌劇院" in vn
+        nv = await pg.evaluate("window.__tdh.store().list('venue').then(rs => rs.filter(r => r['場館名稱'] === '臺中國家歌劇院').length)"); print("VENUE_N", nv); assert nv == 1
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")

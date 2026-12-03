@@ -668,7 +668,7 @@
       const f = box.querySelector("input:not([type=checkbox]),textarea,select"); if (f && f.tagName !== "SELECT") setTimeout(() => { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (x) {} }, 280);
       if (spec.bind) spec.bind(box);
       if (isAuto(spec)) { try { box.dataset.saved = JSON.stringify(spec.read(box)); } catch (x) {} const inn = box.querySelector(".ie-in");
-        if (spec.auto) inn.addEventListener("click", () => autoSave(box, spec));
+        inn.addEventListener("click", () => autoSave(box, spec));   // 按鈕、選項點了就存
         inn.addEventListener("change", () => autoSave(box, spec));   // 打字的欄位：離開欄位（或選好）才存，不會打一半就存
         box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); })); }
       box.querySelector("[data-x]").onclick = closeAll;
@@ -849,7 +849,8 @@
     return {
       editor: () => comboHtml("ie_cb", kind, cur, lab),
       bind: (b) => { bindCombos(b); setTimeout(() => { const q = b.querySelector(".cb-q"); if (q) q.focus(); }, 300); },
-      read: (b) => ({ __cb: b }),
+      auto: true,   // 2026-12-03：選了（或按新增）就存；__k 讓自動儲存看得出有沒有改（之前只有 DOM，看起來永遠沒改，新增場館存不起來）
+      read: (b) => ({ __cb: b, __k: (b.querySelector("#ie_cb") || {}).value || "" }),
       save: async (vals) => { const nid = await comboVal(vals.__cb, "ie_cb", kind); await store().update("cases", caseId, { [field]: nid ? [nid] : [] }); },
     };
   }
