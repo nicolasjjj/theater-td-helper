@@ -102,7 +102,7 @@
 // ---------- 列表左右滑（2026-12-03）：案子卡片、問人紀錄共用 ----------
 // 參考 Claude App：手指在哪、卡片就在哪（不會一開始先跳一下）；放開時看位置和手指速度，用彈簧曲線滑到定位。
 // 彩色底一直鋪在後面不改寬度，只有卡片和圖示在動，才不會一抖一抖。
-// o = { wrap, row, W, right: { el, onFull }, left: { el, onFull } }；el 裡面放 <i class="sw-ic">圖示</i>
+// o = { wrap, row, W, right: { el }, left: { el } }（按按鈕才動作，滑到底不會自動執行）；el 裡面放 <i class="sw-ic">圖示</i>
 (function () {
   const T = window.__tdh = window.__tdh || {};
   const EASE = "cubic-bezier(.22,1,.36,1)";   // 很快出發、慢慢停下（接近 iOS 的彈簧）
@@ -122,10 +122,9 @@
       else if (v > 0) { wrap.classList.add("sw-l"); wrap.classList.remove("sw-r"); }
       else if (!dur) wrap.classList.remove("sw-r", "sw-l");
       else endT = setTimeout(() => { if (!x) wrap.classList.remove("sw-r", "sw-l"); }, dur * 1000 + 40);   // 滑回去的途中顏色還要在
-      wrap.classList.toggle("sw-all", !!dur === false && Math.abs(v) > width() * 0.6);
     };
-    const dur = (from, to, v) => { const d = Math.abs(to - from); if (!d) return 0.001; const s = Math.abs(v) > 0.2 ? d / (Math.abs(v) * 1000) * 2.2 : 0.34; return Math.min(0.42, Math.max(0.2, s)); };
-    const settle = (to, v) => { const d = dur(x, to, v || 0); wrap.classList.remove("sw-all"); wrap.classList.toggle("open", to === -W); wrap.classList.toggle("openL", to === W); paint(to, d); current = to ? api : current === api ? null : current; };
+    const dur = (from, to) => { const d = Math.abs(to - from); return d ? Math.min(0.38, Math.max(0.26, d / 300)) : 0.001; };   // 固定的柔和速度，不跟著手指速度衝
+    const settle = (to, v) => { const d = dur(x, to, v || 0); wrap.classList.toggle("open", to === -W); wrap.classList.toggle("openL", to === W); paint(to, d); current = to ? api : current === api ? null : current; };
     const api = { close: (v) => settle(0, v), open: (side) => settle(side === "left" ? W : -W), get x() { return x; } };
     wrap._sw = api;
     paint(0);
@@ -149,6 +148,9 @@
       if (e.cancelable) e.preventDefault();
       let v = base + (t.clientX - x0);
       if (!R) v = Math.max(0, v); if (!L) v = Math.min(0, v);
+      // 2026-12-03：拉超過按鈕寬度就越拉越緊（最多再多 36px），不會衝過頭又彈回來
+      const band = (o) => 36 * (1 - Math.exp(-o / 90));
+      if (v < -W) v = -W - band(-W - v); else if (v > W) v = W + band(v - W);
       if (!R && !L) v = 0;
       want = v; const now = performance.now(); hist.push([now, t.clientX]); while (hist.length > 2 && now - hist[0][0] > 90) hist.shift();
       if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (lock === "x") paint(want); });
@@ -160,14 +162,12 @@
       if (raf) { cancelAnimationFrame(raf); raf = 0; } paint(want);
       suppress = Date.now();
       const a = hist[0], b = hist[hist.length - 1], vel = a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;   // px/ms，負的是往左
-      const w = width();
-      if (R && x < -w * 0.6) { wrap.classList.remove("sw-all"); paint(-w, 0.2); setTimeout(() => R.onFull(api), 160); return; }
-      if (L && x > w * 0.6) { wrap.classList.remove("sw-all"); paint(w, 0.2); setTimeout(() => L.onFull(api), 160); return; }
+      // 不再「滑到底直接執行」：只會停在按鈕露出來的位置，要按按鈕才動作
       let to = 0;
-      if (Math.abs(vel) > 0.35) {   // 用甩的：看方向
+      if (Math.abs(vel) > 0.6) {   // 明顯用甩的才看方向（降低敏感度）
         if (vel < 0) to = x > 0 ? 0 : (R ? -W : 0);
         else to = x < 0 ? 0 : (L ? W : 0);
-      } else to = x < -W / 2 && R ? -W : x > W / 2 && L ? W : 0;
+      } else to = x < -W * 0.45 && R ? -W : x > W * 0.45 && L ? W : 0;
       settle(to, vel);
     };
     row.addEventListener("touchend", end); row.addEventListener("touchcancel", end);

@@ -86,10 +86,8 @@
   .ak-del{position:absolute;inset:0;border:0;border-radius:0;background:#d64545;color:#fff;font:inherit;cursor:pointer;display:flex;align-items:stretch;justify-content:flex-end;padding:0;z-index:1;visibility:hidden;transition:background .15s}
   .ak-add{position:absolute;inset:0;border:0;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:stretch;justify-content:flex-start;padding:0;z-index:1;visibility:hidden;transition:filter .15s}
   .ak-sw.sw-r .ak-del,.ak-sw.sw-l .ak-add{visibility:visible}
-  .ak-sw.sw-all .ak-add{filter:brightness(.88)}
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .ak-sw.sw-all .ak-del{background:#b83232}
   .ak-cf{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .18s}
   .ak-cf.show{opacity:1}
   .ak-cfc{background:var(--card);color:var(--ink);border-radius:18px;width:100%;max-width:300px;padding:20px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:scale(.94);transition:transform .2s cubic-bezier(.2,.9,.3,1)}
@@ -199,9 +197,9 @@
         const id = b.parentElement.dataset.id, a = c._asks[id] || (c._asks[id] = { at: today() });
         a.st = b.dataset.s; saveCase(c); draw();
       });
-      // 左滑：右邊出現刪除（滑到底直接刪）；右滑：左邊出現加入（滑到底直接打開「＋ Crew」選日期）
+      // 左滑：右邊出現刪除；右滑：左邊出現加入（2026-12-03 起滑到底不會自動執行，要按按鈕）
       const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到找人頁再試一次"); }, 300); };
-      // 刪除前先確認（滑過頭或按到垃圾桶都會先問一次）
+      // 刪除前先確認
       const del = (sw) => {
         const id = sw.dataset.id, nmEl = sw.querySelector(".nm b"), who = nmEl ? nmEl.textContent : ""; if (T.haptic) T.haptic();
         const back = () => { if (sw._sw) sw._sw.close(); };
@@ -219,7 +217,7 @@
         const row = sw.querySelector(".ak-tr"), btn = sw.querySelector(".ak-del"), ab = sw.querySelector(".ak-add");
         if (btn) btn.onclick = () => del(sw);
         ab.onclick = () => add(sw);
-        if (T.swipeRow) T.swipeRow({ wrap: sw, row, left: { el: ab, onFull: () => add(sw) }, right: btn ? { el: btn, onFull: () => del(sw) } : null });
+        if (T.swipeRow) T.swipeRow({ wrap: sw, row, left: { el: ab }, right: btn ? { el: btn } : null });
       });
       // 點名字：註記他回了什麼（只有幾天可以、還不確定…）
       s.body.querySelectorAll("[data-note]").forEach(nm => nm.onclick = (e) => {

@@ -37,7 +37,7 @@
   .mg-sw>.mg-it::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--sel);opacity:0;transition:opacity .2s;pointer-events:none;z-index:-1}
   .mg-sw:not(.sw-drag):not(.sw-r)>.mg-it:active::before{opacity:1;transition:opacity .08s .1s}   /* 按住一下才變色，滑動時不閃 */
   .mg-swdel{position:absolute;inset:0;border:0;border-radius:0;background:#d64545;color:#fff;cursor:pointer;display:flex;align-items:stretch;justify-content:flex-end;padding:0;z-index:1;visibility:hidden;transition:background .15s}
-  .mg-sw.sw-r .mg-swdel{visibility:visible}.mg-sw.sw-all .mg-swdel{background:#b83232}
+  .mg-sw.sw-r .mg-swdel{visibility:visible}
   .mg-sw.sw-r>.mg-it{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent}   /* 卡片跟紅色接成一整塊 */
   .mg-swdel svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .mg-it{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
@@ -538,7 +538,7 @@
     box.querySelectorAll(".mg-sw").forEach(sw => {
       const btn = sw.querySelector(".mg-swdel");
       btn.onclick = (e) => { e.stopPropagation(); swDelete(sw); };
-      if (T.swipeRow) T.swipeRow({ wrap: sw, row: sw.querySelector(".mg-it"), right: { el: btn, onFull: () => swDelete(sw) } });
+      if (T.swipeRow) T.swipeRow({ wrap: sw, row: sw.querySelector(".mg-it"), right: { el: btn } });
     });
   }
 
