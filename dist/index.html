@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1314";</script>
+<script>window.TDH_VERSION="2026.12.03-1324";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -2670,7 +2670,7 @@
   .mg-in details.mg-yr[open]>summary::before,.mg-yr[open]>summary::before{transform:rotate(135deg)}
   .mg-yr>summary i{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}
   .mg-yr[open] .mg-yrb{animation:mgFade .3s cubic-bezier(.2,.8,.2,1) both}
-  .mg-needw{position:relative;margin-bottom:8px}.mg-needw .mg-it{margin-bottom:0;padding-bottom:46px;min-height:138px;box-sizing:border-box}
+  .mg-needw{position:relative;margin-bottom:8px}.mg-needw .mg-it{margin-bottom:0;padding-bottom:46px}
   .mg-gofind{position:absolute;right:14px;left:auto;bottom:10px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--accent);border-radius:10px;padding:5px 10px 5px 12px;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s}
   .mg-gofind:active{transform:scale(.94)}
   .mg-gofind i{width:6px;height:6px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
@@ -2968,7 +2968,7 @@
       const roleTag = (r) => T.solo && T.solo() ? "" : r["職位"] === "Crew" ? `<span class="mg-rt c">Crew</span>` : `<span class="mg-rt">${esc(LT0)}</span>`;
       const item = (r) => {
         const d = r["進場日期"], v = (r["進場地點"] || []).map(id => nameOf("venue", id)).filter(Boolean).join("、");
-        const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x));
+        const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x) || x === "尚未開始");   // 2026-12-03：尚未開始也顯示，卡片高度一致
         const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("");
         return `<button class="mg-it" data-id="${r.id}"><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
       };

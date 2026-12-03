@@ -111,6 +111,7 @@ async def main():
         await pg.click(".tt-next"); await pg.wait_for_timeout(700); await shot("7d_tour_akrow"); print("AKROW", await pg.inner_text(".tdh-tour h2"))
         await pg.click(".tt-next"); await pg.wait_for_timeout(900); await shot("7e_tour_akpick"); print("AKPICK", await pg.locator(".tt-ak-cs").count())
         await pg.click(".tt-next"); await pg.wait_for_timeout(1800); await shot("7f_tour_aktrack"); print("AKTRACK", await pg.locator(".tt-ak-r").count())
+        await pg.click(".tt-next"); await pg.wait_for_timeout(900); await shot("7g_tour_dot"); print("DOTSTEP", await pg.inner_text(".tdh-tour h2"))
         await pg.click(".tt-next"); await pg.wait_for_timeout(500)
         hid = await pg.evaluate("[getComputedStyle(document.getElementById('fresh')).display, document.querySelector('.fsort') ? getComputedStyle(document.querySelector('.fsort')).display : 'none']"); print("FINDHIDE", hid); assert hid == ["none", "none"]
         ft = await pg.evaluate("[...document.querySelectorAll('#list .tag')].map(x=>x.textContent+'|'+getComputedStyle(x).backgroundColor)"); print("FINDTAGS", ft); assert len(ft) > 0, ft
