@@ -230,6 +230,7 @@ async def main():
         await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(3000)
         t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("RELOAD", await ck(), t1); assert await ck() and t1[0] == "3/4 (四) 裝車"
         await pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"]').scrollIntoView({block:'center'})"); await shot("14_loadchk")
+        print("FONTS", await pg.evaluate("['load','date'].map(k => getComputedStyle(document.querySelector('.kv.ie[data-ie=' + k + '] > b .nd-chk') || document.querySelector('.kv.ie[data-ie=' + k + '] > b')).fontSize)"))
         await pg.locator('.kv.ie[data-ie="loadp"]').click(); await pg.wait_for_timeout(500); await pg.fill("#ie_lp", "大稻埕倉庫"); await shot("14b_loadp")
         await pg.click('[data-ied="loadp"] [data-x]'); await pg.wait_for_timeout(2500)
         lx = await pg.inner_text('.kv.ie[data-ie="loadp"] > b'); print("LOADX", lx); assert "大稻埕倉庫" in lx
@@ -240,6 +241,16 @@ async def main():
         await pg.locator('.ie-ed.open [data-x]').click(); await pg.wait_for_timeout(2500)
         vn = await pg.inner_text('.kv.ie[data-ie="venue"] > b'); print("VENUE", vn); assert "臺中國家歌劇院" in vn
         nv = await pg.evaluate("window.__tdh.store().list('venue').then(rs => rs.filter(r => r['場館名稱'] === '臺中國家歌劇院').length)"); print("VENUE_N", nv); assert nv == 1
+        # 進場日期：日曆點頭尾，自訂中間不去的日子 → Call Time 跟人力需求不列
+        await pg.locator('.kv.ie[data-ie="date"]').click(); await pg.wait_for_timeout(600)
+        await pg.click('.cal-d[data-d="2027-03-05"]'); await pg.wait_for_timeout(150); await pg.click('.cal-d[data-d="2027-03-12"]'); await pg.wait_for_timeout(150)
+        await pg.click('.cal-cus'); await pg.wait_for_timeout(150)
+        for dd in ["2027-03-07", "2027-03-08", "2027-03-09", "2027-03-10"]: await pg.click(f'.cal-d[data-d="{dd}"]'); await pg.wait_for_timeout(100)
+        print("CALSUM", await pg.inner_text(".cal-sum")); await shot("16_calendar")
+        await pg.click('[data-ied="date"] [data-x]'); await pg.wait_for_timeout(4000)
+        ctl = await pg.evaluate("[...document.querySelectorAll('.mg-ct td.d')].map(x=>x.textContent)"); print("CAL_CT", ctl)
+        assert any(x.startswith("3/6") for x in ctl) and not any(x.startswith("3/8 ") or x.startswith("3/9") for x in ctl) and any(x.startswith("3/11") for x in ctl) and any("3/12" in x and "拆台" in x for x in ctl), ctl
+        dv = await pg.inner_text('.kv.ie[data-ie="date"] > b'); print("CAL_ROW", dv.replace("\n"," ")); assert "4 天不用去" in dv
         # ＋ Crew 視窗：跟問人紀錄一樣從下面滑上來、上面有槓槓
         await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await pg.locator('#ctSec .mg-addcrew, #ctSec [id*=ddCrew]').first.click(); await pg.wait_for_timeout(700)
         bx = await pg.evaluate("(()=>{const d=document.querySelector('.mg-pk .mg-dlg').getBoundingClientRect();return [Math.round(d.bottom), innerHeight, !!document.querySelector('.mg-pk .ak-grab')]})()"); print("PKSHEET", bx); assert bx[2] and abs(bx[0]-bx[1]) < 2

@@ -199,7 +199,7 @@
   .nd-segs{display:flex;align-items:center;gap:6px;padding-bottom:9px;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-segs{flex-wrap:wrap;gap:6px 8px!important}.nd-segd .nd-y{display:none}.nd-segv{flex-direction:column;align-items:stretch!important;gap:5px!important;border:0!important;padding:0!important;margin:0!important;flex-wrap:nowrap!important}.nd-segv .nd-sgn{width:86px;font-size:12px;border-color:var(--kc,var(--accent))}.nd-segv .nd-sgn em{background:var(--kc,var(--accent));color:var(--kc-ink)}.nd-segv .nd-sgn.zero{border-color:var(--line)}.nd-segv .nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-segv .nd-sgn button{width:20px;padding:3px 0}.nd-segv .nd-sgn b{flex:1}.nd-segv .nd-sgn em{width:1.6em;padding:3px 0;text-align:center;flex:0 0 auto}.nd-dt{white-space:nowrap}.nd-dk:has(.nd-dt){flex:0 0 auto!important;min-width:7.6em}.nd-sgn{display:inline-flex;align-items:center;border:1.5px solid var(--accent);border-radius:9px;overflow:hidden;font-size:13px}.nd-sgn em{font-style:normal;font-weight:800;background:var(--accent);color:var(--accent-ink,#fff);padding:3px 7px}.nd-sgn button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;width:26px;padding:3px 0;cursor:pointer;min-height:0}.nd-sgn b{min-width:16px;text-align:center}.nd-sgn.zero{border-color:var(--line);opacity:.6}.nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
   .nd-row.nd-day:has(+ .nd-segs){border-bottom:0}
   .mg-tag.nd-chk{display:inline-flex;align-items:center;gap:8px;border:0!important;background:transparent!important;color:var(--ink)!important;padding:4px 2px!important;font-weight:600}.mg-tag.nd-chk i{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.mg-tag.nd-chk.on i{background:var(--accent);border-color:var(--accent)}.mg-tag.nd-chk.on i::after{content:"";width:10px;height:5px;border-left:2.5px solid var(--accent-ink,#fff);border-bottom:2.5px solid var(--accent-ink,#fff);transform:translateY(-1px) rotate(-45deg)}
-  .kv.ie[data-ie="load"] .pen{display:none}.ie-quick{float:right;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:0;cursor:pointer;min-height:0}
+  .kv.ie[data-ie="load"] .pen{display:none}.kv.ie[data-ie="load"] .nd-chk{font-size:inherit!important;font-weight:inherit!important;padding-left:0!important;padding-right:0!important;border:0!important;background:transparent!important}.ie-quick{float:right;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:0;cursor:pointer;min-height:0}
   .nd-auto .mg-tagrow{margin-top:10px;align-items:center}.nd-auto .mg-tagrow>span{padding-top:0}.nd-auto .mg-tagrow>div{align-items:center}
   .nd-ov{color:var(--warn,#c0612b)!important;font-weight:700}
   .nd-tg{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 9px;margin-left:8px;cursor:pointer}.nd-tg.sm{padding:1px 7px;font-size:11px}
@@ -270,7 +270,7 @@
   .mg-modal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));transition:background .28s,backdrop-filter .28s}
   .mg-modal.in{background:rgba(0,0,0,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   .mg-dlg{background:var(--bg);border-radius:22px;width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(28px) scale(.96);opacity:0;transition:transform .36s cubic-bezier(.2,.9,.25,1.05),opacity .22s ease}
-  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
+  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
   .mg-dlg-h{font-size:19px;font-weight:700;padding:18px 18px 10px}
   .mg-dlg-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 8px}
   .mg-dlg-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
@@ -640,6 +640,39 @@
   const ieRow = (key, label, show, spec) => { IE[key] = spec; return `<div class="kv ie" data-ie="${key}"><span>${label}</span><b>${show || `<i class="ph">點一下填寫</i>`}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${key}"><div></div></div>`; };
   const ieIn = (id, v, ph, type) => `<input id="${id}" ${type ? `type="${type}"` : ""} value="${esc(v ?? "")}" placeholder="${esc(ph || "")}" autocomplete="off">`;
   const ieSel = (id, opts, v, empty) => `<select id="${id}"><option value="">${esc(empty || "（不選）")}</option>${opts.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
+  // ---------- 2026-12-03：進場日期日曆：點第一天、再點最後一天；「自訂哪幾天」可以把中間不用去的日子點掉 ----------
+  const isoD = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const calHtml = () => `<div class="cal"><div class="cal-h"><button type="button" class="cal-nv" data-m="-1" aria-label="上個月">‹</button><b class="cal-t"></b><button type="button" class="cal-nv" data-m="1" aria-label="下個月">›</button></div>
+    <div class="cal-w">${"日一二三四五六".split("").map(w => `<span>${w}</span>`).join("")}</div><div class="cal-g"></div>
+    <div class="cal-sum"></div><label class="cal-cus"><span class="mg-tag nd-chk"><i></i></span>自訂哪幾天${T.help("案子很長但你只去裝拆的時候用：打開後點日曆上的日子，就能把中間不用去的那幾天拿掉。拿掉的日子不會出現在人力需求和 Call Time 表格。")}</label></div>`;
+  function calBind(b, s0, e0, off) {
+    const st = { s: s0 || "", e: e0 || s0 || "", off: new Set(off || []), cus: (off || []).length > 0, wait: false };
+    const base = st.s ? new Date(st.s + "T00:00:00") : new Date(); let ym = new Date(base.getFullYear(), base.getMonth(), 1);
+    const g = b.querySelector(".cal-g"), sum = b.querySelector(".cal-sum"), cus = b.querySelector(".cal-cus .nd-chk");
+    const WK = "日一二三四五六", mdw = (x) => { const d = new Date(x + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`; };
+    const draw = () => {
+      b.querySelector(".cal-t").textContent = `${ym.getFullYear()} 年 ${ym.getMonth() + 1} 月`;
+      const first = ym.getDay(), n = new Date(ym.getFullYear(), ym.getMonth() + 1, 0).getDate(), today = isoD(new Date());
+      let h = ""; for (let i = 0; i < first; i++) h += "<span></span>";
+      for (let k = 1; k <= n; k++) { const x = isoD(new Date(ym.getFullYear(), ym.getMonth(), k)), inR = st.s && x >= st.s && x <= st.e, off = inR && st.off.has(x);
+        const cls = ["cal-d", inR ? "in" : "", x === st.s ? "s" : "", x === st.e && !st.wait ? "e" : "", off ? "off" : "", x === today ? "td" : ""].filter(Boolean).join(" ");
+        h += `<button type="button" class="${cls}" data-d="${x}">${k}</button>`; }
+      g.innerHTML = h;
+      const days = st.s ? Math.round((new Date(st.e + "T00:00:00") - new Date(st.s + "T00:00:00")) / 864e5) + 1 : 0, go = days - [...st.off].filter(x => x >= st.s && x <= st.e).length;
+      sum.innerHTML = !st.s ? "點第一天" : st.wait ? `${mdw(st.s)} 開始・再點最後一天（只有一天就再點一次同一天）` : `${mdw(st.s)}${st.e !== st.s ? " – " + mdw(st.e) : ""}・${st.cus && go < days ? `去 ${go} 天（共 ${days} 天）` : `${days} 天`}${st.cus ? "<br><small>點日子可以拿掉／加回；第一天和最後一天一定要去</small>" : ""}`;
+      cus.classList.toggle("on", st.cus);
+    };
+    b.querySelectorAll(".cal-nv").forEach(x => x.onclick = (ev) => { ev.stopPropagation(); ym = new Date(ym.getFullYear(), ym.getMonth() + +x.dataset.m, 1); draw(); });
+    g.onclick = (ev) => { const t = ev.target.closest(".cal-d"); if (!t) return; const x = t.dataset.d; if (T.haptic) T.haptic();
+      if (st.cus && st.s && !st.wait && x > st.s && x < st.e) { st.off.has(x) ? st.off.delete(x) : st.off.add(x); }   // 自訂：中間的日子點掉／加回
+      else if (!st.s || !st.wait) { st.s = x; st.e = x; st.wait = true; st.off.clear(); }
+      else { if (x < st.s) { st.e = st.s; st.s = x; } else st.e = x; st.wait = false; }
+      draw(); };
+    b.querySelector(".cal-cus").onclick = (ev) => { if (ev.target.closest(".tdh-help, .help, [data-help]")) return; ev.preventDefault(); st.cus = !st.cus; if (!st.cus) st.off.clear(); draw(); };
+    b._cal = st; draw();
+  }
+  const calRead = (b) => { const st = b._cal; if (!st || !st.s) throw new Error("請點進場日期"); if (st.wait) throw new Error("再點一下最後一天"); const off = st.cus ? [...st.off].filter(x => x > st.s && x < st.e).sort() : [];
+    return { "進場日期": { start: st.s, end: st.e > st.s ? st.e : null }, "略過日期": off.length ? JSON.stringify(off) : "" }; };
   function bindIE(kind, id) {
     const body = $("mgBody");
     // 自動存的欄位（還缺）：點了就存，不用按儲存；關掉時重畫一次
@@ -1082,15 +1115,18 @@
       if (JSON.stringify(nx) !== JSON.stringify(stt)) { if (nj !== (r["需要人數"] || "")) store().update("cases", id, { "需要人數": nj }).catch(() => {}); const was = stt.slice(); stt.splice(0, stt.length, ...nx); store().update("cases", id, { "Crew 狀態": nx }).then(() => { dirty = true; return maybeDone(r, was, nx, need0); }).then(() => loadKind("cases", true)).catch(e => console.warn("還缺標籤沒更新", e)); } }
     const needShow = !needOf(r) && !stt.some(x => /缺\d+$/.test(x)) && !stt.includes("全部完成") && !ct.err ? `<span style="color:var(--muted)">還沒填需要幾人</span>` : needTagsHtml(stt);
     // 日期改了：Call Time 表格照新日期重排，已經排好的人留著
+    const offDays = T.offOf(r);
     const saveDates = async (x) => {
-      const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
+      const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"], "略過日期": r["略過日期"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
       await store().update("cases", id, x);
       if (!dd.start || ct.err || (ct.mode !== "google" && T.cfg.mode !== "google")) return;
       const lab = T.ctKey, keep = {};
       ct.rows.forEach(q => { if (q.b) keep[lab(q.a)] = q.b; });
-      const rows = T.callRows(dd.start, dd.end || dd.start, ll.start, (needOf(r) || {}).skip).map(q => ({ key: "", a: q[0], b: keep[lab(q[0])] || "" }));
+      const off = "略過日期" in nd ? T.offOf(nd) : T.offOf(r);
+      const rows = T.callRows(dd.start, dd.end || dd.start, ll.start, (needOf(r) || {}).skip, off).map(q => ({ key: "", a: q[0], b: keep[lab(q[0])] || "" }));
       const have = new Set(rows.map(q => lab(q.a)));
-      ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著
+      const offK = new Set(off.map(o => lab(`${+o.slice(5, 7)}/${+o.slice(8, 10)}`)));
+      ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a)) && !offK.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著（自訂不去的那幾天直接拿掉）
       ct.rows = rows; await saveCT(id); await needSync(id);
     };
     const loadMain = !!ld.start || !!r["裝車地點"];
@@ -1110,7 +1146,7 @@
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
-        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, bind: (b) => { const a = b.querySelector("#ie_s"), z = b.querySelector("#ie_e"); a.onchange = () => { if (!z.value || z.value < a.value) z.value = a.value; }; }, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; }, save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 有勾前一天裝車：進場日期改了，裝車日期跟著移 -->
+        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
         ${ieRow("venue", "進場地點", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "進場地點", id))}
         ${loadRow}${loadRow2}
         <details class="mg-more"><summary>${moreLbl}<small>需要再打開</small></summary>

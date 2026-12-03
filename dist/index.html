@@ -450,7 +450,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1049";</script>
+<script>window.TDH_VERSION="2026.12.03-1106";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -562,7 +562,7 @@
       ["裝車時間", "date"], ["裝車時刻", "text"], ["裝車地點", "text"], ["人力分配", "text"], ["Crew 狀態", "multi", STATUS.map(x => x[0])],
       ["問過的人", "rel:crew"], ["摳的人", "rel:crew"], ["負責人姓名", "text"], ["負責人時段費", "number"], ["負責人整筆費用", "number"],
       ["Crew時段費", "number"], ["前置", "text"], ["前置段數", "number"], ["打卡", "text"], ["時段表資料夾", "url"], ["巡演", "select", []],
-      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"], ["支出", "text"], ["時段表試算表", "url"], ["製作資料表單", "text"], ["資料繳交", "text"], ["問人紀錄", "text"], ["Crew 時段", "text"], ["需要人數", "text"]] },
+      ["封存", "checkbox"], ["內容", "content"], ["Crew 備註", "text"], ["我的出席", "text"], ["找我的人", "text"], ["支出", "text"], ["時段表試算表", "url"], ["製作資料表單", "text"], ["資料繳交", "text"], ["問人紀錄", "text"], ["Crew 時段", "text"], ["需要人數", "text"], ["略過日期", "text"]] },
     crew: { db: "劇場のCrew", tab: "人員", label: "人員", icon: "👷", fields: [
       ["姓名", "title"], ["電話", "text"], ["時段費", "number"], ["居住地區", "select", HOMES], ["車號", "text"], ["時段費紀錄", "text"], ["備註", "text"], ["找人圈", "text"]] },
     venue: { db: "劇場の場館", tab: "場館", label: "場館", icon: "🏛️", fields: [
@@ -577,13 +577,13 @@
   const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const WK = "日一二三四五六";
   // 新案子的 Call Time 表格：裝車、每一天、卸車
-  function callRows(start, end, load, skip) {
-    const rows = []; skip = skip || [];   // skip：這一檔不用裝車／卸車（人力需求裡選的）
+  function callRows(start, end, load, skip, off) {
+    const rows = []; skip = skip || []; const offS = new Set(off || []);   // off：自訂不用去的日子（2026-12-03）   // skip：這一檔不用裝車／卸車（人力需求裡選的）
     // 2026-12-03：裝車跟進場第一天同一天（第一天早段裝車）就不另外一列，等於進場人員第一天的工作
     if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]}) 裝車`, ""]); /* 2026-12-03：日期放前面，跟拆台一樣 */ }
     if (start) {
       const d = new Date(start + "T00:00:00"), e = new Date((end || start) + "T00:00:00");
-      for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
+      for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) if (!offS.has(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
       rows.push([`${e.getMonth() + 1}/${e.getDate()} (${WK[e.getDay()]}) 拆台`, ""]);   // 進場最後一天的拆台另外一列（拆台常常是另一批人）
     }
     if (load && !skip.includes("卸車")) rows.push(["卸車", ""]);
@@ -680,6 +680,8 @@
       const sg = x.segs ? DAY_SEG.filter(s2 => x.segs[s2].short - base > 0) : null; return { a: x.a, kind: x.kind, segs: sg && sg.length < 3 ? sg : null }; });
     return { have, short, partial, gap, rows: per.map(x => x && x.tot ? x : null), dayRows: per, linked: false, day: true };
   }
+  // 自訂不用去的日子（JSON 陣列，YYYY-MM-DD）
+  const offOf = (r) => { try { const a = JSON.parse((r && r["略過日期"]) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   // 人力需求 JSON 加上「還缺哪幾天」（gap），沒有就拿掉
   function needWithGap(need, calc) { const o = Object.assign({}, need); delete o.gap; if (calc && calc.gap && calc.gap.length) o.gap = calc.gap; return JSON.stringify(o); }
   // 自動算出來的「還缺」標籤：手動的「全部找齊」「人數尚未確認」留著
@@ -711,7 +713,7 @@
   const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];
   const hex32 = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
   window.__tdh = window.__tdh || {};
-  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needWithGap, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
+  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needWithGap, offOf, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
   // 內建常用場館：新使用者第一次建立資料時自動放進去（名稱, 地區）
   window.__tdh.BUILTIN_VENUES = [["ET實驗劇場", "雙北地區"], ["NT國家劇院", "雙北地區"], ["北藝中心_大劇院", "雙北地區"], ["北藝中心_球劇場", "雙北地區"], ["北藝中心_藍盒子", "雙北地區"], ["南村劇場", "雙北地區"], ["城市舞台", "雙北地區"], ["戲曲中心_多功能廳", "雙北地區"], ["戲曲中心_大表演廳", "雙北地區"], ["戲曲中心_小表演廳", "雙北地區"], ["水源劇場", "雙北地區"], ["空總劇場", "雙北地區"], ["華山烏梅劇場", "雙北地區"], ["萬座曉劇場", "雙北地區"], ["西門紅樓", "雙北地區"], ["親子劇場", "雙北地區"], ["遊心劇場", "雙北地區"], ["新竹縣政府文化局_實驗劇場", "桃竹苗地區"], ["新竹縣政府文化局_演藝廳", "桃竹苗地區"], ["桃園米倉劇場", "桃竹苗地區"], ["台中歌劇院_中劇院", "中部地區"], ["台中歌劇院_大劇場", "中部地區"], ["台中歌劇院_大劇院", "中部地區"], ["台中歌劇院_小劇場", "中部地區"], ["員林演藝廳", "中部地區"], ["台南原生劇場", "南部地區"], ["台南吳園", "南部地區"], ["大東文化中心演藝廳", "南部地區"], ["屏東演藝廳", "南部地區"], ["衛武營_戲劇院", "南部地區"], ["衛武營_繪景工廠", "南部地區"], ["屏東藝術館", "南部地區"], ["高雄中山堂", "南部地區"], ["宜蘭傳藝中心_蔣渭水演藝廳", "東部地區"], ["廣藝廳", ""]];
 })();
@@ -1139,7 +1141,7 @@
       return out;
     },
     async update(kind, id, vals) {
-      for (const k of ["封存", "問人紀錄", "找人圈", "Crew 時段", "裝車時刻", "需要人數"]) if (k in vals && SC[kind].fields.some(f => f[0] === k)) await ensureProp(kind, k);   // 舊資料庫沒有這些新欄位 → 自動加上
+      for (const k of ["封存", "問人紀錄", "找人圈", "Crew 時段", "裝車時刻", "需要人數", "略過日期"]) if (k in vals && SC[kind].fields.some(f => f[0] === k)) await ensureProp(kind, k);   // 舊資料庫沒有這些新欄位 → 自動加上
       const sch = await schemaOf(cfg.db[kind]);
       return updateProps(id, toDbProps(sch, vals));
     },
@@ -2631,7 +2633,7 @@
   .nd-segs{display:flex;align-items:center;gap:6px;padding-bottom:9px;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-segs{flex-wrap:wrap;gap:6px 8px!important}.nd-segd .nd-y{display:none}.nd-segv{flex-direction:column;align-items:stretch!important;gap:5px!important;border:0!important;padding:0!important;margin:0!important;flex-wrap:nowrap!important}.nd-segv .nd-sgn{width:86px;font-size:12px;border-color:var(--kc,var(--accent))}.nd-segv .nd-sgn em{background:var(--kc,var(--accent));color:var(--kc-ink)}.nd-segv .nd-sgn.zero{border-color:var(--line)}.nd-segv .nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-segv .nd-sgn button{width:20px;padding:3px 0}.nd-segv .nd-sgn b{flex:1}.nd-segv .nd-sgn em{width:1.6em;padding:3px 0;text-align:center;flex:0 0 auto}.nd-dt{white-space:nowrap}.nd-dk:has(.nd-dt){flex:0 0 auto!important;min-width:7.6em}.nd-sgn{display:inline-flex;align-items:center;border:1.5px solid var(--accent);border-radius:9px;overflow:hidden;font-size:13px}.nd-sgn em{font-style:normal;font-weight:800;background:var(--accent);color:var(--accent-ink,#fff);padding:3px 7px}.nd-sgn button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;width:26px;padding:3px 0;cursor:pointer;min-height:0}.nd-sgn b{min-width:16px;text-align:center}.nd-sgn.zero{border-color:var(--line);opacity:.6}.nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
   .nd-row.nd-day:has(+ .nd-segs){border-bottom:0}
   .mg-tag.nd-chk{display:inline-flex;align-items:center;gap:8px;border:0!important;background:transparent!important;color:var(--ink)!important;padding:4px 2px!important;font-weight:600}.mg-tag.nd-chk i{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.mg-tag.nd-chk.on i{background:var(--accent);border-color:var(--accent)}.mg-tag.nd-chk.on i::after{content:"";width:10px;height:5px;border-left:2.5px solid var(--accent-ink,#fff);border-bottom:2.5px solid var(--accent-ink,#fff);transform:translateY(-1px) rotate(-45deg)}
-  .kv.ie[data-ie="load"] .pen{display:none}.ie-quick{float:right;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:0;cursor:pointer;min-height:0}
+  .kv.ie[data-ie="load"] .pen{display:none}.kv.ie[data-ie="load"] .nd-chk{font-size:inherit!important;font-weight:inherit!important;padding-left:0!important;padding-right:0!important;border:0!important;background:transparent!important}.ie-quick{float:right;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:0;cursor:pointer;min-height:0}
   .nd-auto .mg-tagrow{margin-top:10px;align-items:center}.nd-auto .mg-tagrow>span{padding-top:0}.nd-auto .mg-tagrow>div{align-items:center}
   .nd-ov{color:var(--warn,#c0612b)!important;font-weight:700}
   .nd-tg{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 9px;margin-left:8px;cursor:pointer}.nd-tg.sm{padding:1px 7px;font-size:11px}
@@ -2702,7 +2704,7 @@
   .mg-modal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));transition:background .28s,backdrop-filter .28s}
   .mg-modal.in{background:rgba(0,0,0,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   .mg-dlg{background:var(--bg);border-radius:22px;width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(28px) scale(.96);opacity:0;transition:transform .36s cubic-bezier(.2,.9,.25,1.05),opacity .22s ease}
-  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
+  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
   .mg-dlg-h{font-size:19px;font-weight:700;padding:18px 18px 10px}
   .mg-dlg-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 8px}
   .mg-dlg-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
@@ -3072,6 +3074,39 @@
   const ieRow = (key, label, show, spec) => { IE[key] = spec; return `<div class="kv ie" data-ie="${key}"><span>${label}</span><b>${show || `<i class="ph">點一下填寫</i>`}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${key}"><div></div></div>`; };
   const ieIn = (id, v, ph, type) => `<input id="${id}" ${type ? `type="${type}"` : ""} value="${esc(v ?? "")}" placeholder="${esc(ph || "")}" autocomplete="off">`;
   const ieSel = (id, opts, v, empty) => `<select id="${id}"><option value="">${esc(empty || "（不選）")}</option>${opts.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
+  // ---------- 2026-12-03：進場日期日曆：點第一天、再點最後一天；「自訂哪幾天」可以把中間不用去的日子點掉 ----------
+  const isoD = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const calHtml = () => `<div class="cal"><div class="cal-h"><button type="button" class="cal-nv" data-m="-1" aria-label="上個月">‹</button><b class="cal-t"></b><button type="button" class="cal-nv" data-m="1" aria-label="下個月">›</button></div>
+    <div class="cal-w">${"日一二三四五六".split("").map(w => `<span>${w}</span>`).join("")}</div><div class="cal-g"></div>
+    <div class="cal-sum"></div><label class="cal-cus"><span class="mg-tag nd-chk"><i></i></span>自訂哪幾天${T.help("案子很長但你只去裝拆的時候用：打開後點日曆上的日子，就能把中間不用去的那幾天拿掉。拿掉的日子不會出現在人力需求和 Call Time 表格。")}</label></div>`;
+  function calBind(b, s0, e0, off) {
+    const st = { s: s0 || "", e: e0 || s0 || "", off: new Set(off || []), cus: (off || []).length > 0, wait: false };
+    const base = st.s ? new Date(st.s + "T00:00:00") : new Date(); let ym = new Date(base.getFullYear(), base.getMonth(), 1);
+    const g = b.querySelector(".cal-g"), sum = b.querySelector(".cal-sum"), cus = b.querySelector(".cal-cus .nd-chk");
+    const WK = "日一二三四五六", mdw = (x) => { const d = new Date(x + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`; };
+    const draw = () => {
+      b.querySelector(".cal-t").textContent = `${ym.getFullYear()} 年 ${ym.getMonth() + 1} 月`;
+      const first = ym.getDay(), n = new Date(ym.getFullYear(), ym.getMonth() + 1, 0).getDate(), today = isoD(new Date());
+      let h = ""; for (let i = 0; i < first; i++) h += "<span></span>";
+      for (let k = 1; k <= n; k++) { const x = isoD(new Date(ym.getFullYear(), ym.getMonth(), k)), inR = st.s && x >= st.s && x <= st.e, off = inR && st.off.has(x);
+        const cls = ["cal-d", inR ? "in" : "", x === st.s ? "s" : "", x === st.e && !st.wait ? "e" : "", off ? "off" : "", x === today ? "td" : ""].filter(Boolean).join(" ");
+        h += `<button type="button" class="${cls}" data-d="${x}">${k}</button>`; }
+      g.innerHTML = h;
+      const days = st.s ? Math.round((new Date(st.e + "T00:00:00") - new Date(st.s + "T00:00:00")) / 864e5) + 1 : 0, go = days - [...st.off].filter(x => x >= st.s && x <= st.e).length;
+      sum.innerHTML = !st.s ? "點第一天" : st.wait ? `${mdw(st.s)} 開始・再點最後一天（只有一天就再點一次同一天）` : `${mdw(st.s)}${st.e !== st.s ? " – " + mdw(st.e) : ""}・${st.cus && go < days ? `去 ${go} 天（共 ${days} 天）` : `${days} 天`}${st.cus ? "<br><small>點日子可以拿掉／加回；第一天和最後一天一定要去</small>" : ""}`;
+      cus.classList.toggle("on", st.cus);
+    };
+    b.querySelectorAll(".cal-nv").forEach(x => x.onclick = (ev) => { ev.stopPropagation(); ym = new Date(ym.getFullYear(), ym.getMonth() + +x.dataset.m, 1); draw(); });
+    g.onclick = (ev) => { const t = ev.target.closest(".cal-d"); if (!t) return; const x = t.dataset.d; if (T.haptic) T.haptic();
+      if (st.cus && st.s && !st.wait && x > st.s && x < st.e) { st.off.has(x) ? st.off.delete(x) : st.off.add(x); }   // 自訂：中間的日子點掉／加回
+      else if (!st.s || !st.wait) { st.s = x; st.e = x; st.wait = true; st.off.clear(); }
+      else { if (x < st.s) { st.e = st.s; st.s = x; } else st.e = x; st.wait = false; }
+      draw(); };
+    b.querySelector(".cal-cus").onclick = (ev) => { if (ev.target.closest(".tdh-help, .help, [data-help]")) return; ev.preventDefault(); st.cus = !st.cus; if (!st.cus) st.off.clear(); draw(); };
+    b._cal = st; draw();
+  }
+  const calRead = (b) => { const st = b._cal; if (!st || !st.s) throw new Error("請點進場日期"); if (st.wait) throw new Error("再點一下最後一天"); const off = st.cus ? [...st.off].filter(x => x > st.s && x < st.e).sort() : [];
+    return { "進場日期": { start: st.s, end: st.e > st.s ? st.e : null }, "略過日期": off.length ? JSON.stringify(off) : "" }; };
   function bindIE(kind, id) {
     const body = $("mgBody");
     // 自動存的欄位（還缺）：點了就存，不用按儲存；關掉時重畫一次
@@ -3514,15 +3549,18 @@
       if (JSON.stringify(nx) !== JSON.stringify(stt)) { if (nj !== (r["需要人數"] || "")) store().update("cases", id, { "需要人數": nj }).catch(() => {}); const was = stt.slice(); stt.splice(0, stt.length, ...nx); store().update("cases", id, { "Crew 狀態": nx }).then(() => { dirty = true; return maybeDone(r, was, nx, need0); }).then(() => loadKind("cases", true)).catch(e => console.warn("還缺標籤沒更新", e)); } }
     const needShow = !needOf(r) && !stt.some(x => /缺\d+$/.test(x)) && !stt.includes("全部完成") && !ct.err ? `<span style="color:var(--muted)">還沒填需要幾人</span>` : needTagsHtml(stt);
     // 日期改了：Call Time 表格照新日期重排，已經排好的人留著
+    const offDays = T.offOf(r);
     const saveDates = async (x) => {
-      const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
+      const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"], "略過日期": r["略過日期"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
       await store().update("cases", id, x);
       if (!dd.start || ct.err || (ct.mode !== "google" && T.cfg.mode !== "google")) return;
       const lab = T.ctKey, keep = {};
       ct.rows.forEach(q => { if (q.b) keep[lab(q.a)] = q.b; });
-      const rows = T.callRows(dd.start, dd.end || dd.start, ll.start, (needOf(r) || {}).skip).map(q => ({ key: "", a: q[0], b: keep[lab(q[0])] || "" }));
+      const off = "略過日期" in nd ? T.offOf(nd) : T.offOf(r);
+      const rows = T.callRows(dd.start, dd.end || dd.start, ll.start, (needOf(r) || {}).skip, off).map(q => ({ key: "", a: q[0], b: keep[lab(q[0])] || "" }));
       const have = new Set(rows.map(q => lab(q.a)));
-      ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著
+      const offK = new Set(off.map(o => lab(`${+o.slice(5, 7)}/${+o.slice(8, 10)}`)));
+      ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a)) && !offK.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著（自訂不去的那幾天直接拿掉）
       ct.rows = rows; await saveCT(id); await needSync(id);
     };
     const loadMain = !!ld.start || !!r["裝車地點"];
@@ -3542,7 +3580,7 @@
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
-        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) : "", { editor: () => `<div class="ie-2"><label>第一天${ieIn("ie_s", d.start, "", "date")}</label><label>最後一天${ieIn("ie_e", d.end || d.start, "", "date")}</label></div>`, bind: (b) => { const a = b.querySelector("#ie_s"), z = b.querySelector("#ie_e"); a.onchange = () => { if (!z.value || z.value < a.value) z.value = a.value; }; }, read: (b) => { const s0 = v(b, "#ie_s"), e0 = v(b, "#ie_e") || s0; if (!s0) throw new Error("請填進場日期"); return { "進場日期": { start: s0, end: e0 > s0 ? e0 : null } }; }, save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 有勾前一天裝車：進場日期改了，裝車日期跟著移 -->
+        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
         ${ieRow("venue", "進場地點", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "進場地點", id))}
         ${loadRow}${loadRow2}
         <details class="mg-more"><summary>${moreLbl}<small>需要再打開</small></summary>
@@ -7756,7 +7794,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   const mapCase = (r) => ({
     id: idOf(r.url), url: r.url, title: unesc(r["案名"] || ""), role: String(r["職位"] || ""), att: window.__tdh.attOf({ "我的出席": unesc(r["我的出席"] || "") }), lead: unesc(r["找我的人"] || ""),
     start: pd(r["date:進場日期:start"]), end: pd(r["date:進場日期:end"]) || pd(r["date:進場日期:start"]),
-    load: pd(r["date:裝車時間:start"]),
+    load: pd(r["date:裝車時間:start"]), off: new Set(window.__tdh.offOf({ "略過日期": unesc(r["略過日期"] || "") })),   /* 2026-12-03：自訂不用去的日子 */
     tdName: unesc(r["TD姓名"] || "").trim(), tour: String(r["巡演"] || "").trim(), tsFolder: String(r["時段表資料夾"] || "").trim(), tdRate: num(r["TD時段費"]), tdFlat: num(r["TD整筆費用"]), crewRate: num(r["Crew時段費"]),
     prep: unesc(String(r["前置"] || "").replace(/<br\s*\/?>/g, "\n")), prepSeg: num(r["前置段數"]),
     punch: r["打卡"] || "",
@@ -7817,7 +7855,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const have = new Set(rec.days.map(dayKey));
     const add = (date, stage) => { const d = { date, stage, tin: "", tout: "", lunch: 0, dinner: 0, adj: null, note: "", people: [] }; if (!have.has(dayKey(d))) { rec.days.push(d); have.add(dayKey(d)); } };
     if (c.load) add(c.load, "裝車");
-    for (let x = new Date(c.start); x <= c.end; x = addDays(x, 1)) add(new Date(x), "進場");
+    for (let x = new Date(c.start); x <= c.end; x = addDays(x, 1)) if (!(c.off && c.off.has(window.__tdh.isoDay(x)))) add(new Date(x), "進場");
     rec.days.sort(dayCmp);
     recs[c.id] = rec;
     return rec;
