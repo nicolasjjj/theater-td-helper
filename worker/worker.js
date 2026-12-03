@@ -4,6 +4,7 @@
 // /api/v1/*     → 轉送到 Notion 官方 API（只剩「從 Notion 搬資料過來」會用到）
 // /api/forms    → 表單範本：只存製作表單的題目和代號（給一鍵填表用），不含任何人的填答或個資
 // /api/form     → 讀 Google 表單的題目（只讀公開的題目，不會經手任何填寫內容）
+// /api/feedback → 回報問題、許願：文字＋截圖／螢幕錄影（存在 D1）；收件匣只有 ADMINS（和冠佑）看得到
 // /api/receipt  → 拍發票／收據，用 AI 讀出日期、廠商、金額…（只開放給 RECEIPT_USERS 或 ADMINS 裡的帳號）
 // 其他路徑      → 網頁檔案（dist/）
 // 短網址：放在社群上的連結，自動加上來源標記（utm），使用分析就分得出大家從哪裡來
@@ -21,6 +22,7 @@ export default {
     try {
       if (url.pathname.startsWith("/api/data")) return await data(url, request, env);
       if (url.pathname.startsWith("/api/admin/")) return await admin(url, request, env);
+      if (url.pathname.startsWith("/api/feedback")) return await feedback(url, request, env);
       if (url.pathname.startsWith("/api/receipt")) return await receipt(url, request, env);
       if (url.pathname === "/api/form") return await formInfo(url);
       if (url.pathname.startsWith("/api/forms")) return await formTpl(url, request, env);
@@ -308,3 +310,72 @@ async function formTplInner(url, request, env) {
   await env.DB.prepare("INSERT INTO forms(id,v,uid,updated) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET v=?2, uid=?3, updated=?4").bind(clean.i, JSON.stringify(clean), (who && who.sub) || "", Date.now()).run();
   return J({ ok: true, t: clean });
 }
+
+// ---------- 回報問題・許願新功能（2026-12-03） ----------
+// 檔案切成小塊存（D1 一列最多約 2MB）：先建一筆回報拿到 id，再一塊一塊上傳；收件匣讀的時候再接回來
+const OWNER_EMAILS = ["j7897063@gmail.com"];
+let fbReady = null;
+function fbInit(env) {
+  if (!fbReady) fbReady = env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, email TEXT, name TEXT, created INTEGER, text TEXT, meta TEXT, files TEXT, done INTEGER DEFAULT 0, seen INTEGER DEFAULT 0)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback_files (fid INTEGER NOT NULL, idx INTEGER NOT NULL, part INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (fid, idx, part))"),
+  ]).catch(e => { fbReady = null; throw e; });
+  return fbReady;
+}
+async function feedback(url, request, env) {
+  if (!env.DB) return J({ error: "no_database" }, 503);
+  const m = /^Bearer (.+)$/.exec(request.headers.get("authorization") || "");
+  const who = m && await verify(env, m[1]);
+  if (!who) return J({ error: "login" }, 401);
+  await init(env); await fbInit(env);
+  const email = String(who.email || "").toLowerCase();
+  const admins = String(env.ADMINS || "").toLowerCase().split(/[,\s]+/).filter(Boolean).concat(OWNER_EMAILS);
+  const isAdmin = admins.includes(email);
+  const path = url.pathname.replace(/\/+$/, "");
+  if (path === "/api/feedback/check") {
+    let unread = 0; if (isAdmin) { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE seen = 0").first(); unread = (r && r.n) || 0; }
+    return J({ admin: isAdmin, unread });
+  }
+  if (path === "/api/feedback/list") {
+    if (!isAdmin) return J({ error: "forbidden" }, 403);
+    const r = await env.DB.prepare("SELECT id, email, name, created, text, meta, files, done, seen FROM feedback ORDER BY id DESC LIMIT 200").all();
+    return J({ items: (r.results || []).map(x => ({ ...x, meta: safeJ(x.meta), files: safeJ(x.files) || [] })) });
+  }
+  if (path === "/api/feedback/file" && request.method === "GET") {
+    if (!isAdmin) return J({ error: "forbidden" }, 403);
+    const id = +url.searchParams.get("id"), idx = +url.searchParams.get("idx");
+    const row = await env.DB.prepare("SELECT files FROM feedback WHERE id = ?1").bind(id).first();
+    const meta = ((row && safeJ(row.files)) || [])[idx] || {};
+    const parts = await env.DB.prepare("SELECT data FROM feedback_files WHERE fid = ?1 AND idx = ?2 ORDER BY part").bind(id, idx).all();
+    const chunks = (parts.results || []).map(p => Uint8Array.from(atob(p.data), c => c.charCodeAt(0)));
+    return new Response(new Blob(chunks), { headers: { "content-type": meta.mime || "application/octet-stream", "cache-control": "private, max-age=3600" } });
+  }
+  if (request.method !== "POST") return J({ error: "method" }, 405);
+  const raw = await request.text();
+  if (raw.length > 3e6) return J({ error: "too_large" }, 413);
+  let b; try { b = JSON.parse(raw); } catch (e) { return J({ error: "bad_json" }, 400); }
+  if (path === "/api/feedback") {
+    const text = String(b.text || "").slice(0, 8000);
+    const files = (Array.isArray(b.files) ? b.files : []).slice(0, 10).map(f => ({ name: String(f.name || "").slice(0, 120), mime: String(f.mime || "").slice(0, 80), size: +f.size || 0, parts: Math.min(200, +f.parts || 0) }));
+    if (!text.trim() && !files.length) return J({ error: "empty" }, 400);
+    const u = await env.DB.prepare("SELECT name FROM users WHERE uid = ?1").bind(who.sub).first();
+    const r = await env.DB.prepare("INSERT INTO feedback(uid,email,name,created,text,meta,files) VALUES(?1,?2,?3,?4,?5,?6,?7)").bind(who.sub, who.email || "", String(b.name || (u && u.name) || "").slice(0, 80), Date.now(), text, JSON.stringify(b.meta || {}).slice(0, 4000), JSON.stringify(files)).run();
+    return J({ ok: true, id: r.meta && r.meta.last_row_id });
+  }
+  if (path === "/api/feedback/part") {
+    const id = +b.id, idx = +b.idx, part = +b.part;
+    const row = await env.DB.prepare("SELECT uid FROM feedback WHERE id = ?1").bind(id).first();
+    if (!row || row.uid !== who.sub) return J({ error: "forbidden" }, 403);
+    await env.DB.prepare("INSERT INTO feedback_files(fid,idx,part,data) VALUES(?1,?2,?3,?4) ON CONFLICT(fid,idx,part) DO UPDATE SET data=?4").bind(id, idx, part, String(b.data || "")).run();
+    return J({ ok: true });
+  }
+  if (path === "/api/feedback/mark") {
+    if (!isAdmin) return J({ error: "forbidden" }, 403);
+    const sets = []; if ("done" in b) sets.push(env.DB.prepare("UPDATE feedback SET done = ?2 WHERE id = ?1").bind(+b.id, b.done ? 1 : 0));
+    if (b.seenAll) sets.push(env.DB.prepare("UPDATE feedback SET seen = 1 WHERE seen = 0"));
+    if (sets.length) await env.DB.batch(sets);
+    return J({ ok: true });
+  }
+  return J({ error: "not_found" }, 404);
+}
+function safeJ(s) { try { return JSON.parse(s); } catch (e) { return null; } }

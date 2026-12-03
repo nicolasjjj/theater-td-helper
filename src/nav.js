@@ -239,7 +239,7 @@
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
       </div>
       <div class="sync" id="drSync"></div>
-      <button class="donate comm" id="drComm"><span>💬</span><b>回報問題・許願新功能</b><small>加入劇場幫幫 Discord 社群，跟我說</small></button>
+      <button class="donate comm" id="drComm"><span>💬</span><b>回報問題・許願新功能</b><small>打字、附截圖或螢幕錄影，直接跟我說</small></button>
       ${DONATE_URL ? `<button class="donate" id="drDonate"><span>☕</span><b>支持劇場幫幫</b><small>維護需要時間和成本，喜歡的話請我喝杯咖啡</small></button>` : ""}
       ${T.cfg.mode === "google" && T.cfg.gEmail ? `<div class="acct"><button class="acc" id="drAcct">${T.cfg.gPic ? `<img src="${T.cfg.gPic}" alt="" referrerpolicy="no-referrer">` : `<i>${(T.cfg.gName || T.cfg.tdName || T.cfg.gEmail || "?").trim().slice(0, 1).toUpperCase()}</i>`}<span><b>${(T.cfg.gName || T.cfg.tdName || "Google 帳號").replace(/</g, "&lt;")}</b><small>${T.cfg.gEmail.replace(/</g, "&lt;")}</small></span><em></em></button>
         <div class="accm" id="drAcctM"><div class="acc-note">資料和設定都存在這個 Google 帳號的雲端硬碟。換手機、刪掉主畫面圖示，用同一個帳號登入就會回來。</div><button type="button" id="drOut">登出</button></div></div>` : ""}
@@ -254,7 +254,7 @@
       drawer.querySelector("#drOut").onclick = () => T.logout && T.logout();
       const im = drawer.querySelector("#drAcct img"); if (im) im.onerror = () => { im.replaceWith(Object.assign(document.createElement("i"), { textContent: (T.cfg.gName || T.cfg.gEmail || "?").slice(0, 1).toUpperCase() })); };
     }
-    drawer.querySelector("#drComm").onclick = () => window.open(T.DISCORD_URL, "_blank", "noopener");
+    drawer.querySelector("#drComm").onclick = () => { closeDrawer(); T.feedback ? T.feedback.open() : window.open(T.DISCORD_URL, "_blank", "noopener"); };   // 2026-12-03：直接寫回報（不再連到 Discord）
     if (drawer.querySelector("#drDonate")) drawer.querySelector("#drDonate").onclick = () => { if (DONATE_URL) window.open(DONATE_URL, "_blank", "noopener"); else if (T.toast) T.toast("贊助連結準備中，謝謝你！"); };
     [["#dbTog", "#dbWrap"]].forEach(([t, l]) => drawer.querySelector(t).onclick = () => { const el = drawer.querySelector(l), on = !el.classList.contains("open"); el.classList.toggle("open", on); drawer.querySelector(t).classList.toggle("open", on); });
     if (drawer.querySelector("[data-set]")) drawer.querySelector("[data-set]").onclick = () => { T.openSettings && T.openSettings(() => openDrawer()); setTimeout(() => drawer.classList.remove("open"), 250); };
