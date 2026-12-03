@@ -97,6 +97,7 @@
     // → 從第一天往下，人數比「最少的那天」多的都算裝台，碰到最少的那天開始就是演出天（還沒填的算 0，一天一天填下來會跟著變）
     const tot = (r) => dayTot(days[ctKey(r.a)]), setup = new Set(), low = dr.length ? Math.min(...dr.map(tot)) : 0;
     dr.forEach((r, i) => { if (i === 0 || (setup.has(dr[i - 1]) && tot(r) > low)) setup.add(r); });   // 第一天一定是裝台
+    if (dr.length > 2 && dr.every(r => tot(r) === low)) setup.add(dr[1]);   // 每天都一樣多：前兩天算裝台
     return (r) => { const k = ctKey(r.a); return k === "裝車" || k === "卸車" || k === "拆台" ? k : isDay(r.a) ? (setup.has(r) ? "裝台" : "演出") : ""; };
   }
   function needCalcDay(need, rows, names, slotOf, isFull, isDay) {

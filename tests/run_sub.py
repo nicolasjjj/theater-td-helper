@@ -203,6 +203,9 @@ async def main():
           const need = { mode: 'day', days: { '3/1': 7, '3/2': 5, '3/3': 3, '3/4': 4, '3/5': 3 } };
           const c = T.needCalc(need, rows, {}, '', null); return c.dayRows.map(x => x && x.kind).join(','); }""")
         print("KINDS", tg3); assert tg3 == "裝台,裝台,演出,演出,演出", tg3   # 裝台一天比一天少；演出最少，中間多一個也還是演出
+        tg4 = await pg.evaluate("""() => { const T = window.__tdh, rows = ['3/1 (一)','3/2 (二)','3/3 (三)','3/4 (四)'].map(a=>({a,b:'甲'}));
+          const c = T.needCalc({ mode: 'day', days: { '3/1': 3, '3/2': 3, '3/3': 3, '3/4': 3 } }, rows, {}, '', null); return c.dayRows.map(x => x && x.kind).join(','); }""")
+        print("KINDS_EQ", tg4); assert tg4 == "裝台,裝台,演出,演出", tg4
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3000)
         sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
         assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":4}' in sv[0]
