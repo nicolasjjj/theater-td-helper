@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1123";</script>
+<script>window.TDH_VERSION="2026.12.03-1140";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -587,7 +587,9 @@
     if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]}) 裝車`, ""]); /* 2026-12-03：日期放前面，跟拆台一樣 */ }
     if (start) {
       const d = new Date(start + "T00:00:00"), e = new Date((end || start) + "T00:00:00");
-      for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) if (!offS.has(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
+      const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`, pe = new Date(e); pe.setDate(pe.getDate() - 1);
+      const strikeOnly = start !== (end || start) && offS.has(iso(pe));   // 最後一天前一天不用去 → 最後一天只去拆台，不列日期列
+      for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) if (!(strikeOnly && +d === +e) && !offS.has(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
       rows.push([`${e.getMonth() + 1}/${e.getDate()} (${WK[e.getDay()]}) 拆台`, ""]);   // 進場最後一天的拆台另外一列（拆台常常是另一批人）
     }
     if (load && !skip.includes("卸車")) rows.push(["卸車", ""]);
@@ -646,12 +648,22 @@
   // 每一列照那一列排到的人算；分三段的列，每一段只算有來那一段的人（整天的人每段都算）
   // 裝台＝前面人數比最後一個演出天多的那幾天；其他進場日＝演出；拆台、裝車、卸車照列名
   function dayKinds(need, rows, isDay) {
-    const days = need.days || {}, dr = rows.filter(r => isDay(r.a));
-    // 2026-12-03：演出天的人數一定最少；裝台可能一天比一天少，但不會少於演出天
+    const days = need.days || {}, all = rows.filter(r => isDay(r.a));
+    // 2026-12-03：中間有不用去的日子（自訂哪幾天）→ 照日期切成好幾段
+    //   ・後面只剩最後一天（只去拆台，那天不列日期列）：前面都算裝台
+    //   ・後面還有好幾天：前一段照原本的判斷，中斷後一律是彩排 / 演出
+    const md0 = (a) => { const m = String(a || "").match(/(\d{1,2})\s*\/\s*(\d{1,2})/); return m ? [+m[1], +m[2]] : null; };
+    let yr = 2000, pm = 0; const dt = (a) => { const m = md0(a); if (!m) return null; if (m[0] < pm) yr++; pm = m[0]; return new Date(yr, m[0] - 1, m[1]).getTime(); };
+    const ts = all.map(r => dt(r.a)), strikeR = rows.find(r => ctKey(r.a) === "拆台"), tsS = strikeR ? dt(strikeR.a) : null, DAY = 864e5;
+    const segs = []; all.forEach((r, i) => { if (!i || ts[i] === null || ts[i - 1] === null || ts[i] - ts[i - 1] > DAY * 1.5) segs.push([]); segs[segs.length - 1].push(r); });
+    const strikeOnly = tsS !== null && ts.length && ts[ts.length - 1] !== null && tsS - ts[ts.length - 1] > DAY * 1.5;
+    const dr = segs.length ? segs[0] : [];
+    // 演出天的人數一定最少；裝台可能一天比一天少，但不會少於演出天
     // → 從第一天往下，人數比「最少的那天」多的都算裝台，碰到最少的那天開始就是演出天（還沒填的算 0，一天一天填下來會跟著變）
     const tot = (r) => dayTot(days[ctKey(r.a)]), setup = new Set(), low = dr.length ? Math.min(...dr.map(tot)) : 0;
     dr.forEach((r, i) => { if (i === 0 || (setup.has(dr[i - 1]) && tot(r) > low)) setup.add(r); });   // 第一天一定是裝台
     if (dr.length > 2 && dr.every(r => tot(r) === low)) setup.add(dr[1]);   // 每天都一樣多：前兩天算裝台
+    if (strikeOnly && segs.length === 1) dr.forEach(r => setup.add(r));   // 後面只去拆台：前面都是裝台
     return (r) => { const k = ctKey(r.a); return k === "裝車" || k === "卸車" || k === "拆台" ? k : isDay(r.a) ? (setup.has(r) ? "裝台" : "演出") : ""; };
   }
   function needCalcDay(need, rows, names, slotOf, isFull, isDay) {
@@ -2018,13 +2030,20 @@
   T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM", "服裝組": "服管" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明
   T.help = (text) => `<button type="button" class="tdh-q" data-help="${String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" aria-label="說明">?</button>`;
+  // 2026-12-03：所有「?」說明都用條列：一行一點；一行裡好幾句就照「。」「；」拆開；結尾是「：」的當小標
+  const helpList = (t) => { const e = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const out = []; String(t || "").split(/\n+/).forEach(line => { line = line.trim().replace(/^[・•\-]\s*/, ""); if (!line) return;
+      if (/：$/.test(line)) { out.push({ h: line }); return; }
+      line.split(/(?<=[。；！？])/).map(x => x.trim().replace(/[。；]$/, "")).filter(Boolean).forEach(x => out.push({ li: x })); });
+    let h = "", open = false; out.forEach(o => { if (o.h) { if (open) { h += "</ul>"; open = false; } h += `<b class="tdh-poph">${e(o.h)}</b>`; } else { if (!open) { h += "<ul>"; open = true; } h += `<li>${e(o.li)}</li>`; } });
+    return h + (open ? "</ul>" : ""); };
   document.addEventListener("click", (e) => {
     const q = e.target.closest && e.target.closest(".tdh-q");
     const old = document.querySelector(".tdh-pop");
     if (old && !(e.target.closest && e.target.closest(".tdh-pop"))) old.remove();
     if (!q || (old && old.dataset.for === q.dataset.help)) { if (q) { e.preventDefault(); e.stopPropagation(); } return; }
     e.preventDefault(); e.stopPropagation();
-    const pop = document.createElement("div"); pop.className = "tdh-pop"; pop.dataset.for = q.dataset.help; pop.textContent = q.dataset.help;
+    const pop = document.createElement("div"); pop.className = "tdh-pop"; pop.dataset.for = q.dataset.help; pop.innerHTML = helpList(q.dataset.help);
     document.body.appendChild(pop);
     const r = q.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 24);
     pop.style.width = w + "px";
@@ -2078,7 +2097,7 @@
   .tdh-st input:focus{border-color:var(--accent)}
   .tdh-res{margin-top:10px;font-size:13px;line-height:1.8}.tdh-res .ok,.tdh-st .ok{color:var(--tdh-ok)}.tdh-res .no,.tdh-st .no{color:var(--tdh-no)}
   .tdh-err{color:var(--tdh-dan);font-size:13px;margin-top:8px}
-  .tdh-tip{background:var(--tdh-tip-bg);border:1px solid var(--tdh-tip-bd);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.7;color:var(--tdh-tip-ink)}
+  .tdh-pop ul{margin:0;padding-left:1.15em}.tdh-pop li{margin:3px 0}.tdh-pop .tdh-poph{display:block;margin:2px 0 2px}.tdh-tip{background:var(--tdh-tip-bg);border:1px solid var(--tdh-tip-bd);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.7;color:var(--tdh-tip-ink)}
   .tdh-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
   .tdh-st .tdh-chips button{margin:0;padding:5px 12px;font-size:13px;font-weight:500;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink)}
   .tdh-st .tdh-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
@@ -2110,7 +2129,7 @@
   @keyframes tdhSegPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
   .tdh-toast{position:fixed;left:50%;bottom:calc(var(--tab-h,0px) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:10001;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;transition:all .2s;pointer-events:none;font-family:"Noto Sans TC",sans-serif}
   .tdh-q,.tdh-ov .tdh-q,.tdh-ov button.tdh-q{display:inline-flex!important;align-items:center;justify-content:center;width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;border-radius:50%!important;border:1.4px solid var(--muted)!important;background:transparent!important;color:var(--muted)!important;font:700 11px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 0 0 6px!important;vertical-align:2px;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important;transform:none!important}
-  .tdh-pop{position:fixed;z-index:10050;white-space:pre-line;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+  .tdh-pop{position:fixed;z-index:10050;white-space:normal;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
   .tdh-pop.in{opacity:1;transform:none}
   .tdh-pop::before{content:"";position:absolute;left:calc(var(--ax) - 6px);width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
   .tdh-pop.dn::before{top:-5px}.tdh-pop.up::before{bottom:-5px}
@@ -2545,7 +2564,7 @@
   .cb-in{display:flex;align-items:center;gap:8px;border:1.5px solid var(--accent);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--muted)}
   .cb-in input.cb-q{flex:1;min-width:0;border:0!important;background:transparent!important;padding:0!important;height:44px;font:inherit;font-size:16px;color:var(--ink);outline:none}
   .cb-x{border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:6px}
-  .cb-list{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;animation:mgFade .2s both}
+  .cb-list{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;animation:mgFade .2s both;scroll-margin-bottom:40vh}
   .cb-cap{font-size:12px;color:var(--muted);padding:8px 12px 4px}
   .cb-it,.cb-new{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:11px 12px;cursor:pointer}
   .cb-it:first-of-type{border-top:0}.cb-it:active,.cb-new:active{background:var(--sel)}
@@ -3225,16 +3244,17 @@
           + m.map(([i, n]) => `<button type="button" class="cb-it${i === hid.value ? " on" : ""}" data-id="${i}">${esc(n)}${i === hid.value ? "<i>✓</i>" : ""}</button>`).join("")
           + (t && !exact ? `<button type="button" class="cb-new" data-new="${esc(t)}">＋ 新增「${esc(t)}」為全新${label}</button>` : "");
         list.hidden = false;
-        list.querySelectorAll("[data-id]").forEach(b => b.onmousedown = b.ontouchstart = (e) => { e.preventDefault(); pick(b.dataset.id, b.textContent.replace("✓", "")); });
-        list.querySelectorAll("[data-new]").forEach(b => b.onmousedown = b.ontouchstart = (e) => { e.preventDefault(); pick("__new:" + b.dataset.new, b.dataset.new, true); });
+        // 2026-12-03：用「點一下」選（之前按下去就選，想滑清單會誤選）；按下去時不讓游標離開，鍵盤不會先收起來
+        list.querySelectorAll("[data-id],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault();
+          b.onclick = () => b.dataset.new ? pick("__new:" + b.dataset.new, b.dataset.new, true) : pick(b.dataset.id, b.textContent.replace("✓", "")); });
       };
       const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      q.addEventListener("focus", () => { q.select(); draw(); });
+      q.addEventListener("focus", () => { q.select(); draw(); setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
-      q.addEventListener("blur", () => setTimeout(() => { list.hidden = true; const t = q.value.trim(); if (!t) { hid.value = ""; x.hidden = true; } else if (!hid.value.startsWith("__new:")) q.value = hid.value ? nameOf(kind, hid.value) : ""; }, 150));
-      q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const f = list.querySelector(".cb-it,.cb-new"); if (f) f.dispatchEvent(new Event("mousedown")); } });
+      q.addEventListener("blur", () => setTimeout(() => { const t = q.value.trim();   /* 鍵盤收起來清單還在，可以滑、可以點 */ if (!t) { hid.value = ""; x.hidden = true; } else if (!hid.value.startsWith("__new:")) q.value = hid.value ? nameOf(kind, hid.value) : ""; }, 150));
+      q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const f = list.querySelector(".cb-it,.cb-new"); if (f) f.click(); } });
       x.onclick = () => { hid.value = ""; q.value = ""; x.hidden = true; cb.classList.remove("isnew"); q.focus(); };
     });
   }

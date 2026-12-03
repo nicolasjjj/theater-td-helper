@@ -206,6 +206,16 @@ async def main():
         tg4 = await pg.evaluate("""() => { const T = window.__tdh, rows = ['3/1 (一)','3/2 (二)','3/3 (三)','3/4 (四)'].map(a=>({a,b:'甲'}));
           const c = T.needCalc({ mode: 'day', days: { '3/1': 3, '3/2': 3, '3/3': 3, '3/4': 3 } }, rows, {}, '', null); return c.dayRows.map(x => x && x.kind).join(','); }""")
         print("KINDS_EQ", tg4); assert tg4 == "裝台,裝台,演出,演出", tg4
+        tg5 = await pg.evaluate("""() => { const T = window.__tdh, K = (labs, days) => { const rows = labs.map(a => ({ a, b: '甲' })); const c = T.needCalc({ mode: 'day', days }, rows, {}, '', null); return c.dayRows.map(x => x && x.kind).join(','); };
+          const r1 = T.callRows('2027-03-01', '2027-03-08', null, [], ['2027-03-04','2027-03-05','2027-03-06','2027-03-07']).map(x => x[0]);
+          return [r1.join('|'), K(r1, { '3/1': 4, '3/2': 4, '3/3': 2, '拆台': 4 }),
+            K(['3/1 (一)','3/2 (二)','3/3 (三)','3/4 (四)','3/11 (四)','3/12 (五)','3/12 (五) 拆台'], { '3/1': 4, '3/2': 2, '3/3': 2, '3/4': 2, '3/11': 3, '3/12': 2, '拆台': 4 })]; }""")
+        print("KINDS_GAP", tg5); assert tg5[0] == "3/1 (一)|3/2 (二)|3/3 (三)|3/8 (一) 拆台" and tg5[1] == "裝台,裝台,裝台,拆台" and tg5[2] == "裝台,演出,演出,演出,演出,演出,拆台", tg5
+        tg5 = await pg.evaluate("""() => { const T = window.__tdh, mk = (ls, days) => T.needCalc({ mode: 'day', days }, ls.map(a=>({a,b:'甲'})), {}, '', null).dayRows.map(x => x && x.kind).join(',');
+          const rs1 = T.callRows('2027-03-01', '2027-03-08', null, [], ['2027-03-04','2027-03-05','2027-03-06','2027-03-07']).map(r => r[0]);
+          return [rs1.join('|'), mk(rs1, { '3/1': 4, '3/2': 4, '3/3': 2, '拆台': 4 }),
+            mk(['3/1 (一)','3/2 (二)','3/3 (三)','3/7 (日)','3/8 (一)','3/8 (一) 拆台'], { '3/1': 4, '3/2': 4, '3/3': 3, '3/7': 2, '3/8': 2, '拆台': 4 })]; }""")
+        print("GAPKINDS", tg5); assert tg5[0] == "3/1 (一)|3/2 (二)|3/3 (三)|3/8 (一) 拆台" and tg5[1] == "裝台,裝台,裝台,拆台" and tg5[2] == "裝台,裝台,演出,演出,演出,拆台", tg5
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3000)
         sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
         assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":4}' in sv[0]
@@ -246,6 +256,16 @@ async def main():
         await pg.locator('.ie-ed.open [data-x]').click(); await pg.wait_for_timeout(2500)
         vn = await pg.inner_text('.kv.ie[data-ie="venue"] > b'); print("VENUE", vn); assert "臺中國家歌劇院" in vn
         nv = await pg.evaluate("window.__tdh.store().list('venue').then(rs => rs.filter(r => r['場館名稱'] === '臺中國家歌劇院').length)"); print("VENUE_N", nv); assert nv == 1
+        # 選既有場館：鍵盤收起來（游標離開）清單還在，點一下才選
+        await pg.evaluate("window.__tdh.store().create('venue', { '場館名稱': '水源劇場' })"); await pg.reload(); await pg.wait_for_timeout(3500)
+        await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
+        await pg.locator('.kv.ie[data-ie="venue"]').click(); await pg.wait_for_timeout(600)
+        await pg.locator('.ie-ed.open .cb-q').click(); await pg.locator('.ie-ed.open .cb-q').fill("水源"); await pg.wait_for_timeout(300)
+        await pg.evaluate("document.querySelector('.ie-ed.open .cb-q').blur()"); await pg.wait_for_timeout(400)
+        assert await pg.locator('.ie-ed.open .cb-list:not([hidden]) .cb-it').count() > 0
+        await pg.locator('.ie-ed.open .cb-it', has_text="水源劇場").first.click(); await pg.wait_for_timeout(2500)
+        await pg.locator('.ie-ed.open [data-x]').click(); await pg.wait_for_timeout(2500)
+        vn2 = await pg.inner_text('.kv.ie[data-ie="venue"] > b'); print("VENUE2", vn2); assert "水源劇場" in vn2
         # 進場日期：日曆點頭尾，自訂中間不去的日子 → Call Time 跟人力需求不列
         await pg.locator('.kv.ie[data-ie="date"]').click(); await pg.wait_for_timeout(600)
         await pg.click('.cal-d[data-d="2027-03-05"]'); await pg.wait_for_timeout(150); await pg.click('.cal-d[data-d="2027-03-12"]'); await pg.wait_for_timeout(150)

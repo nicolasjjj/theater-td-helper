@@ -22,13 +22,20 @@
   T.leadTitle = (team) => ({ "舞台組": "TD", "燈光組": "ME", "音響組": "PA", "舞監組": "SM", "服裝組": "服管" })[String(team || T.cfg.team || "").trim()] || "";
   // 灰色小問號：點一下跳出說明
   T.help = (text) => `<button type="button" class="tdh-q" data-help="${String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" aria-label="說明">?</button>`;
+  // 2026-12-03：所有「?」說明都用條列：一行一點；一行裡好幾句就照「。」「；」拆開；結尾是「：」的當小標
+  const helpList = (t) => { const e = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const out = []; String(t || "").split(/\n+/).forEach(line => { line = line.trim().replace(/^[・•\-]\s*/, ""); if (!line) return;
+      if (/：$/.test(line)) { out.push({ h: line }); return; }
+      line.split(/(?<=[。；！？])/).map(x => x.trim().replace(/[。；]$/, "")).filter(Boolean).forEach(x => out.push({ li: x })); });
+    let h = "", open = false; out.forEach(o => { if (o.h) { if (open) { h += "</ul>"; open = false; } h += `<b class="tdh-poph">${e(o.h)}</b>`; } else { if (!open) { h += "<ul>"; open = true; } h += `<li>${e(o.li)}</li>`; } });
+    return h + (open ? "</ul>" : ""); };
   document.addEventListener("click", (e) => {
     const q = e.target.closest && e.target.closest(".tdh-q");
     const old = document.querySelector(".tdh-pop");
     if (old && !(e.target.closest && e.target.closest(".tdh-pop"))) old.remove();
     if (!q || (old && old.dataset.for === q.dataset.help)) { if (q) { e.preventDefault(); e.stopPropagation(); } return; }
     e.preventDefault(); e.stopPropagation();
-    const pop = document.createElement("div"); pop.className = "tdh-pop"; pop.dataset.for = q.dataset.help; pop.textContent = q.dataset.help;
+    const pop = document.createElement("div"); pop.className = "tdh-pop"; pop.dataset.for = q.dataset.help; pop.innerHTML = helpList(q.dataset.help);
     document.body.appendChild(pop);
     const r = q.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 24);
     pop.style.width = w + "px";
@@ -80,7 +87,7 @@
   .tdh-st input:focus{border-color:var(--accent)}
   .tdh-res{margin-top:10px;font-size:13px;line-height:1.8}.tdh-res .ok,.tdh-st .ok{color:var(--tdh-ok)}.tdh-res .no,.tdh-st .no{color:var(--tdh-no)}
   .tdh-err{color:var(--tdh-dan);font-size:13px;margin-top:8px}
-  .tdh-tip{background:var(--tdh-tip-bg);border:1px solid var(--tdh-tip-bd);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.7;color:var(--tdh-tip-ink)}
+  .tdh-pop ul{margin:0;padding-left:1.15em}.tdh-pop li{margin:3px 0}.tdh-pop .tdh-poph{display:block;margin:2px 0 2px}.tdh-tip{background:var(--tdh-tip-bg);border:1px solid var(--tdh-tip-bd);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.7;color:var(--tdh-tip-ink)}
   .tdh-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
   .tdh-st .tdh-chips button{margin:0;padding:5px 12px;font-size:13px;font-weight:500;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink)}
   .tdh-st .tdh-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
@@ -112,7 +119,7 @@
   @keyframes tdhSegPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
   .tdh-toast{position:fixed;left:50%;bottom:calc(var(--tab-h,0px) + 24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:10001;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;transition:all .2s;pointer-events:none;font-family:"Noto Sans TC",sans-serif}
   .tdh-q,.tdh-ov .tdh-q,.tdh-ov button.tdh-q{display:inline-flex!important;align-items:center;justify-content:center;width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;border-radius:50%!important;border:1.4px solid var(--muted)!important;background:transparent!important;color:var(--muted)!important;font:700 11px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 0 0 6px!important;vertical-align:2px;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important;transform:none!important}
-  .tdh-pop{position:fixed;z-index:10050;white-space:pre-line;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+  .tdh-pop{position:fixed;z-index:10050;white-space:normal;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.65;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
   .tdh-pop.in{opacity:1;transform:none}
   .tdh-pop::before{content:"";position:absolute;left:calc(var(--ax) - 6px);width:12px;height:12px;background:inherit;transform:rotate(45deg);border-radius:2px}
   .tdh-pop.dn::before{top:-5px}.tdh-pop.up::before{bottom:-5px}

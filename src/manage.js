@@ -107,7 +107,7 @@
   .cb-in{display:flex;align-items:center;gap:8px;border:1.5px solid var(--accent);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--muted)}
   .cb-in input.cb-q{flex:1;min-width:0;border:0!important;background:transparent!important;padding:0!important;height:44px;font:inherit;font-size:16px;color:var(--ink);outline:none}
   .cb-x{border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:6px}
-  .cb-list{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;animation:mgFade .2s both}
+  .cb-list{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;animation:mgFade .2s both;scroll-margin-bottom:40vh}
   .cb-cap{font-size:12px;color:var(--muted);padding:8px 12px 4px}
   .cb-it,.cb-new{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:11px 12px;cursor:pointer}
   .cb-it:first-of-type{border-top:0}.cb-it:active,.cb-new:active{background:var(--sel)}
@@ -787,16 +787,17 @@
           + m.map(([i, n]) => `<button type="button" class="cb-it${i === hid.value ? " on" : ""}" data-id="${i}">${esc(n)}${i === hid.value ? "<i>✓</i>" : ""}</button>`).join("")
           + (t && !exact ? `<button type="button" class="cb-new" data-new="${esc(t)}">＋ 新增「${esc(t)}」為全新${label}</button>` : "");
         list.hidden = false;
-        list.querySelectorAll("[data-id]").forEach(b => b.onmousedown = b.ontouchstart = (e) => { e.preventDefault(); pick(b.dataset.id, b.textContent.replace("✓", "")); });
-        list.querySelectorAll("[data-new]").forEach(b => b.onmousedown = b.ontouchstart = (e) => { e.preventDefault(); pick("__new:" + b.dataset.new, b.dataset.new, true); });
+        // 2026-12-03：用「點一下」選（之前按下去就選，想滑清單會誤選）；按下去時不讓游標離開，鍵盤不會先收起來
+        list.querySelectorAll("[data-id],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault();
+          b.onclick = () => b.dataset.new ? pick("__new:" + b.dataset.new, b.dataset.new, true) : pick(b.dataset.id, b.textContent.replace("✓", "")); });
       };
       const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      q.addEventListener("focus", () => { q.select(); draw(); });
+      q.addEventListener("focus", () => { q.select(); draw(); setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
-      q.addEventListener("blur", () => setTimeout(() => { list.hidden = true; const t = q.value.trim(); if (!t) { hid.value = ""; x.hidden = true; } else if (!hid.value.startsWith("__new:")) q.value = hid.value ? nameOf(kind, hid.value) : ""; }, 150));
-      q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const f = list.querySelector(".cb-it,.cb-new"); if (f) f.dispatchEvent(new Event("mousedown")); } });
+      q.addEventListener("blur", () => setTimeout(() => { const t = q.value.trim();   /* 鍵盤收起來清單還在，可以滑、可以點 */ if (!t) { hid.value = ""; x.hidden = true; } else if (!hid.value.startsWith("__new:")) q.value = hid.value ? nameOf(kind, hid.value) : ""; }, 150));
+      q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const f = list.querySelector(".cb-it,.cb-new"); if (f) f.click(); } });
       x.onclick = () => { hid.value = ""; q.value = ""; x.hidden = true; cb.classList.remove("isnew"); q.focus(); };
     });
   }

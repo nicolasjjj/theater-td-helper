@@ -14,7 +14,7 @@ async def ie_combo(pg, label, val):
     if not await pg.locator(f'.kv.ie:has(span:text-is("{label}")):visible').count() and await pg.locator(".mg-more summary").count(): await pg.click(".mg-more summary"); await pg.wait_for_timeout(300)
     await pg.locator(f'.kv.ie:has(span:text-is("{label}"))').first.click(); await pg.wait_for_timeout(450)
     q = pg.locator('.ie-ed.open [data-cb="ie_cb"] .cb-q'); await q.click(); await q.fill(val); await pg.wait_for_timeout(300)
-    await pg.locator('.ie-ed.open [data-cb="ie_cb"] .cb-it, .ie-ed.open [data-cb="ie_cb"] .cb-new').first.dispatch_event("mousedown"); await pg.wait_for_timeout(200)
+    await pg.locator('.ie-ed.open [data-cb="ie_cb"] .cb-it, .ie-ed.open [data-cb="ie_cb"] .cb-new').first.click(); await pg.wait_for_timeout(200)
     await pg.click(".ie-ed.open [data-x]"); await pg.wait_for_timeout(1500)
 
 async def new_case(pg, vals):

@@ -33,7 +33,9 @@
     if (load && load !== start && !skip.includes("裝車")) { const l = new Date(load + "T00:00:00"); rows.push([`${l.getMonth() + 1}/${l.getDate()} (${WK[l.getDay()]}) 裝車`, ""]); /* 2026-12-03：日期放前面，跟拆台一樣 */ }
     if (start) {
       const d = new Date(start + "T00:00:00"), e = new Date((end || start) + "T00:00:00");
-      for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) if (!offS.has(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
+      const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`, pe = new Date(e); pe.setDate(pe.getDate() - 1);
+      const strikeOnly = start !== (end || start) && offS.has(iso(pe));   // 最後一天前一天不用去 → 最後一天只去拆台，不列日期列
+      for (let g = 0; d <= e && g < 60; g++, d.setDate(d.getDate() + 1)) if (!(strikeOnly && +d === +e) && !offS.has(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)) rows.push([`${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`, ""]);
       rows.push([`${e.getMonth() + 1}/${e.getDate()} (${WK[e.getDay()]}) 拆台`, ""]);   // 進場最後一天的拆台另外一列（拆台常常是另一批人）
     }
     if (load && !skip.includes("卸車")) rows.push(["卸車", ""]);
@@ -92,12 +94,22 @@
   // 每一列照那一列排到的人算；分三段的列，每一段只算有來那一段的人（整天的人每段都算）
   // 裝台＝前面人數比最後一個演出天多的那幾天；其他進場日＝演出；拆台、裝車、卸車照列名
   function dayKinds(need, rows, isDay) {
-    const days = need.days || {}, dr = rows.filter(r => isDay(r.a));
-    // 2026-12-03：演出天的人數一定最少；裝台可能一天比一天少，但不會少於演出天
+    const days = need.days || {}, all = rows.filter(r => isDay(r.a));
+    // 2026-12-03：中間有不用去的日子（自訂哪幾天）→ 照日期切成好幾段
+    //   ・後面只剩最後一天（只去拆台，那天不列日期列）：前面都算裝台
+    //   ・後面還有好幾天：前一段照原本的判斷，中斷後一律是彩排 / 演出
+    const md0 = (a) => { const m = String(a || "").match(/(\d{1,2})\s*\/\s*(\d{1,2})/); return m ? [+m[1], +m[2]] : null; };
+    let yr = 2000, pm = 0; const dt = (a) => { const m = md0(a); if (!m) return null; if (m[0] < pm) yr++; pm = m[0]; return new Date(yr, m[0] - 1, m[1]).getTime(); };
+    const ts = all.map(r => dt(r.a)), strikeR = rows.find(r => ctKey(r.a) === "拆台"), tsS = strikeR ? dt(strikeR.a) : null, DAY = 864e5;
+    const segs = []; all.forEach((r, i) => { if (!i || ts[i] === null || ts[i - 1] === null || ts[i] - ts[i - 1] > DAY * 1.5) segs.push([]); segs[segs.length - 1].push(r); });
+    const strikeOnly = tsS !== null && ts.length && ts[ts.length - 1] !== null && tsS - ts[ts.length - 1] > DAY * 1.5;
+    const dr = segs.length ? segs[0] : [];
+    // 演出天的人數一定最少；裝台可能一天比一天少，但不會少於演出天
     // → 從第一天往下，人數比「最少的那天」多的都算裝台，碰到最少的那天開始就是演出天（還沒填的算 0，一天一天填下來會跟著變）
     const tot = (r) => dayTot(days[ctKey(r.a)]), setup = new Set(), low = dr.length ? Math.min(...dr.map(tot)) : 0;
     dr.forEach((r, i) => { if (i === 0 || (setup.has(dr[i - 1]) && tot(r) > low)) setup.add(r); });   // 第一天一定是裝台
     if (dr.length > 2 && dr.every(r => tot(r) === low)) setup.add(dr[1]);   // 每天都一樣多：前兩天算裝台
+    if (strikeOnly && segs.length === 1) dr.forEach(r => setup.add(r));   // 後面只去拆台：前面都是裝台
     return (r) => { const k = ctKey(r.a); return k === "裝車" || k === "卸車" || k === "拆台" ? k : isDay(r.a) ? (setup.has(r) ? "裝台" : "演出") : ""; };
   }
   function needCalcDay(need, rows, names, slotOf, isFull, isDay) {
