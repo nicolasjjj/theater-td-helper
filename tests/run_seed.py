@@ -83,6 +83,10 @@ async def main():
             info = await pg.evaluate("""() => ({ tags: [...document.querySelectorAll('.kv.ie[data-ie=\"need\"] .tg')].map(t=>t.textContent), ct: [...document.querySelectorAll('.mg-ct tr')].map(tr=>[...tr.children].map(td=>td.textContent.trim()).join(' | ')) })""")
             print(nm, json.dumps(info, ensure_ascii=False))
             await pg.evaluate("document.querySelector('#ctSec') && document.querySelector('#ctSec').scrollIntoView()"); await shot(f"{i+1}b_ct")
+            if "Crew" in nm:   # Crew 的案子沒有「還缺」：確認第二週週一到週三不 Call
+                assert not any(x.startswith(("1/18", "1/19", "1/20")) for x in info["ct"]), info["ct"]
+                assert info["ct"][0].startswith("1/11 (一)") and info["ct"][-1].startswith("1/24 (日) 拆台"), info["ct"]
+                continue
             await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(1200)
             await pg.evaluate("document.querySelector('.nd-auto') && document.querySelector('.nd-auto').scrollIntoView()"); await shot(f"{i+1}c_need")
             rows = await pg.evaluate("[...document.querySelectorAll('.nd-day')].map(r=>r.textContent.replace(/\\s+/g,' ').trim())"); print(" NEED", json.dumps(rows, ensure_ascii=False))

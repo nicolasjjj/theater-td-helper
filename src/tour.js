@@ -55,6 +55,10 @@
     await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
     await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
     if (!solo()) await mk("下個月的戲（還在找人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
+    // 2026-12-04：一檔別人 Call 我的 Crew 案子：週一進場到隔週週日，第二週週一到週三不 Call（未來的戲，沒有打卡）
+    { const cs0 = day(mon + 42), ce0 = day(mon + 55), cOff = [day(mon + 49), day(mon + 50), day(mon + 51)];
+      await st.create("cases", { "案名": TAG + "別人Call我的戲（Crew）", "職位": "Crew", "找我的人": TAG + "李技術", "劇團": [t2], "進場日期": { start: cs0, end: ce0 }, "裝車時間": null, "裝車地點": "", "進場地點": vid,
+        "人力分配": "", "需要人數": "", "Crew 狀態": ["全部完成"], "略過日期": JSON.stringify(cOff) }, { notes: ["抬頭：", "統編："], table: T.callRows(cs0, ce0, null, [], cOff).map(([x]) => [x, ""]) }); }
     return true;
   }
   async function removeSamples(onStep) {
@@ -73,7 +77,7 @@
   const vis = (sel) => { if (!sel) return null; const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }); return els[0] || null; };
   const TOURS = {
     main: () => solo() ? [
-      [null, "歡迎使用劇場幫幫", "你的職稱是 Crew／助理，畫面只留下你需要的：每天記自己的上下班，結案時直接拿到自己的時段明細。我們先放了兩筆名字有「【測試】」的案子讓你試玩，之後到「設定」可以一鍵刪掉。"],
+      [null, "歡迎使用劇場幫幫", "你的職稱是 Crew／助理，畫面只留下你需要的：每天記自己的上下班，結案時直接拿到自己的時段明細。我們先放了幾筆名字有「【測試】」的案子讓你試玩，之後到「設定」可以一鍵刪掉。"],
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的日期、地點、Call你的人，點一下就到。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
