@@ -315,7 +315,7 @@ h = h.replace(_a, '  // 問人進度往右滑：直接打開這個人的「＋ C
 # 找人訊息：裝拆也寫保留裝車
 _a = '        lines.push(`@${venue}`);\n        out.push({ key: r.url + "#s", kind: "裝拆",'
 assert _a in h
-h = h.replace(_a, '        lines.push(`@${venue}`);\n        { const load = pd(r["date:裝車時間:start"]); if (load) lines.push(`保留${md(load)}(${wk(load)})裝車`); }   // 有填裝車：裝拆也要保留\n        out.push({ key: r.url + "#s", kind: "裝拆",', 1)
+h = h.replace(_a, '        lines.push(`@${venue}`);\n        { const load = pd(r["date:裝車時間:start"]); if (load && load < start) lines.push(`保留${md(load)}(${wk(load)})裝車`); }   // 有勾提早裝車：裝拆也要保留\n        out.push({ key: r.url + "#s", kind: "裝拆",', 1)
 
 # 找人頁：排序（日期／名稱）
 _a = '    <button class="tab" data-f="裝拆">裝拆</button>\n  </div>\n'
@@ -573,3 +573,8 @@ for _a, _b in [('      h += `<div class="addday"><select id="addStage">${STAGES.
 # 2026-12-03：結案頁籤「給 Crew」改「時段明細」
 for _a, _b in [('  const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] };', '  const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] };')]:
     assert h.count(_a) == 1, _a; h = h.replace(_a, _b, 1)
+
+# 2026-12-04：全程訊息的「保留裝車」只在勾提早裝車（裝車在進場前）時才寫
+_a = '        if (load) t += `\\n保留${md(load)}(${wk(load)})裝車`;'
+assert h.count(_a) == 1, _a
+h = h.replace(_a, '        if (load && load < start) t += `\\n保留${md(load)}(${wk(load)})裝車`;   // 2026-12-04：只有勾「提早裝車」（裝車在進場前）才寫；跟第一天同一天的不另外寫', 1)
