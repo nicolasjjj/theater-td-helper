@@ -105,7 +105,7 @@ async def main():
         await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); await pg.wait_for_timeout(500); print("SECOND_OPEN", await pg.locator(".mg-sw.open").count())
         await swipe(".mg-sw .mg-it", 110); await pg.wait_for_timeout(400); await shot("open")
         print("OPEN", await pg.locator(".mg-sw.open").count(), "MGPAGE", await pg.evaluate("document.querySelector('#mgTitle').textContent"))
-        await pg.locator(".mg-sw.open .mg-swdel").click(); await pg.wait_for_timeout(400); await shot("confirm")
+        bb = await pg.locator(".mg-sw.open").bounding_box(); await pg.mouse.click(bb["x"] + bb["width"] - 44, bb["y"] + bb["height"] / 2); await pg.wait_for_timeout(400); await shot("confirm")
         await pg.click('.ak-cf [data-k="no"]'); await pg.wait_for_timeout(500); print("AFTER_CANCEL_OPEN", await pg.locator(".mg-sw.open").count(), await pg.locator(".mg-sw").count())
         await swipe(".mg-sw .mg-it", 340, 12); await pg.wait_for_timeout(500); await shot("full")
         await pg.click('.ak-cf [data-k="yes"]'); await pg.wait_for_timeout(2500); await shot("after")
@@ -117,6 +117,17 @@ async def main():
         for i in range(1, 11): await cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + 3 * i / 10, "y": y + 60 * i / 10}]}); await pg.wait_for_timeout(16)
         print("PTR_VERTICAL", await pg.evaluate("getComputedStyle(document.querySelector('.tdh-ptr')).opacity"))
         await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        # 問人紀錄的列：同一套滑動（右滑出現綠色加入、左滑紅色刪除）
+        await pg.evaluate("""(()=>{const T=window.__tdh;const d=document.createElement('div');d.className='ak-ov in';d.id='fakeAk';
+          d.innerHTML='<div class="ak-sh" style="transform:none"><div class="ak-body">'+[1,2].map(i=>`<div class="ak-sw" data-id="p${i}"><button type="button" class="ak-add"><i class="sw-ic"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/></svg></i></button><button type="button" class="ak-del"><i class="sw-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5"/></svg></i></button><div class="ak-tr"><div class="nm"><b>王小明${i}</b><small>今天問</small></div></div></div>`).join('')+'</div></div>';
+          document.body.appendChild(d);window.__akLog=[];d.querySelectorAll('.ak-sw').forEach(sw=>T.swipeRow({wrap:sw,row:sw.querySelector('.ak-tr'),left:{el:sw.querySelector('.ak-add'),onFull:()=>__akLog.push('add')},right:{el:sw.querySelector('.ak-del'),onFull:()=>__akLog.push('del')}}));})()""")
+        await pg.wait_for_timeout(300)
+        await swipe("#fakeAk .ak-tr", 70, end=False); await pg.wait_for_timeout(60); await shot("ak_mid")
+        await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); await pg.wait_for_timeout(500); await shot("ak_open")
+        print("AK_OPEN_R", await pg.evaluate("document.querySelector('#fakeAk .ak-sw').className"))
+        await swipe("#fakeAk .ak-tr", -80, nth=1); await pg.wait_for_timeout(500); await shot("ak_openL")
+        print("AK_OPEN_L", await pg.evaluate("[...document.querySelectorAll('#fakeAk .ak-sw')].map(x=>x.className)"))
+        await swipe("#fakeAk .ak-tr", 330, 12); await pg.wait_for_timeout(500); print("AK_FULL", await pg.evaluate("__akLog"))
         print("ERRS", [e for e in errs if "404" not in e][:5])
         await b.close()
 asyncio.run(main())

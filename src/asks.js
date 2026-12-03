@@ -81,13 +81,15 @@
   .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
   .ak-sw{position:relative;overflow:hidden;margin:0 -16px}
   .ak-sw .ak-tr{padding-left:18px;padding-right:18px}
-  .ak-sw .ak-tr{position:relative;z-index:1;background:var(--card);touch-action:pan-y}
-  .ak-del{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;border-radius:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s}
-  .ak-add{position:absolute;top:0;left:0;bottom:0;width:88px;border:0;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:filter .15s}
-  .ak-add.all{filter:brightness(.88)}
+  .ak-sw .ak-tr{position:relative;z-index:2;background:var(--card);touch-action:pan-y;will-change:transform}
+  /* 2026-12-03：彩色底鋪滿整列、不改寬度（滑起來不抖），只有那一列和圖示在動（swipe.js 的 T.swipeRow） */
+  .ak-del{position:absolute;inset:0;border:0;border-radius:0;background:#d64545;color:#fff;font:inherit;cursor:pointer;display:flex;align-items:stretch;justify-content:flex-end;padding:0;z-index:1;visibility:hidden;transition:background .15s}
+  .ak-add{position:absolute;inset:0;border:0;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:stretch;justify-content:flex-start;padding:0;z-index:1;visibility:hidden;transition:filter .15s}
+  .ak-sw.sw-r .ak-del,.ak-sw.sw-l .ak-add{visibility:visible}
+  .ak-sw.sw-all .ak-add{filter:brightness(.88)}
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .ak-del.all{background:#b83232}
+  .ak-sw.sw-all .ak-del{background:#b83232}
   .ak-cf{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .18s}
   .ak-cf.show{opacity:1}
   .ak-cfc{background:var(--card);color:var(--ink);border-radius:18px;width:100%;max-width:300px;padding:20px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:scale(.94);transition:transform .2s cubic-bezier(.2,.9,.3,1)}
@@ -189,7 +191,7 @@
       if (!order) order = rows.map(x => x.id);
       s.body.innerHTML = rows.map(({ id, p, a, st }) => {
         const n = daysAgo(a.at), late = st === "ask" && n >= 2;
-        return `<div class="ak-sw" data-id="${esc(id)}"><button type="button" class="ak-add" aria-label="排進 Call Time"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></button>${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></button>` : ""}<div class="ak-tr"><div class="nm" data-note="${esc(id)}"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small>${a.note ? `<i class="ak-nt">${esc(a.note)}</i>` : `<i class="ak-nt ph">＋ 註記他怎麼回</i>`}</div>
+        return `<div class="ak-sw" data-id="${esc(id)}"><button type="button" class="ak-add" aria-label="排進 Call Time"><i class="sw-ic"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></i></button>${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><i class="sw-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></i></button>` : ""}<div class="ak-tr"><div class="nm" data-note="${esc(id)}"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small>${a.note ? `<i class="ak-nt">${esc(a.note)}</i>` : `<i class="ak-nt ph">＋ 註記他怎麼回</i>`}</div>
           <div class="ak-st" data-id="${esc(id)}"><button type="button" data-s="ask" class="${st === "ask" ? "on" : ""}">還沒回</button><button type="button" data-s="yes" class="${st === "yes" ? "on" : ""}">可以</button><button type="button" data-s="no" class="${st === "no" ? "on no" : ""}">不行</button></div></div></div>`;
       }).join("") || `<div class="ak-sub">還沒有記錄問過誰。</div>`;
       s.body.insertAdjacentHTML("beforeend", `<button type="button" class="ak-row" id="akMore" style="width:100%;border:0;justify-content:center"><span class="go" style="margin:0">＋ 記錄再問了誰</span></button>`);
@@ -202,7 +204,7 @@
       // 刪除前先確認（滑過頭或按到垃圾桶都會先問一次）
       const del = (sw) => {
         const id = sw.dataset.id, nmEl = sw.querySelector(".nm b"), who = nmEl ? nmEl.textContent : ""; if (T.haptic) T.haptic();
-        const back = () => { sw.classList.remove("open", "openL"); const r2 = sw.querySelector(".ak-tr"), b2 = sw.querySelector(".ak-del"); r2.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1)"; r2.style.transform = ""; if (b2) { b2.classList.remove("all"); b2.style.width = W + "px"; } };
+        const back = () => { if (sw._sw) sw._sw.close(); };
         const cf = document.createElement("div"); cf.className = "ak-cf";
         cf.innerHTML = `<div class="ak-cfc" role="dialog"><b>刪除「${esc(who)}」的問人紀錄？</b><p>刪掉之後這個案子就不會記得問過他${(c._asks[id] || {}).note ? "，註記也會一起刪掉" : ""}。</p><div class="ak-cfb"><button type="button" data-k="no">取消</button><button type="button" data-k="yes" class="red">刪除</button></div></div>`;
         document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
@@ -213,33 +215,11 @@
         sw.style.transition = "height .22s ease, opacity .22s"; sw.style.height = sw.offsetHeight + "px"; sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0";
         setTimeout(() => { delete c._asks[id]; if (order) order = order.filter(x => x !== id); saveCase(c); draw(); }, 230);
       };
-      const W = 88, GAP = 0;   // 露出來的寬度（色塊滿版；名字、選項框跟色塊的距離靠列本身的左右留白）
       s.body.querySelectorAll(".ak-sw").forEach(sw => {
         const row = sw.querySelector(".ak-tr"), btn = sw.querySelector(".ak-del"), ab = sw.querySelector(".ak-add");
         if (btn) btn.onclick = () => del(sw);
         ab.onclick = () => add(sw);
-        let x0 = null, y0 = 0, base = 0, dx = 0, horiz = null;
-        const set = (x, anim) => { row.style.transition = anim ? "transform .25s cubic-bezier(.2,.9,.3,1)" : "none"; row.style.transform = x ? `translateX(${x}px)` : ""; if (btn) btn.style.width = Math.max(W, -x) - GAP + "px"; ab.style.width = Math.max(W, x) - GAP + "px"; btn && (btn.style.visibility = x < 0 ? "visible" : "hidden"); ab.style.visibility = x > 0 ? "visible" : "hidden"; };
-        set(0);
-        row.addEventListener("touchstart", (e) => {
-          s.body.querySelectorAll(".ak-sw.open,.ak-sw.openL").forEach(o => { if (o !== sw) { o.classList.remove("open", "openL"); const r2 = o.querySelector(".ak-tr"); r2.style.transition = "transform .25s"; r2.style.transform = ""; } });
-          x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; base = sw.classList.contains("open") ? -W : sw.classList.contains("openL") ? W : 0; dx = 0; horiz = null;
-        }, { passive: true });
-        row.addEventListener("touchmove", (e) => {
-          if (x0 === null) return;
-          const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
-          if (horiz === null && Math.abs(mx) + Math.abs(my) > 8) horiz = Math.abs(mx) > Math.abs(my);
-          if (!horiz) return;
-          e.preventDefault(); dx = btn ? base + mx : Math.max(0, base + mx); set(dx);
-          btn && btn.classList.toggle("all", -dx > sw.offsetWidth * 0.6); ab.classList.toggle("all", dx > sw.offsetWidth * 0.6);
-        }, { passive: false });
-        row.addEventListener("touchend", () => {
-          if (x0 === null || !horiz) { x0 = null; return; }
-          x0 = null;
-          if (btn && -dx > sw.offsetWidth * 0.6) { set(-sw.offsetWidth, true); setTimeout(() => del(sw), 180); return; }
-          if (dx > sw.offsetWidth * 0.6) { set(sw.offsetWidth, true); setTimeout(() => add(sw), 180); return; }
-          const open = -dx > W / 2, openL = dx > W / 2; sw.classList.toggle("open", open); sw.classList.toggle("openL", openL); set(open ? -W : openL ? W : 0, true); btn && btn.classList.remove("all"); ab.classList.remove("all");
-        });
+        if (T.swipeRow) T.swipeRow({ wrap: sw, row, left: { el: ab, onFull: () => add(sw) }, right: btn ? { el: btn, onFull: () => del(sw) } : null });
       });
       // 點名字：註記他回了什麼（只有幾天可以、還不確定…）
       s.body.querySelectorAll("[data-note]").forEach(nm => nm.onclick = (e) => {

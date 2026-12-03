@@ -2556,14 +2556,14 @@
   .mg-in details>summary{list-style:none}.mg-in details>summary::-webkit-details-marker{display:none}
   .mg-in details>summary::before{content:"▸";display:inline-block;width:14px;transition:transform .15s}.mg-in details[open]>summary::before{transform:rotate(90deg)}
   .mg-sw{position:relative;overflow:hidden;border-radius:14px;margin-bottom:8px;isolation:isolate}
-  .mg-sw>.mg-it{margin-bottom:0;position:relative;z-index:2;touch-action:pan-y;will-change:transform}
-  .mg-sw>.mg-it:active{transform:none;background:var(--card);box-shadow:inset 0 0 0 999px var(--sel)}   /* 按下去不縮、底色不透明，紅色不會透出來 */
-  .mg-swbg{position:absolute;inset:0;background:#d64545;visibility:hidden;transition:background .15s}
-  .mg-swdel{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;border-radius:0;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:1;visibility:hidden;will-change:transform}
-  .mg-sw.sw-on .mg-swbg,.mg-sw.sw-on .mg-swdel{visibility:visible}
-  .mg-sw.sw-on>.mg-it{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent}   /* 卡片跟紅色接成一整塊，右上右下不會露出小圓角 */
+  .mg-sw>.mg-it{margin-bottom:0;position:relative;z-index:2;touch-action:pan-y;will-change:transform;transform:translate3d(0,0,0)}
+  .mg-sw>.mg-it:active{transform:none;background:var(--card)}
+  .mg-sw>.mg-it::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--sel);opacity:0;transition:opacity .2s;pointer-events:none;z-index:-1}
+  .mg-sw:not(.sw-drag):not(.sw-r)>.mg-it:active::before{opacity:1;transition:opacity .08s .1s}   /* 按住一下才變色，滑動時不閃 */
+  .mg-swdel{position:absolute;inset:0;border:0;border-radius:0;background:#d64545;color:#fff;cursor:pointer;display:flex;align-items:stretch;justify-content:flex-end;padding:0;z-index:1;visibility:hidden;transition:background .15s}
+  .mg-sw.sw-r .mg-swdel{visibility:visible}.mg-sw.sw-all .mg-swdel{background:#b83232}
+  .mg-sw.sw-r>.mg-it{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent}   /* 卡片跟紅色接成一整塊 */
   .mg-swdel svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .mg-sw:has(.mg-swdel.all) .mg-swbg{background:#b83232}
   .mg-it{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
   .mg-it{position:relative;padding-right:40px;transition:transform .15s ease,border-color .2s,background .2s}
   .mg-it::after{content:"";position:absolute;right:17px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:translateY(-50%) rotate(45deg);opacity:.75;transition:right .2s}
@@ -2993,7 +2993,7 @@
         const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x) || x === "尚未開始");   // 2026-12-03：尚未開始也顯示，卡片高度一致
         const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("");
         const card = `<button class="mg-it" data-id="${r.id}"><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
-        return noSw ? card : `<div class="mg-sw" data-id="${r.id}"><div class="mg-swbg"></div><button type="button" class="mg-swdel" aria-label="刪除案子">${TRASH}</button>${card}</div>`;
+        return noSw ? card : `<div class="mg-sw" data-id="${r.id}"><button type="button" class="mg-swdel" aria-label="刪除案子"><i class="sw-ic">${TRASH}</i></button>${card}</div>`;
       };
       const recent = rows.filter(r => !st(r) || st(r) >= t).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
       const empty = (m) => `<div class="mg-empty">${q ? "找不到符合的案子" : m}</div>`;
@@ -3034,23 +3034,14 @@
       }).join("") : `<div class="mg-empty">${q || sub ? "找不到符合的" + K[k] : "還沒有" + K[k] + "，按右下角的 ＋ 新增。"}</div>`;
     }
     box.innerHTML = h;
-    box.querySelectorAll(".mg-it,.mg-mc").forEach(b => b.onclick = () => { if (b.dataset.swiped) { delete b.dataset.swiped; return; } const sw = b.closest(".mg-sw.open"); if (sw) { swClose(sw); return; } edit(k, b.dataset.id); });
+    box.querySelectorAll(".mg-it,.mg-mc").forEach(b => b.onclick = () => edit(k, b.dataset.id));
     if (k === "cases") bindSwipe(box);
     box.querySelectorAll("[data-find]").forEach(b => b.onclick = (e) => { e.stopPropagation(); T.showTab && T.showTab("find", { caseId: b.dataset.find }); });
   }
 
   // ---------- 案子卡片左滑刪除（2026-12-03，參考問人紀錄） ----------
-  const SW_W = 88;
-  // 紅色底一直鋪在卡片後面（不跟著改寬度，才不會一抖一抖）；只有卡片和垃圾桶位置跟著手指
-  function swSet(sw, x, anim) {
-    const row = sw.querySelector(".mg-it"), btn = sw.querySelector(".mg-swdel"), w = sw.offsetWidth || 360;
-    const tr = anim ? "transform .28s cubic-bezier(.2,.9,.3,1)" : "none";
-    row.style.transition = tr; row.style.transform = x ? `translate3d(${x}px,0,0)` : "";
-    btn.style.transition = tr; btn.style.transform = `translate3d(${Math.max(0, (SW_W + x) / 2)}px,0,0)`;   // 垃圾桶待在露出來那塊的正中間
-    sw.classList.toggle("sw-on", x < 0);
-    if (anim && !x) { clearTimeout(sw._t); sw._t = setTimeout(() => { if (!row.style.transform) sw.classList.remove("sw-on"); }, 300); sw.classList.add("sw-on"); }
-  }
-  function swClose(sw) { sw.classList.remove("open"); const b = sw.querySelector(".mg-swdel"); if (b) b.classList.remove("all"); swSet(sw, 0, true); }
+  // 共用的滑動在 swipe.js（T.swipeRow），問人紀錄也用同一套
+  const swClose = (sw) => sw && sw._sw && sw._sw.close();
   function swDelete(sw) {
     const id = sw.dataset.id, r = (data.cases || []).find(x => x.id === id), nm = (r && r["案名"]) || "（未命名）";
     if (T.haptic) T.haptic();
@@ -3059,7 +3050,7 @@
     document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
     const close = async (ok) => {
       if (T.haptic) T.haptic(); cf.classList.remove("show"); setTimeout(() => cf.remove(), 200);
-      if (!ok) return swClose(sw);
+      if (!ok) return sw._sw && sw._sw.close();
       sw.style.transition = "height .22s ease, opacity .22s, margin .22s"; sw.style.height = sw.offsetHeight + "px"; void sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0"; sw.style.marginBottom = "0px";
       try { await store().remove("cases", id); dirty = true; await loadKind("cases", true); if (T.toast) T.toast("已刪除"); try { T.track && T.track("case_deleted", { via: "swipe" }); } catch (e) {} }
       catch (e) { if (T.toast) T.toast("刪除失敗：" + ((e && e.message) || e)); }
@@ -3069,29 +3060,9 @@
   }
   function bindSwipe(box) {
     box.querySelectorAll(".mg-sw").forEach(sw => {
-      const row = sw.querySelector(".mg-it"), btn = sw.querySelector(".mg-swdel");
+      const btn = sw.querySelector(".mg-swdel");
       btn.onclick = (e) => { e.stopPropagation(); swDelete(sw); };
-      let x0 = null, y0 = 0, base = 0, dx = 0, horiz = null, raf = 0;
-      swSet(sw, 0);
-      row.addEventListener("touchstart", (e) => {
-        box.querySelectorAll(".mg-sw.open").forEach(o => { if (o !== sw) swClose(o); });
-        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; base = sw.classList.contains("open") ? -SW_W : 0; dx = base; horiz = null;
-      }, { passive: true });
-      row.addEventListener("touchmove", (e) => {
-        if (x0 === null) return;
-        const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
-        if (horiz === null && Math.abs(mx) + Math.abs(my) > 8) horiz = Math.abs(mx) > Math.abs(my);
-        if (!horiz) return;
-        e.preventDefault(); dx = Math.min(0, base + mx);
-        if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (x0 === null) return; swSet(sw, dx); btn.classList.toggle("all", -dx > sw.offsetWidth * 0.6); });
-      }, { passive: false });
-      row.addEventListener("touchend", () => {
-        if (x0 === null) return; x0 = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        if (!horiz) return;
-        row.dataset.swiped = "1"; setTimeout(() => { delete row.dataset.swiped; }, 350);   // 滑完不要順便打開案子
-        if (-dx > sw.offsetWidth * 0.6) { swSet(sw, -sw.offsetWidth, true); setTimeout(() => swDelete(sw), 180); return; }
-        const open = -dx > SW_W / 2; sw.classList.toggle("open", open); swSet(sw, open ? -SW_W : 0, true); btn.classList.remove("all");
-      });
+      if (T.swipeRow) T.swipeRow({ wrap: sw, row: sw.querySelector(".mg-it"), right: { el: btn, onFull: () => swDelete(sw) } });
     });
   }
 
@@ -5617,6 +5588,90 @@
   T.swipeBack = () => { const t = backTarget(); if (!t) return false; if (t.drawer) T.openDrawer && T.openDrawer(); else t.go(); return true; };
 })();
 
+// ---------- 列表左右滑（2026-12-03）：案子卡片、問人紀錄共用 ----------
+// 參考 Claude App：手指在哪、卡片就在哪（不會一開始先跳一下）；放開時看位置和手指速度，用彈簧曲線滑到定位。
+// 彩色底一直鋪在後面不改寬度，只有卡片和圖示在動，才不會一抖一抖。
+// o = { wrap, row, W, right: { el, onFull }, left: { el, onFull } }；el 裡面放 <i class="sw-ic">圖示</i>
+(function () {
+  const T = window.__tdh = window.__tdh || {};
+  const EASE = "cubic-bezier(.22,1,.36,1)";   // 很快出發、慢慢停下（接近 iOS 的彈簧）
+  let current = null;   // 同時只開一列
+  T.swipeRow = (o) => {
+    const { wrap, row } = o, W = o.W || 88, R = o.right, L = o.left;
+    const icR = R && R.el.querySelector(".sw-ic"), icL = L && L.el.querySelector(".sw-ic");
+    let x = 0, x0 = null, y0 = 0, base = 0, lock = null, raf = 0, want = 0, hist = [], suppress = 0, endT = 0;
+    const width = () => wrap.offsetWidth || 360;
+    const paint = (v, dur) => {
+      x = v; const tr = dur ? `transform ${dur}s ${EASE}` : "none";
+      row.style.transition = tr; row.style.transform = v ? `translate3d(${v}px,0,0)` : "translate3d(0,0,0)";
+      if (icR) { icR.style.transition = tr; icR.style.transform = `translate3d(${Math.max(0, (W + v) / 2)}px,0,0)`; }   // 圖示待在露出來那塊的正中間
+      if (icL) { icL.style.transition = tr; icL.style.transform = `translate3d(${Math.min(0, (v - W) / 2)}px,0,0)`; }
+      clearTimeout(endT);
+      if (v < 0) { wrap.classList.add("sw-r"); wrap.classList.remove("sw-l"); }
+      else if (v > 0) { wrap.classList.add("sw-l"); wrap.classList.remove("sw-r"); }
+      else if (!dur) wrap.classList.remove("sw-r", "sw-l");
+      else endT = setTimeout(() => { if (!x) wrap.classList.remove("sw-r", "sw-l"); }, dur * 1000 + 40);   // 滑回去的途中顏色還要在
+      wrap.classList.toggle("sw-all", !!dur === false && Math.abs(v) > width() * 0.6);
+    };
+    const dur = (from, to, v) => { const d = Math.abs(to - from); if (!d) return 0.001; const s = Math.abs(v) > 0.2 ? d / (Math.abs(v) * 1000) * 2.2 : 0.34; return Math.min(0.42, Math.max(0.2, s)); };
+    const settle = (to, v) => { const d = dur(x, to, v || 0); wrap.classList.remove("sw-all"); wrap.classList.toggle("open", to === -W); wrap.classList.toggle("openL", to === W); paint(to, d); current = to ? api : current === api ? null : current; };
+    const api = { close: (v) => settle(0, v), open: (side) => settle(side === "left" ? W : -W), get x() { return x; } };
+    wrap._sw = api;
+    paint(0);
+    row.addEventListener("touchstart", (e) => {
+      if (current && current !== api) current.close();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; lock = null; hist = [];
+      // 還在滑的途中又按住：從畫面上的位置接著滑
+      const m = getComputedStyle(row).transform; base = m && m !== "none" ? new DOMMatrixReadOnly(m).m41 : 0;
+      if (Math.abs(base - x) > 1) paint(base);
+    }, { passive: true });
+    row.addEventListener("touchmove", (e) => {
+      if (x0 === null) return;
+      const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+      if (lock === null) {
+        if (Math.abs(mx) + Math.abs(my) < 6) return;
+        lock = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+        if (lock === "x") { x0 = t.clientX; base = x; wrap.classList.add("sw-drag"); }   // 從這裡開始算，卡片不會先跳一段
+      }
+      if (lock !== "x") return;
+      if (e.cancelable) e.preventDefault();
+      let v = base + (t.clientX - x0);
+      if (!R) v = Math.max(0, v); if (!L) v = Math.min(0, v);
+      if (!R && !L) v = 0;
+      want = v; const now = performance.now(); hist.push([now, t.clientX]); while (hist.length > 2 && now - hist[0][0] > 90) hist.shift();
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (lock === "x") paint(want); });
+    }, { passive: false });
+    const end = () => {
+      if (x0 === null) return; x0 = null;
+      if (lock !== "x") return;
+      lock = null; wrap.classList.remove("sw-drag");
+      if (raf) { cancelAnimationFrame(raf); raf = 0; } paint(want);
+      suppress = Date.now();
+      const a = hist[0], b = hist[hist.length - 1], vel = a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;   // px/ms，負的是往左
+      const w = width();
+      if (R && x < -w * 0.6) { wrap.classList.remove("sw-all"); paint(-w, 0.2); setTimeout(() => R.onFull(api), 160); return; }
+      if (L && x > w * 0.6) { wrap.classList.remove("sw-all"); paint(w, 0.2); setTimeout(() => L.onFull(api), 160); return; }
+      let to = 0;
+      if (Math.abs(vel) > 0.35) {   // 用甩的：看方向
+        if (vel < 0) to = x > 0 ? 0 : (R ? -W : 0);
+        else to = x < 0 ? 0 : (L ? W : 0);
+      } else to = x < -W / 2 && R ? -W : x > W / 2 && L ? W : 0;
+      settle(to, vel);
+    };
+    row.addEventListener("touchend", end); row.addEventListener("touchcancel", end);
+    // 剛滑完不算點擊；已經滑開時點卡片 = 收回去
+    row.addEventListener("click", (e) => {
+      if (Date.now() - suppress < 400) { e.stopPropagation(); e.preventDefault(); return; }
+      if (x !== 0) { e.stopPropagation(); e.preventDefault(); api.close(); }
+    }, true);
+    return api;
+  };
+  const css = document.createElement("style");
+  css.textContent = `.sw-ic{flex:0 0 auto;width:88px;height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;will-change:transform;pointer-events:none}`;
+  document.head.appendChild(css);
+})();
+
 </script>
 <script>
 // 劇場幫幫｜支出明細：拍發票／收據 → 讀 QR code（電子發票）或交給 AI 辨識 → 可編輯的卡片 → 存進案子
@@ -6769,13 +6824,15 @@
   .ak-tr .nm{flex:1;min-width:0}.ak-tr .nm b{display:block;font-size:15px}.ak-tr .nm small{font-size:12px;color:var(--muted)}.ak-tr .nm small.w{color:#c0392b;font-weight:700}
   .ak-sw{position:relative;overflow:hidden;margin:0 -16px}
   .ak-sw .ak-tr{padding-left:18px;padding-right:18px}
-  .ak-sw .ak-tr{position:relative;z-index:1;background:var(--card);touch-action:pan-y}
-  .ak-del{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;border-radius:0;background:#d64545;color:#fff;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s}
-  .ak-add{position:absolute;top:0;left:0;bottom:0;width:88px;border:0;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:filter .15s}
-  .ak-add.all{filter:brightness(.88)}
+  .ak-sw .ak-tr{position:relative;z-index:2;background:var(--card);touch-action:pan-y;will-change:transform}
+  /* 2026-12-03：彩色底鋪滿整列、不改寬度（滑起來不抖），只有那一列和圖示在動（swipe.js 的 T.swipeRow） */
+  .ak-del{position:absolute;inset:0;border:0;border-radius:0;background:#d64545;color:#fff;font:inherit;cursor:pointer;display:flex;align-items:stretch;justify-content:flex-end;padding:0;z-index:1;visibility:hidden;transition:background .15s}
+  .ak-add{position:absolute;inset:0;border:0;border-radius:0;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;display:flex;align-items:stretch;justify-content:flex-start;padding:0;z-index:1;visibility:hidden;transition:filter .15s}
+  .ak-sw.sw-r .ak-del,.ak-sw.sw-l .ak-add{visibility:visible}
+  .ak-sw.sw-all .ak-add{filter:brightness(.88)}
   .ak-add svg{width:24px;height:24px;fill:none;stroke:var(--accent-ink,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .ak-del svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .ak-del.all{background:#b83232}
+  .ak-sw.sw-all .ak-del{background:#b83232}
   .ak-cf{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .18s}
   .ak-cf.show{opacity:1}
   .ak-cfc{background:var(--card);color:var(--ink);border-radius:18px;width:100%;max-width:300px;padding:20px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:scale(.94);transition:transform .2s cubic-bezier(.2,.9,.3,1)}
@@ -6877,7 +6934,7 @@
       if (!order) order = rows.map(x => x.id);
       s.body.innerHTML = rows.map(({ id, p, a, st }) => {
         const n = daysAgo(a.at), late = st === "ask" && n >= 2;
-        return `<div class="ak-sw" data-id="${esc(id)}"><button type="button" class="ak-add" aria-label="排進 Call Time"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></button>${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></button>` : ""}<div class="ak-tr"><div class="nm" data-note="${esc(id)}"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small>${a.note ? `<i class="ak-nt">${esc(a.note)}</i>` : `<i class="ak-nt ph">＋ 註記他怎麼回</i>`}</div>
+        return `<div class="ak-sw" data-id="${esc(id)}"><button type="button" class="ak-add" aria-label="排進 Call Time"><i class="sw-ic"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1M18 13v7M14.5 16.5h7"/></svg></i></button>${c._asks[id] ? `<button type="button" class="ak-del" aria-label="刪除"><i class="sw-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg></i></button>` : ""}<div class="ak-tr"><div class="nm" data-note="${esc(id)}"><b>${esc(p["姓名"])}</b><small class="${late ? "w" : ""}">${a.at ? (n === 0 ? "今天問" : `${n} 天前問`) + (late ? "・還沒回" : "") : "直接排進表格"}</small>${a.note ? `<i class="ak-nt">${esc(a.note)}</i>` : `<i class="ak-nt ph">＋ 註記他怎麼回</i>`}</div>
           <div class="ak-st" data-id="${esc(id)}"><button type="button" data-s="ask" class="${st === "ask" ? "on" : ""}">還沒回</button><button type="button" data-s="yes" class="${st === "yes" ? "on" : ""}">可以</button><button type="button" data-s="no" class="${st === "no" ? "on no" : ""}">不行</button></div></div></div>`;
       }).join("") || `<div class="ak-sub">還沒有記錄問過誰。</div>`;
       s.body.insertAdjacentHTML("beforeend", `<button type="button" class="ak-row" id="akMore" style="width:100%;border:0;justify-content:center"><span class="go" style="margin:0">＋ 記錄再問了誰</span></button>`);
@@ -6890,7 +6947,7 @@
       // 刪除前先確認（滑過頭或按到垃圾桶都會先問一次）
       const del = (sw) => {
         const id = sw.dataset.id, nmEl = sw.querySelector(".nm b"), who = nmEl ? nmEl.textContent : ""; if (T.haptic) T.haptic();
-        const back = () => { sw.classList.remove("open", "openL"); const r2 = sw.querySelector(".ak-tr"), b2 = sw.querySelector(".ak-del"); r2.style.transition = "transform .25s cubic-bezier(.2,.9,.3,1)"; r2.style.transform = ""; if (b2) { b2.classList.remove("all"); b2.style.width = W + "px"; } };
+        const back = () => { if (sw._sw) sw._sw.close(); };
         const cf = document.createElement("div"); cf.className = "ak-cf";
         cf.innerHTML = `<div class="ak-cfc" role="dialog"><b>刪除「${esc(who)}」的問人紀錄？</b><p>刪掉之後這個案子就不會記得問過他${(c._asks[id] || {}).note ? "，註記也會一起刪掉" : ""}。</p><div class="ak-cfb"><button type="button" data-k="no">取消</button><button type="button" data-k="yes" class="red">刪除</button></div></div>`;
         document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
@@ -6901,33 +6958,11 @@
         sw.style.transition = "height .22s ease, opacity .22s"; sw.style.height = sw.offsetHeight + "px"; sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0";
         setTimeout(() => { delete c._asks[id]; if (order) order = order.filter(x => x !== id); saveCase(c); draw(); }, 230);
       };
-      const W = 88, GAP = 0;   // 露出來的寬度（色塊滿版；名字、選項框跟色塊的距離靠列本身的左右留白）
       s.body.querySelectorAll(".ak-sw").forEach(sw => {
         const row = sw.querySelector(".ak-tr"), btn = sw.querySelector(".ak-del"), ab = sw.querySelector(".ak-add");
         if (btn) btn.onclick = () => del(sw);
         ab.onclick = () => add(sw);
-        let x0 = null, y0 = 0, base = 0, dx = 0, horiz = null;
-        const set = (x, anim) => { row.style.transition = anim ? "transform .25s cubic-bezier(.2,.9,.3,1)" : "none"; row.style.transform = x ? `translateX(${x}px)` : ""; if (btn) btn.style.width = Math.max(W, -x) - GAP + "px"; ab.style.width = Math.max(W, x) - GAP + "px"; btn && (btn.style.visibility = x < 0 ? "visible" : "hidden"); ab.style.visibility = x > 0 ? "visible" : "hidden"; };
-        set(0);
-        row.addEventListener("touchstart", (e) => {
-          s.body.querySelectorAll(".ak-sw.open,.ak-sw.openL").forEach(o => { if (o !== sw) { o.classList.remove("open", "openL"); const r2 = o.querySelector(".ak-tr"); r2.style.transition = "transform .25s"; r2.style.transform = ""; } });
-          x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; base = sw.classList.contains("open") ? -W : sw.classList.contains("openL") ? W : 0; dx = 0; horiz = null;
-        }, { passive: true });
-        row.addEventListener("touchmove", (e) => {
-          if (x0 === null) return;
-          const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
-          if (horiz === null && Math.abs(mx) + Math.abs(my) > 8) horiz = Math.abs(mx) > Math.abs(my);
-          if (!horiz) return;
-          e.preventDefault(); dx = btn ? base + mx : Math.max(0, base + mx); set(dx);
-          btn && btn.classList.toggle("all", -dx > sw.offsetWidth * 0.6); ab.classList.toggle("all", dx > sw.offsetWidth * 0.6);
-        }, { passive: false });
-        row.addEventListener("touchend", () => {
-          if (x0 === null || !horiz) { x0 = null; return; }
-          x0 = null;
-          if (btn && -dx > sw.offsetWidth * 0.6) { set(-sw.offsetWidth, true); setTimeout(() => del(sw), 180); return; }
-          if (dx > sw.offsetWidth * 0.6) { set(sw.offsetWidth, true); setTimeout(() => add(sw), 180); return; }
-          const open = -dx > W / 2, openL = dx > W / 2; sw.classList.toggle("open", open); sw.classList.toggle("openL", openL); set(open ? -W : openL ? W : 0, true); btn && btn.classList.remove("all"); ab.classList.remove("all");
-        });
+        if (T.swipeRow) T.swipeRow({ wrap: sw, row, left: { el: ab, onFull: () => add(sw) }, right: btn ? { el: btn, onFull: () => del(sw) } : null });
       });
       // 點名字：註記他回了什麼（只有幾天可以、還不確定…）
       s.body.querySelectorAll("[data-note]").forEach(nm => nm.onclick = (e) => {

@@ -98,3 +98,87 @@
   document.addEventListener("touchcancel", end, { capture: true });
   T.swipeBack = () => { const t = backTarget(); if (!t) return false; if (t.drawer) T.openDrawer && T.openDrawer(); else t.go(); return true; };
 })();
+
+// ---------- 列表左右滑（2026-12-03）：案子卡片、問人紀錄共用 ----------
+// 參考 Claude App：手指在哪、卡片就在哪（不會一開始先跳一下）；放開時看位置和手指速度，用彈簧曲線滑到定位。
+// 彩色底一直鋪在後面不改寬度，只有卡片和圖示在動，才不會一抖一抖。
+// o = { wrap, row, W, right: { el, onFull }, left: { el, onFull } }；el 裡面放 <i class="sw-ic">圖示</i>
+(function () {
+  const T = window.__tdh = window.__tdh || {};
+  const EASE = "cubic-bezier(.22,1,.36,1)";   // 很快出發、慢慢停下（接近 iOS 的彈簧）
+  let current = null;   // 同時只開一列
+  T.swipeRow = (o) => {
+    const { wrap, row } = o, W = o.W || 88, R = o.right, L = o.left;
+    const icR = R && R.el.querySelector(".sw-ic"), icL = L && L.el.querySelector(".sw-ic");
+    let x = 0, x0 = null, y0 = 0, base = 0, lock = null, raf = 0, want = 0, hist = [], suppress = 0, endT = 0;
+    const width = () => wrap.offsetWidth || 360;
+    const paint = (v, dur) => {
+      x = v; const tr = dur ? `transform ${dur}s ${EASE}` : "none";
+      row.style.transition = tr; row.style.transform = v ? `translate3d(${v}px,0,0)` : "translate3d(0,0,0)";
+      if (icR) { icR.style.transition = tr; icR.style.transform = `translate3d(${Math.max(0, (W + v) / 2)}px,0,0)`; }   // 圖示待在露出來那塊的正中間
+      if (icL) { icL.style.transition = tr; icL.style.transform = `translate3d(${Math.min(0, (v - W) / 2)}px,0,0)`; }
+      clearTimeout(endT);
+      if (v < 0) { wrap.classList.add("sw-r"); wrap.classList.remove("sw-l"); }
+      else if (v > 0) { wrap.classList.add("sw-l"); wrap.classList.remove("sw-r"); }
+      else if (!dur) wrap.classList.remove("sw-r", "sw-l");
+      else endT = setTimeout(() => { if (!x) wrap.classList.remove("sw-r", "sw-l"); }, dur * 1000 + 40);   // 滑回去的途中顏色還要在
+      wrap.classList.toggle("sw-all", !!dur === false && Math.abs(v) > width() * 0.6);
+    };
+    const dur = (from, to, v) => { const d = Math.abs(to - from); if (!d) return 0.001; const s = Math.abs(v) > 0.2 ? d / (Math.abs(v) * 1000) * 2.2 : 0.34; return Math.min(0.42, Math.max(0.2, s)); };
+    const settle = (to, v) => { const d = dur(x, to, v || 0); wrap.classList.remove("sw-all"); wrap.classList.toggle("open", to === -W); wrap.classList.toggle("openL", to === W); paint(to, d); current = to ? api : current === api ? null : current; };
+    const api = { close: (v) => settle(0, v), open: (side) => settle(side === "left" ? W : -W), get x() { return x; } };
+    wrap._sw = api;
+    paint(0);
+    row.addEventListener("touchstart", (e) => {
+      if (current && current !== api) current.close();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; lock = null; hist = [];
+      // 還在滑的途中又按住：從畫面上的位置接著滑
+      const m = getComputedStyle(row).transform; base = m && m !== "none" ? new DOMMatrixReadOnly(m).m41 : 0;
+      if (Math.abs(base - x) > 1) paint(base);
+    }, { passive: true });
+    row.addEventListener("touchmove", (e) => {
+      if (x0 === null) return;
+      const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+      if (lock === null) {
+        if (Math.abs(mx) + Math.abs(my) < 6) return;
+        lock = Math.abs(mx) > Math.abs(my) ? "x" : "y";
+        if (lock === "x") { x0 = t.clientX; base = x; wrap.classList.add("sw-drag"); }   // 從這裡開始算，卡片不會先跳一段
+      }
+      if (lock !== "x") return;
+      if (e.cancelable) e.preventDefault();
+      let v = base + (t.clientX - x0);
+      if (!R) v = Math.max(0, v); if (!L) v = Math.min(0, v);
+      if (!R && !L) v = 0;
+      want = v; const now = performance.now(); hist.push([now, t.clientX]); while (hist.length > 2 && now - hist[0][0] > 90) hist.shift();
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (lock === "x") paint(want); });
+    }, { passive: false });
+    const end = () => {
+      if (x0 === null) return; x0 = null;
+      if (lock !== "x") return;
+      lock = null; wrap.classList.remove("sw-drag");
+      if (raf) { cancelAnimationFrame(raf); raf = 0; } paint(want);
+      suppress = Date.now();
+      const a = hist[0], b = hist[hist.length - 1], vel = a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;   // px/ms，負的是往左
+      const w = width();
+      if (R && x < -w * 0.6) { wrap.classList.remove("sw-all"); paint(-w, 0.2); setTimeout(() => R.onFull(api), 160); return; }
+      if (L && x > w * 0.6) { wrap.classList.remove("sw-all"); paint(w, 0.2); setTimeout(() => L.onFull(api), 160); return; }
+      let to = 0;
+      if (Math.abs(vel) > 0.35) {   // 用甩的：看方向
+        if (vel < 0) to = x > 0 ? 0 : (R ? -W : 0);
+        else to = x < 0 ? 0 : (L ? W : 0);
+      } else to = x < -W / 2 && R ? -W : x > W / 2 && L ? W : 0;
+      settle(to, vel);
+    };
+    row.addEventListener("touchend", end); row.addEventListener("touchcancel", end);
+    // 剛滑完不算點擊；已經滑開時點卡片 = 收回去
+    row.addEventListener("click", (e) => {
+      if (Date.now() - suppress < 400) { e.stopPropagation(); e.preventDefault(); return; }
+      if (x !== 0) { e.stopPropagation(); e.preventDefault(); api.close(); }
+    }, true);
+    return api;
+  };
+  const css = document.createElement("style");
+  css.textContent = `.sw-ic{flex:0 0 auto;width:88px;height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;will-change:transform;pointer-events:none}`;
+  document.head.appendChild(css);
+})();

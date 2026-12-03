@@ -32,14 +32,14 @@
   .mg-in details>summary{list-style:none}.mg-in details>summary::-webkit-details-marker{display:none}
   .mg-in details>summary::before{content:"▸";display:inline-block;width:14px;transition:transform .15s}.mg-in details[open]>summary::before{transform:rotate(90deg)}
   .mg-sw{position:relative;overflow:hidden;border-radius:14px;margin-bottom:8px;isolation:isolate}
-  .mg-sw>.mg-it{margin-bottom:0;position:relative;z-index:2;touch-action:pan-y;will-change:transform}
-  .mg-sw>.mg-it:active{transform:none;background:var(--card);box-shadow:inset 0 0 0 999px var(--sel)}   /* 按下去不縮、底色不透明，紅色不會透出來 */
-  .mg-swbg{position:absolute;inset:0;background:#d64545;visibility:hidden;transition:background .15s}
-  .mg-swdel{position:absolute;top:0;right:0;bottom:0;width:88px;border:0;border-radius:0;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:1;visibility:hidden;will-change:transform}
-  .mg-sw.sw-on .mg-swbg,.mg-sw.sw-on .mg-swdel{visibility:visible}
-  .mg-sw.sw-on>.mg-it{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent}   /* 卡片跟紅色接成一整塊，右上右下不會露出小圓角 */
+  .mg-sw>.mg-it{margin-bottom:0;position:relative;z-index:2;touch-action:pan-y;will-change:transform;transform:translate3d(0,0,0)}
+  .mg-sw>.mg-it:active{transform:none;background:var(--card)}
+  .mg-sw>.mg-it::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--sel);opacity:0;transition:opacity .2s;pointer-events:none;z-index:-1}
+  .mg-sw:not(.sw-drag):not(.sw-r)>.mg-it:active::before{opacity:1;transition:opacity .08s .1s}   /* 按住一下才變色，滑動時不閃 */
+  .mg-swdel{position:absolute;inset:0;border:0;border-radius:0;background:#d64545;color:#fff;cursor:pointer;display:flex;align-items:stretch;justify-content:flex-end;padding:0;z-index:1;visibility:hidden;transition:background .15s}
+  .mg-sw.sw-r .mg-swdel{visibility:visible}.mg-sw.sw-all .mg-swdel{background:#b83232}
+  .mg-sw.sw-r>.mg-it{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent}   /* 卡片跟紅色接成一整塊 */
   .mg-swdel svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .mg-sw:has(.mg-swdel.all) .mg-swbg{background:#b83232}
   .mg-it{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
   .mg-it{position:relative;padding-right:40px;transition:transform .15s ease,border-color .2s,background .2s}
   .mg-it::after{content:"";position:absolute;right:17px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:translateY(-50%) rotate(45deg);opacity:.75;transition:right .2s}
@@ -469,7 +469,7 @@
         const need = (r["Crew 狀態"] || []).filter(x => /缺/.test(x) || x === "尚未開始");   // 2026-12-03：尚未開始也顯示，卡片高度一致
         const tags = r["職位"] === "Crew" ? "" : (r["Crew 狀態"] || []).includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : need.map(x => `<span class="tg nd c-${NCOLT(x)}">${esc(x)}</span>`).join("");
         const card = `<button class="mg-it" data-id="${r.id}"><b>${roleTag(r)}${esc(r["案名"] || "（未命名）")}</b><small>${d ? md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "") : "還沒填日期"}${v ? "・" + esc(v) : ""}</small>${tags}</button>`;
-        return noSw ? card : `<div class="mg-sw" data-id="${r.id}"><div class="mg-swbg"></div><button type="button" class="mg-swdel" aria-label="刪除案子">${TRASH}</button>${card}</div>`;
+        return noSw ? card : `<div class="mg-sw" data-id="${r.id}"><button type="button" class="mg-swdel" aria-label="刪除案子"><i class="sw-ic">${TRASH}</i></button>${card}</div>`;
       };
       const recent = rows.filter(r => !st(r) || st(r) >= t).sort((a, b) => String((a["進場日期"] || {}).start || "9").localeCompare(String((b["進場日期"] || {}).start || "9")));
       const empty = (m) => `<div class="mg-empty">${q ? "找不到符合的案子" : m}</div>`;
@@ -510,23 +510,14 @@
       }).join("") : `<div class="mg-empty">${q || sub ? "找不到符合的" + K[k] : "還沒有" + K[k] + "，按右下角的 ＋ 新增。"}</div>`;
     }
     box.innerHTML = h;
-    box.querySelectorAll(".mg-it,.mg-mc").forEach(b => b.onclick = () => { if (b.dataset.swiped) { delete b.dataset.swiped; return; } const sw = b.closest(".mg-sw.open"); if (sw) { swClose(sw); return; } edit(k, b.dataset.id); });
+    box.querySelectorAll(".mg-it,.mg-mc").forEach(b => b.onclick = () => edit(k, b.dataset.id));
     if (k === "cases") bindSwipe(box);
     box.querySelectorAll("[data-find]").forEach(b => b.onclick = (e) => { e.stopPropagation(); T.showTab && T.showTab("find", { caseId: b.dataset.find }); });
   }
 
   // ---------- 案子卡片左滑刪除（2026-12-03，參考問人紀錄） ----------
-  const SW_W = 88;
-  // 紅色底一直鋪在卡片後面（不跟著改寬度，才不會一抖一抖）；只有卡片和垃圾桶位置跟著手指
-  function swSet(sw, x, anim) {
-    const row = sw.querySelector(".mg-it"), btn = sw.querySelector(".mg-swdel"), w = sw.offsetWidth || 360;
-    const tr = anim ? "transform .28s cubic-bezier(.2,.9,.3,1)" : "none";
-    row.style.transition = tr; row.style.transform = x ? `translate3d(${x}px,0,0)` : "";
-    btn.style.transition = tr; btn.style.transform = `translate3d(${Math.max(0, (SW_W + x) / 2)}px,0,0)`;   // 垃圾桶待在露出來那塊的正中間
-    sw.classList.toggle("sw-on", x < 0);
-    if (anim && !x) { clearTimeout(sw._t); sw._t = setTimeout(() => { if (!row.style.transform) sw.classList.remove("sw-on"); }, 300); sw.classList.add("sw-on"); }
-  }
-  function swClose(sw) { sw.classList.remove("open"); const b = sw.querySelector(".mg-swdel"); if (b) b.classList.remove("all"); swSet(sw, 0, true); }
+  // 共用的滑動在 swipe.js（T.swipeRow），問人紀錄也用同一套
+  const swClose = (sw) => sw && sw._sw && sw._sw.close();
   function swDelete(sw) {
     const id = sw.dataset.id, r = (data.cases || []).find(x => x.id === id), nm = (r && r["案名"]) || "（未命名）";
     if (T.haptic) T.haptic();
@@ -535,7 +526,7 @@
     document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
     const close = async (ok) => {
       if (T.haptic) T.haptic(); cf.classList.remove("show"); setTimeout(() => cf.remove(), 200);
-      if (!ok) return swClose(sw);
+      if (!ok) return sw._sw && sw._sw.close();
       sw.style.transition = "height .22s ease, opacity .22s, margin .22s"; sw.style.height = sw.offsetHeight + "px"; void sw.offsetHeight; sw.style.height = "0px"; sw.style.opacity = "0"; sw.style.marginBottom = "0px";
       try { await store().remove("cases", id); dirty = true; await loadKind("cases", true); if (T.toast) T.toast("已刪除"); try { T.track && T.track("case_deleted", { via: "swipe" }); } catch (e) {} }
       catch (e) { if (T.toast) T.toast("刪除失敗：" + ((e && e.message) || e)); }
@@ -545,29 +536,9 @@
   }
   function bindSwipe(box) {
     box.querySelectorAll(".mg-sw").forEach(sw => {
-      const row = sw.querySelector(".mg-it"), btn = sw.querySelector(".mg-swdel");
+      const btn = sw.querySelector(".mg-swdel");
       btn.onclick = (e) => { e.stopPropagation(); swDelete(sw); };
-      let x0 = null, y0 = 0, base = 0, dx = 0, horiz = null, raf = 0;
-      swSet(sw, 0);
-      row.addEventListener("touchstart", (e) => {
-        box.querySelectorAll(".mg-sw.open").forEach(o => { if (o !== sw) swClose(o); });
-        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; base = sw.classList.contains("open") ? -SW_W : 0; dx = base; horiz = null;
-      }, { passive: true });
-      row.addEventListener("touchmove", (e) => {
-        if (x0 === null) return;
-        const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
-        if (horiz === null && Math.abs(mx) + Math.abs(my) > 8) horiz = Math.abs(mx) > Math.abs(my);
-        if (!horiz) return;
-        e.preventDefault(); dx = Math.min(0, base + mx);
-        if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (x0 === null) return; swSet(sw, dx); btn.classList.toggle("all", -dx > sw.offsetWidth * 0.6); });
-      }, { passive: false });
-      row.addEventListener("touchend", () => {
-        if (x0 === null) return; x0 = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        if (!horiz) return;
-        row.dataset.swiped = "1"; setTimeout(() => { delete row.dataset.swiped; }, 350);   // 滑完不要順便打開案子
-        if (-dx > sw.offsetWidth * 0.6) { swSet(sw, -sw.offsetWidth, true); setTimeout(() => swDelete(sw), 180); return; }
-        const open = -dx > SW_W / 2; sw.classList.toggle("open", open); swSet(sw, open ? -SW_W : 0, true); btn.classList.remove("all");
-      });
+      if (T.swipeRow) T.swipeRow({ wrap: sw, row: sw.querySelector(".mg-it"), right: { el: btn, onFull: () => swDelete(sw) } });
     });
   }
 
