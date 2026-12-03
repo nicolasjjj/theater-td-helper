@@ -276,6 +276,15 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(10000)
         dd = await pg.evaluate("(id) => Promise.all([window.__tdh.store().list('venue', true), window.__tdh.store().list('cases', true)]).then(([vs, cs]) => { const d = vs.filter(v => v['場館名稱'] === '重複劇場'); const c = cs.find(x => x.id === id); return [d.length, d.map(v => v.id).includes((c['進場地點'] || [])[0])]; })", cid2)
         print("DEDUP", dd); assert dd == [1, True], dd
+        # Crew 的案子：更多資料不出現劇團；我的出席可以選部分時段
+        cid3 = await pg.evaluate("""() => window.__tdh.store().create('cases', { '案名': 'Crew案', '職位': 'Crew', '進場日期': { start: '2027-04-05', end: '2027-04-07' } }, { notes: [], table: [['4/5 (一)', ''], ['4/6 (二)', ''], ['4/7 (三)', ''], ['4/7 (三) 拆台', '']] })""")
+        await pg.reload(); await pg.wait_for_timeout(3500); await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid3); await pg.wait_for_timeout(3000)
+        ml = await pg.inner_text(".mg-more summary"); print("CREWMORE", ml); assert "劇團" not in ml
+        await pg.locator(".mg-ct .mg-nm.me").nth(1).click(); await pg.wait_for_timeout(700)
+        await pg.locator('.cf-sg button[data-t="午"]').nth(1).click(); await pg.wait_for_timeout(200); await shot("17_crew_segs")
+        await pg.click("#meOk"); await pg.wait_for_timeout(2500)
+        ch = await pg.evaluate("[...document.querySelectorAll('.mg-ct .mg-nm.me')].map(x=>x.textContent)"); print("MYSEG", ch); assert any("早晚" in x for x in ch), ch
+        await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
         await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
         # 進場日期：日曆點頭尾，自訂中間不去的日子 → Call Time 跟人力需求不列
         await pg.locator('.kv.ie[data-ie="date"]').click(); await pg.wait_for_timeout(600)

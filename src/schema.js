@@ -173,7 +173,7 @@
     return o;
   }
   // 我在這一檔哪幾天：{ off: [不在的列], sub: 代班的人, subs: { 列: 這一天另外的代班（空字串＝這天代班還沒找到） } }
-  const attOf = (r) => { try { const j = JSON.parse((r && r["我的出席"]) || "{}") || {}; const subs = j.subs && typeof j.subs === "object" ? j.subs : {}; return { off: Array.isArray(j.off) ? j.off : [], sub: String(j.sub || ""), subs }; } catch (e) { return { off: [], sub: "", subs: {} }; } };
+  const attOf = (r) => { try { const j = JSON.parse((r && r["我的出席"]) || "{}") || {}; const subs = j.subs && typeof j.subs === "object" ? j.subs : {}; return { off: Array.isArray(j.off) ? j.off : [], sub: String(j.sub || ""), subs, segs: j.segs && typeof j.segs === "object" ? j.segs : {} }; } catch (e) { return { off: [], sub: "", subs: {} }; } };
   // 某一列的代班：我在 → null；不在 → { name: 代班的人（可能空白）, tbd: 代班還沒找到 }
   const subAt = (att, key) => { if (!att || !(att.off || []).includes(key)) return null; const o = att.subs || {}; if (Object.prototype.hasOwnProperty.call(o, key)) { const n = String(o[key] || "").trim(); return { name: n, tbd: !n }; } return { name: att.sub || "", tbd: false }; };
   const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];

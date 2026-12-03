@@ -102,6 +102,7 @@
   .bar{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))!important;padding-bottom:10px!important;z-index:13}
   .tdh-menu{flex:0 0 auto;width:38px;height:38px;margin:0 4px 0 -8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
   .tdh-menu:active{background:var(--line)}
+  .tdh-drawer .dr-fb{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line)!important;border-radius:0;margin-top:6px;padding-top:12px;font-weight:500!important;font-size:15px!important}.tdh-drawer .acc svg,.tdh-drawer .acc .car,.tdh-drawer .acc em{display:none}.tdh-drawer .dr-fb{border-radius:0!important}.tdh-drawer .dr-fb span:not(.car){flex:1;text-align:left}.tdh-drawer .dr-fb svg{flex:0 0 auto;color:var(--muted)}
   #drSync,.tdh-drawer .accm{display:none!important}.tdh-drawer .acct{border-top:0;margin-top:2px}.tdh-drawer .acc{cursor:default;padding:6px 10px}.tdh-drawer .acc img,.tdh-drawer .acc i{width:28px!important;height:28px!important;font-size:13px}.tdh-drawer .acc b{font-size:13.5px}.tdh-drawer .acct.open .acc{background:transparent}   /* 2026-12-03：選單最下面只簡單顯示 Google 帳號（登出在設定）；不放「資料更新於」 */
   .tdh-gearh{flex:0 0 auto;width:38px;height:38px;margin:0 -4px 0 8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.tdh-gearh:active{background:var(--line)}.tdh-gearh.fb-inb{margin-right:0}.mg-row .mg-gear{margin-left:8px}
   body.tdh-d header{justify-content:flex-start!important;gap:2px}
@@ -240,7 +241,7 @@
       <div class="dbl" id="dbWrap" ${SOLO ? "hidden" : ""}><div id="dbList">${[["troupe", "劇團"], ["crew", "Crew"], ["venue", "場館"]].map(([v, t]) => `<button class="it sub" data-v="${v}">${t}</button>`).join("")}</div></div>
       </div>
       <div class="sync" id="drSync"></div>
-      <button class="donate comm" id="drComm"><span>💬</span><b>回報問題・調整功能</b><small>打字、附截圖或螢幕錄影，直接跟我說</small></button>
+      <button class="it dr-fb" id="drComm"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg><span>有問題、想改什麼，跟我說</span><span class="car">${CHEV}</span></button>   <!-- 2026-12-03：簡單的一列＋簡約圖示 -->
       ${DONATE_URL ? `<button class="donate" id="drDonate"><span>☕</span><b>支持劇場幫幫</b><small>維護需要時間和成本，喜歡的話請我喝杯咖啡</small></button>` : ""}
       ${T.cfg.mode === "google" && T.cfg.gEmail ? `<div class="acct"><button class="acc" id="drAcct">${T.cfg.gPic ? `<img src="${T.cfg.gPic}" alt="" referrerpolicy="no-referrer">` : `<i>${(T.cfg.gName || T.cfg.tdName || T.cfg.gEmail || "?").trim().slice(0, 1).toUpperCase()}</i>`}<span><b>${(T.cfg.gName || T.cfg.tdName || "Google 帳號").replace(/</g, "&lt;")}</b><small>${T.cfg.gEmail.replace(/</g, "&lt;")}</small></span><em></em></button>
         <div class="accm" id="drAcctM"><div class="acc-note">資料和設定都存在這個 Google 帳號的雲端硬碟。換手機、刪掉主畫面圖示，用同一個帳號登入就會回來。</div><button type="button" id="drOut">登出</button></div></div>` : ""}
