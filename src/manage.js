@@ -905,7 +905,7 @@
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
-  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・有人只來部分時段：早、午、晚每一段都要湊滿這個人數，不同的人可以補不同的洞（實際出缺席照打卡）\n・那天只有某幾段要人（例如只有早午）：點「只有某幾段」，勾要人的時段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就取消勾選";
+  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・那天只有某幾段要人，或早午晚人數不同：切到「某幾段」，早、午、晚分開調，0 就是那段不用人\n・有人只來部分時段：每一段分開算，不同的人可以補不同的洞（實際出缺席照打卡）\n・第一天一定是裝台；之後人數比最少那天多的算裝台，最少的那天開始是彩排 / 演出\n・中間有不用去的日子：空檔前照上面判斷，空檔後都是彩排 / 演出；後面只剩最後一天就是只去拆台\n・每天都缺的算「全程缺」，裝台、拆台多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・裝車、卸車這一檔不用就取消勾選";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
   const ndStep = (n, attrs) => `<div class="nd-st"${attrs}><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>`;
@@ -1166,7 +1166,7 @@
         </details>
       </div>
       ${isCrew ? "" : `<div class="mg-h">人力需求</div><div class="mg-card mg-kvs">
-        ${ieRow("plan", `筆記${T.help("建議用「1 帶幾」的方式寫，一眼就知道每天要幾個人。例如「全程1帶2，裝2天+拆台1帶6」：全程是你帶 2 個人；裝台前 2 天和最後一天拆台是你帶 6 個人（其中 4 個人只來裝台和拆台，2 個人全程都在）。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
+        ${ieRow("plan", `筆記${T.help("隨手記製作給的人力安排，例如「全程1帶2，裝2天+拆台1帶6」。實際每天要幾個人，在下面「每天要幾個人」設定，缺人標籤照那邊算。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
         ${ct.err ? ieRow("need", "還缺", needShow, { auto: true, editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })
           : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
@@ -1247,7 +1247,7 @@
       if (k === "crew" && name === "時段費紀錄") { rows += `<div class="kv"><span>時段費紀錄${T.help("系統自動記錄：在「結案 → 時段費」填了他的時段費，就會記下哪一檔、多少錢，下次會提示「上次」多少。這裡不能手動改。")}</span><b>${show || `<i class="ph">還沒有紀錄</i>`}</b></div>`; continue; }
       const long = /備註|說明|地址|資料/.test(name);
       if (k === "crew" && name === "找人圈") {   // 問人時依圈排列（測試中）
-        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個分組。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
+        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個順序排。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
         continue;
       }
       const lab = k === "crew" && name === "備註" ? `備註${T.help("可以寫他哪一段時間不行、哪一段時間比較可以，或是只接裝拆的案子。例如：1 月要考試比較不行、只接裝拆。問人時會顯示在他名字下面。")}` : name;

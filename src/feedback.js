@@ -129,6 +129,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
+  .ak-ov.fb-ov{z-index:10060}   /* 在設定頁上面也要蓋得過去 */
   .fb-ov .ak-hd{margin-bottom:14px}
   .fb-body{display:flex;flex-direction:column;gap:10px;overflow:auto}
   .fb-t{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.6;padding:12px;resize:vertical;min-height:140px}

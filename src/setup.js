@@ -234,8 +234,6 @@
           <p style="margin-top:10px;font-size:14px;color:#6e685f">iPhone 用 Apple 行事曆的話：到 iPhone「設定 → App → 行事曆 → 行事曆帳號」加入同一個 Google 帳號，打開「劇場幫幫」日曆，兩邊就都看得到、都能改。</p>
           <div class="tdh-res" id="tdhCalMsg"></div>`)}
           ${row("shield", "資料與隱私權", `<p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
-          ${c.gData ? `<p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>` : ""}
-          ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div><p style="margin-top:10px;font-size:14px;color:#6e685f">${esc(PRIVACY)}</p><a class="st-link" href="/privacy.html" target="_blank" rel="noopener">完整的隱私權政策 ↗</a>`)}
         </div>
         <div class="st-g">使用</div><div class="st-card">

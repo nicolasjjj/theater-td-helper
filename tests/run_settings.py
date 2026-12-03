@@ -76,6 +76,8 @@ async def main():
         await pg.click('.tdh-gearh'); await pg.wait_for_timeout(1200); await shot("set1")
         await pg.click('.st-row:has(.st-l:text-is("外觀")) > summary'); await pg.wait_for_timeout(500); await shot("set2")
         await pg.click('#tdhInfo'); await pg.wait_for_timeout(500); await shot("set3")
+        await pg.click('#tdhInfo'); await pg.wait_for_timeout(300); await pg.click('#tdhComm'); await pg.wait_for_timeout(800)
+        vis = await pg.evaluate("(()=>{const o=document.querySelector('.fb-ov');if(!o)return 'none';const r=o.querySelector('.ak-sh').getBoundingClientRect();const e=document.elementFromPoint(r.left+20,r.top+40);return o.contains(e)})()"); print("FB_FROM_SETTINGS", vis)
         print("ERRS", errs[:5])
         await b.close()
 asyncio.run(main())

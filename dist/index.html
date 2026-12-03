@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1253";</script>
+<script>window.TDH_VERSION="2026.12.03-1302";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -2268,8 +2268,6 @@
           <p style="margin-top:10px;font-size:14px;color:#6e685f">iPhone 用 Apple 行事曆的話：到 iPhone「設定 → App → 行事曆 → 行事曆帳號」加入同一個 Google 帳號，打開「劇場幫幫」日曆，兩邊就都看得到、都能改。</p>
           <div class="tdh-res" id="tdhCalMsg"></div>`)}
           ${row("shield", "資料與隱私權", `<p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
-          ${c.gData ? `<p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>` : ""}
-          ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
           <div class="tdh-res" id="tdhImpMsg"></div><p style="margin-top:10px;font-size:14px;color:#6e685f">${esc(PRIVACY)}</p><a class="st-link" href="/privacy.html" target="_blank" rel="noopener">完整的隱私權政策 ↗</a>`)}
         </div>
         <div class="st-g">使用</div><div class="st-card">
@@ -3422,7 +3420,7 @@
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
-  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・有人只來部分時段：早、午、晚每一段都要湊滿這個人數，不同的人可以補不同的洞（實際出缺席照打卡）\n・那天只有某幾段要人（例如只有早午）：點「只有某幾段」，勾要人的時段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就取消勾選";
+  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・那天只有某幾段要人，或早午晚人數不同：切到「某幾段」，早、午、晚分開調，0 就是那段不用人\n・有人只來部分時段：每一段分開算，不同的人可以補不同的洞（實際出缺席照打卡）\n・第一天一定是裝台；之後人數比最少那天多的算裝台，最少的那天開始是彩排 / 演出\n・中間有不用去的日子：空檔前照上面判斷，空檔後都是彩排 / 演出；後面只剩最後一天就是只去拆台\n・每天都缺的算「全程缺」，裝台、拆台多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・裝車、卸車這一檔不用就取消勾選";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
   const ndStep = (n, attrs) => `<div class="nd-st"${attrs}><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>`;
@@ -3683,7 +3681,7 @@
         </details>
       </div>
       ${isCrew ? "" : `<div class="mg-h">人力需求</div><div class="mg-card mg-kvs">
-        ${ieRow("plan", `筆記${T.help("建議用「1 帶幾」的方式寫，一眼就知道每天要幾個人。例如「全程1帶2，裝2天+拆台1帶6」：全程是你帶 2 個人；裝台前 2 天和最後一天拆台是你帶 6 個人（其中 4 個人只來裝台和拆台，2 個人全程都在）。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
+        ${ieRow("plan", `筆記${T.help("隨手記製作給的人力安排，例如「全程1帶2，裝2天+拆台1帶6」。實際每天要幾個人，在下面「每天要幾個人」設定，缺人標籤照那邊算。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
         ${ct.err ? ieRow("need", "還缺", needShow, { auto: true, editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })
           : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
@@ -3764,7 +3762,7 @@
       if (k === "crew" && name === "時段費紀錄") { rows += `<div class="kv"><span>時段費紀錄${T.help("系統自動記錄：在「結案 → 時段費」填了他的時段費，就會記下哪一檔、多少錢，下次會提示「上次」多少。這裡不能手動改。")}</span><b>${show || `<i class="ph">還沒有紀錄</i>`}</b></div>`; continue; }
       const long = /備註|說明|地址|資料/.test(name);
       if (k === "crew" && name === "找人圈") {   // 問人時依圈排列（測試中）
-        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個分組。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
+        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個順序排。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
         continue;
       }
       const lab = k === "crew" && name === "備註" ? `備註${T.help("可以寫他哪一段時間不行、哪一段時間比較可以，或是只接裝拆的案子。例如：1 月要考試比較不行、只接裝拆。問人時會顯示在他名字下面。")}` : name;
@@ -4309,6 +4307,7 @@
   .bar{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))!important;padding-bottom:10px!important;z-index:13}
   .tdh-menu{flex:0 0 auto;width:38px;height:38px;margin:0 4px 0 -8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
   .tdh-menu:active{background:var(--line)}
+  #drSync,.acct:has(#drAcct){display:none!important}   /* 2026-12-03：選單不放 Google 帳號和「資料更新於」（帳號在設定最上面） */
   .tdh-gearh{flex:0 0 auto;width:38px;height:38px;margin:0 -4px 0 8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.tdh-gearh:active{background:var(--line)}.tdh-gearh.fb-inb{margin-right:0}.mg-row .mg-gear{margin-left:8px}
   body.tdh-d header{justify-content:flex-start!important;gap:2px}
   body.tdh-d header h1{flex:1;min-width:0}
@@ -4867,12 +4866,14 @@
       [".mg.embed .mg-more", "更多資料", "劇團、抬頭統編收在這裡，需要時再打開。"],
       ['.mg.embed [data-ie="plan"]', "人力分配筆記", "用「1 帶幾」記每天要幾個人，例如「全程1帶2，裝2天+拆台1帶6」，一眼就知道。"],
       ['.mg.embed [data-ie="need"]', "還缺", "填這一檔需要幾個人，排進 Call Time 後會自動算還缺幾個。還缺人的案子會出現在「找人」，勾選就能複製邀請訊息。"],
+      ['.mg.embed .kv.ie[data-ie="need"]', "人力需求", "點開照 Call Time 每一天設定要幾個人；早午晚人數不同的那天切到「某幾段」。排進表格後會自動算還缺幾個，標籤和找人頁跟著變。"],
       [".mg.embed #ctSec", "Call Time 表格", "每天排了誰都在這裡。「＋ Crew」把答應的人排進來；「編輯列」可以改日期、加減列。人多的時候表格可以左右滑，日期那欄會固定。"],
       [".mg.embed .mg-shots", "截圖給製作", "點開變成全螢幕卡片：人員名單（每天的便當數）、抬頭統編，直接用手機截圖傳出去。"],
       [".mg.embed #mgGoClose", "去結案", "演出結束後，從這裡直接到結案，算時段費、產生時段表。"],
     ],
     // 結案的每個頁籤：第一次點開時各帶一次
     close_sheet: () => [
+      ["#punchView .tourcard", "合併成一張時段表", "巡演或同一個製作的好幾檔，勾這裡選要一起合併的案子，就會出成一張時段表。"],
       ["#punchView .tsx", "時段表預覽", "跟建立出來的 Google 試算表長得一樣。點一下表格，會變成全螢幕，可以放大、橫放、直接截圖。"],
       ["#tsMake", "建立 Google 試算表", "存到你雲端硬碟的「劇場幫幫 / 案名 / 時段表」，可以直接改段數或時段費，金額會自動重算，連結可以傳給製作。"],
       ["#tsXlsx", "下載 Excel 檔", "製作要 Excel 的話，從這裡下載。"],
@@ -7049,6 +7050,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
+  .ak-ov.fb-ov{z-index:10060}   /* 在設定頁上面也要蓋得過去 */
   .fb-ov .ak-hd{margin-bottom:14px}
   .fb-body{display:flex;flex-direction:column;gap:10px;overflow:auto}
   .fb-t{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.6;padding:12px;resize:vertical;min-height:140px}
