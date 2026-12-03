@@ -1142,7 +1142,7 @@
     const subRow = ieRow("sub", `代班${T.help("這一檔你自己不帶、請別人代你當技術頭時才填，填代班的人名字。時段表和明細會用他的名字。一般不用填。")}`, r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) });
     const tourRow = ieRow("tour", `巡演${T.help("同一次巡演的每一站（每個案子）填一樣的名稱，例如「2026午後的信」，結案時可以把各站合併成一張時段表。不是巡演就空白。")}`, r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) });
     // 基本資料只留職位、案名、進場日期、進場地點；其他收在下面（標題列出已經填了什麼）
-    const moreLbl = [isCrew ? "Call你的人" : "", "劇團", "抬頭統編", "巡演"].filter(Boolean).join("、");
+    const moreLbl = [isCrew ? "Call你的人" : "", "劇團", "抬頭統編"].filter(Boolean).join("、");   // 2026-12-03：巡演改到結案的時段表上面勾「合併」
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
@@ -1154,7 +1154,7 @@
           ${ieRow("troupe", `劇團${T.help("劇團名稱會放在「訊息複製」的案名前面，例如：光點劇團《午後的信》。抬頭、統編也是跟著劇團存。")}`, tr ? esc(tr["劇團名稱"]) : "", relSpec("troupe", "劇團", "劇團名稱", tOpts, (r["劇團"] || [])[0], "劇團", id))}
           ${tr ? ieRow("tt", "抬頭", tr["抬頭"] ? esc(tr["抬頭"]) : "", { editor: () => ieIn("ie_v", tr["抬頭"], "存在劇團資料裡"), read: (b) => ({ "抬頭": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
           ${tr ? ieRow("tn", "統編", tr["統編"] ? esc(tr["統編"]) : "", { editor: () => ieIn("ie_v", tr["統編"], "8 碼數字"), read: (b) => ({ "統編": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
-          ${tourRow}   <!-- 2026-12-03：代班改在 Call Time 表格點自己那格設定 -->
+             <!-- 2026-12-03：代班改在 Call Time 表格點自己那格設定 -->
         </details>
       </div>
       ${isCrew ? "" : `<div class="mg-h">人力需求</div><div class="mg-card mg-kvs">

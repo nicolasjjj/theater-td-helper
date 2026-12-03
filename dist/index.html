@@ -148,6 +148,10 @@
   :root{--ok-bg:#eef8f2;--ok-bd:#a9d8bb;--ok-ink:#23784b;--warn-bg:#fff4e5;--warn-bd:#f0bf7a;--warn-ink:#b25d00;--today:#1f6f5c;--today-glow:rgba(31,111,92,.22)}
   @media (prefers-color-scheme: dark){:root:not([data-theme=light]){--ok-bg:#122a1d;--ok-bd:#2e8a57;--ok-ink:#5fe39a;--warn-bg:#33210b;--warn-bd:#c47a1e;--warn-ink:#ffb04d;--today:#45d4c0;--today-glow:rgba(69,212,192,.28)}} :root[data-theme=dark]{--ok-bg:#122a1d;--ok-bd:#2e8a57;--ok-ink:#5fe39a;--warn-bg:#33210b;--warn-bd:#c47a1e;--warn-ink:#ffb04d;--today:#45d4c0;--today-glow:rgba(69,212,192,.28)}
   .day{position:relative;transition:background .2s,border-color .2s}
+  .tm-list{display:flex;flex-direction:column;gap:4px;margin-top:4px}.tm-it{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--bg)}.tm-it.me b::after{content:"（這一檔）";color:var(--muted);font-weight:500;font-size:12px}.tm-it span{color:var(--muted);font-size:13px;white-space:nowrap}
+  .tm-cards{display:flex;flex-direction:column;gap:8px;overflow:auto;padding-bottom:4px}.tm-card{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px;font:inherit;cursor:pointer}.tm-card.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+  .tm-card i{flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:2px solid var(--line);position:relative}.tm-card.on i{background:var(--accent);border-color:var(--accent)}.tm-card.on i::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:10px;border:solid var(--accent-ink,#fff);border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .tm-card span{display:flex;flex-direction:column;gap:2px}.tm-card small{color:var(--muted);font-size:12.5px}.tm-x{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
   .day .pill{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--muted)}
   .day.done{background:var(--ok-bg);border-color:var(--ok-bd);box-shadow:inset 5px 0 0 var(--ok-ink)}
   .day.done .pill{background:var(--ok-ink);color:var(--bg)}
@@ -450,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1106";</script>
+<script>window.TDH_VERSION="2026.12.03-1120";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -3576,7 +3580,7 @@
     const subRow = ieRow("sub", `代班${T.help("這一檔你自己不帶、請別人代你當技術頭時才填，填代班的人名字。時段表和明細會用他的名字。一般不用填。")}`, r["負責人姓名"] ? esc(r["負責人姓名"]) : "", { editor: () => ieIn("ie_v", r["負責人姓名"], "這一檔請誰代班？沒有就空白"), read: (b) => ({ "負責人姓名": v(b, "#ie_v") || null }) });
     const tourRow = ieRow("tour", `巡演${T.help("同一次巡演的每一站（每個案子）填一樣的名稱，例如「2026午後的信」，結案時可以把各站合併成一張時段表。不是巡演就空白。")}`, r["巡演"] ? esc(r["巡演"]) : "", { editor: () => ieIn("ie_v", r["巡演"], "例如：2026午後的信；不是巡演就空白"), read: (b) => ({ "巡演": v(b, "#ie_v") || null }) });
     // 基本資料只留職位、案名、進場日期、進場地點；其他收在下面（標題列出已經填了什麼）
-    const moreLbl = [isCrew ? "Call你的人" : "", "劇團", "抬頭統編", "巡演"].filter(Boolean).join("、");
+    const moreLbl = [isCrew ? "Call你的人" : "", "劇團", "抬頭統編"].filter(Boolean).join("、");   // 2026-12-03：巡演改到結案的時段表上面勾「合併」
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
         ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
@@ -3588,7 +3592,7 @@
           ${ieRow("troupe", `劇團${T.help("劇團名稱會放在「訊息複製」的案名前面，例如：光點劇團《午後的信》。抬頭、統編也是跟著劇團存。")}`, tr ? esc(tr["劇團名稱"]) : "", relSpec("troupe", "劇團", "劇團名稱", tOpts, (r["劇團"] || [])[0], "劇團", id))}
           ${tr ? ieRow("tt", "抬頭", tr["抬頭"] ? esc(tr["抬頭"]) : "", { editor: () => ieIn("ie_v", tr["抬頭"], "存在劇團資料裡"), read: (b) => ({ "抬頭": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
           ${tr ? ieRow("tn", "統編", tr["統編"] ? esc(tr["統編"]) : "", { editor: () => ieIn("ie_v", tr["統編"], "8 碼數字"), read: (b) => ({ "統編": v(b, "#ie_v") }), save: async (x) => { await store().update("troupe", tr.id, x); await loadKind("troupe", true); } }) : ""}
-          ${tourRow}   <!-- 2026-12-03：代班改在 Call Time 表格點自己那格設定 -->
+             <!-- 2026-12-03：代班改在 Call Time 表格點自己那格設定 -->
         </details>
       </div>
       ${isCrew ? "" : `<div class="mg-h">人力需求</div><div class="mg-card mg-kvs">
@@ -8053,8 +8057,9 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       h += `<button class="totop" id="toTop" aria-label="回到最上面"><span>↑</span>回到最上面</button>`;
     } else if (ptab === "sheet") {
       const stops = tourStops(c), merge = c.tour && stops.length > 1 && tourMerge[c.tour] !== false;
-      if (c.tour && stops.length > 1) h += `<div class="card tourcard"><label class="tourtog"><input type="checkbox" id="tourMerge" ${merge ? "checked" : ""}>合併整個巡演「${esc(c.tour)}」（${stops.length} 站）</label>
-        <div class="note">${stops.map(x => esc(x.title)).join("・")}</div>${merge && stops.some(x => { const t = tables[x.id]; return !t || t === "loading"; }) ? `<div class="note">讀取各站的 Call Time 表格中…</div>` : ""}</div>`;
+      /* 2026-12-03：巡演不放基本資料，改在時段表上面勾「合併」→ 選要一起出時段表的案子 */
+      h += `<div class="card tourcard"><label class="tourtog"><input type="checkbox" id="tourMerge" ${merge ? "checked" : ""}>和其他案子合併成一張時段表</label>
+        ${merge ? `<div class="note" style="margin-top:6px">這幾檔會合併成一張時段表：</div><div class="tm-list">${stops.map(x => `<div class="tm-it${x.id === c.id ? " me" : ""}"><b>${esc(x.title)}</b><span>${md(x.start)}${x.end > x.start ? "–" + md(x.end) : ""}</span></div>`).join("")}</div><button type="button" class="linkbtn" id="tourEdit" style="margin-top:6px">改選要合併的案子</button>` : ""}${merge && stops.some(x => { const t = tables[x.id]; return !t || t === "loading"; }) ? `<div class="note">讀取各站的 Call Time 表格中…</div>` : ""}</div>`;
       const sheetNow = merge ? buildTourSheet(c) : buildSheet(c, rec, tmap);
       if (merge && sheetNow.people.some(p => p.mixedRate)) h += `<div class="note" style="color:var(--warn-ink);margin:0 2px 8px">有人在不同站的時段費不一樣，合併表上他的時段費欄會空白，金額照各站分別計算後加總。</div>`;
       h += previewHtml(sheetNow, c)
@@ -8148,7 +8153,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const wide = () => showWide(wideShotHtml(merge ? buildTourSheet(c) : buildSheet(c, recOf(c), tableMap(c))));
       if ($("tsShot")) $("tsShot").onclick = wide;
       const pv = document.querySelector("#punchView .tsx"); if (pv) { pv.style.cursor = "zoom-in"; pv.onclick = (e) => { if (!e.target.closest("a,button,input")) wide(); }; }
-      if ($("tourMerge")) $("tourMerge").onchange = (e) => { tourMerge[c.tour] = e.target.checked; render(); };
+      if ($("tourMerge")) $("tourMerge").onchange = (e) => { if (e.target.checked) { e.target.checked = false; tourPick(c); } else tourSave(c, []); };
+      if ($("tourEdit")) $("tourEdit").onclick = () => tourPick(c);
       if ($("tsFolderReset")) $("tsFolderReset").onclick = () => { c.tsFolder = ""; updateProps(c.id, { "時段表資料夾": null }); render(); };
       return;
     }
@@ -8630,6 +8636,36 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     };
     const people = [person(TD_NAME, "TD")].concat(crewOrder(c, rec, tmap).map(n => person(n, "Crew")));
     return { title: `${showName(c)}舞台技術人員時段統計表`, short: showName(c), allCols, groups, weeks: ws, people, late: rec.late };
+  }
+  // ---------- 2026-12-03：選要合併的案子（從下面滑上來的視窗，勾選卡片） ----------
+  async function tourSave(c, ids) {
+    const name = ids.length ? (c.tour || `${c.title.split("_")[0]}（合併）`) : "", group = new Set(ids.concat(ids.length ? [c.id] : []));
+    const before = c.tour ? cases.filter(x => x.tour === c.tour) : [c];
+    const jobs = [];
+    cases.forEach(x => { const want = group.has(x.id) ? name : (before.includes(x) ? "" : x.tour); if ((x.tour || "") !== want) { x.tour = want; jobs.push(window.__tdh.store().update("cases", x.id, { "巡演": want })); } });
+    if (name) tourMerge[name] = true;
+    render(); try { await Promise.all(jobs); try { await window.__tdh.store().list("cases", true); } catch (e) {} toast(ids.length ? `已合併 ${group.size} 檔` : "已取消合併"); } catch (e) { toast("沒有存成功：" + ((e && e.message) || e)); }
+  }
+  function tourPick(c) {
+    const now = new Date(), from = addDays(now, -92);
+    const list = cases.filter(x => x.id !== c.id && x.start && (x.end || x.start) >= from).sort((a, b) => b.start - a.start);
+    const sel = new Set(c.tour ? cases.filter(x => x.tour === c.tour && x.id !== c.id).map(x => x.id) : []);
+    const ov = document.createElement("div"); ov.className = "ak-ov";
+    ov.innerHTML = `<div class="ak-sh"><div class="ak-grab"></div><div class="ak-hd"><h3>選要一起合併的案子</h3><button type="button" class="tm-x">取消</button></div>
+      <div class="note" style="margin:4px 0 8px">「${esc(c.title)}」會跟勾選的案子合併成一張時段表（列出最近三個月的案子）。</div>
+      <div class="ak-body tm-cards">${list.map(x => `<button type="button" class="tm-card${sel.has(x.id) ? " on" : ""}" data-id="${x.id}"><i></i><span><b>${esc(x.title)}</b><small>${md(x.start)}${x.end > x.start ? "–" + md(x.end) : ""}</small></span></button>`).join("") || `<div class="note">最近三個月沒有其他案子</div>`}</div>
+      <button type="button" class="ak-done tm-go"></button></div>`;
+    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("in"));
+    const close = () => { ov.classList.remove("in"); setTimeout(() => ov.remove(), 250); };
+    const lab = () => { ov.querySelector(".tm-go").textContent = sel.size ? `合併（共 ${sel.size + 1} 檔）` : "不合併"; };
+    ov.querySelectorAll(".tm-card").forEach(b => b.onclick = () => { const id = b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle("on", sel.has(id)); lab(); });
+    ov.querySelector(".tm-x").onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
+    ov.querySelector(".tm-go").onclick = () => { close(); tourSave(c, [...sel]); };
+    { const sh = ov.querySelector(".ak-sh"); let y0 = null, dy = 0;
+      sh.addEventListener("touchstart", (e) => { if (!e.target.closest(".ak-grab,.ak-hd") || e.target.closest("button")) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = "none"; }, { passive: true });
+      sh.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
+      sh.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; sh.style.transition = ""; if (dy > 110) { sh.style.transform = "translateY(100%)"; close(); } else sh.style.transform = ""; }); }
+    lab();
   }
   // ---------- 巡演：把同一個「巡演」的各站合成一張時段表 ----------
   const tourStops = (c) => c.tour ? cases.filter(x => x.tour === c.tour).sort((a, b) => a.start - b.start) : [c];

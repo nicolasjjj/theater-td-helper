@@ -21,7 +21,7 @@ async def main():
         ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
         await ctx.add_init_script(CLOCK); pg = await ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: (errs.append(str(e)), print("PAGEERR", e)))
-        pg.on("console", lambda m: errs.append("console:" + m.text) if m.type == "error" else None)
+        pg.on("console", lambda m: (errs.append("console:" + m.text) if m.type == "error" else None))
         pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         async def gapi(route):
             r = route.request; u = r.url
@@ -47,6 +47,7 @@ async def main():
                     if r.method == "DELETE": evs.pop(rest, None); return await route.fulfill(status=204, body="")
                 if path == "/calendars/cal1": return await route.fulfill(json={"id": "cal1"}) if "cal" in CAL else await route.fulfill(status=404, json={})
                 return await route.fulfill(status=404, json={})
+            if "/api/data" in u and r.method != "GET" and r.post_data and "巡演" in r.post_data: print("POST", r.post_data[:300])
             if "/api/data" in u:
                 st, js = fc.handle(r.method, u, json.loads(r.post_data) if r.post_data else None, r.headers.get("authorization"))
                 if st != 200: print("CLOUD", st, r.method, u, js)
@@ -88,6 +89,19 @@ async def main():
             await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(1500)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3000); await shot("9_find")
         await pg.click('.tdh-tabbar [data-t="live"]'); await pg.wait_for_timeout(3000); await shot("9_live")
+        # 結案 → 時段表：勾合併 → 選案子 → 合併
+        ids = await pg.evaluate("window.__tdh.store().list('cases').then(r=>r.map(x=>[x.id,x['案名']]))")
+        await pg.click('.tdh-tabbar [data-t="close"]'); await pg.wait_for_timeout(3000)
+        sel = await pg.evaluate("[...document.querySelectorAll('select')].map(s=>s.id)"); print("SELECTS", sel)
+        await pg.evaluate("(()=>{const s=[...document.querySelectorAll('#punchView select, select')].find(s=>[...s.options].some(o=>/這週/.test(o.textContent)));if(s){s.value=[...s.options].find(o=>/這週/.test(o.textContent)).value;s.dispatchEvent(new Event('change',{bubbles:true}))}})()"); await pg.wait_for_timeout(2500)
+        if await pg.locator('.ptabs button[data-t="sheet"]').count(): await pg.click('.ptabs button[data-t="sheet"]'); await pg.wait_for_timeout(2500)
+        await shot("10_sheet_before")
+        await pg.click("#tourMerge"); await pg.wait_for_timeout(800); await shot("11_merge_pick")
+        await pg.locator(".tm-card").first.click(); await pg.wait_for_timeout(300); await pg.click(".tm-go"); await pg.wait_for_timeout(3000)
+        print("MERGED", await pg.evaluate("[...document.querySelectorAll('.tm-it')].map(x=>x.textContent)")); await shot("12_merged")
+        await pg.wait_for_timeout(3000)
+        print("TOURS", await pg.evaluate("window.__tdh.store().list('cases').then(r=>r.map(x=>[x['案名'],x['巡演']]))"))
+        print("SERVER", [(v["v"].get("案名"), v["v"].get("巡演")) for v in fc.recs.get("u1", {}).values() if v["kind"] == "cases"])
         print("ERRS", errs[:5])
         await b.close()
 asyncio.run(main())
