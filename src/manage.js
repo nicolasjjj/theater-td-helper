@@ -270,7 +270,7 @@
   .mg-modal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));transition:background .28s,backdrop-filter .28s}
   .mg-modal.in{background:rgba(0,0,0,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   .mg-dlg{background:var(--bg);border-radius:22px;width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(28px) scale(.96);opacity:0;transition:transform .36s cubic-bezier(.2,.9,.25,1.05),opacity .22s ease}
-  .mg-modal.in .mg-dlg{transform:none;opacity:1}
+  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
   .mg-dlg-h{font-size:19px;font-weight:700;padding:18px 18px 10px}
   .mg-dlg-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 8px}
   .mg-dlg-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
@@ -885,8 +885,8 @@
     const setupRows = rows.filter(r => kindOf(r) === "裝台"), dn = (r) => setupRows.indexOf(r) + 1;
     const kt = (it) => { const k = it.kind; if (!k) return ""; const txt = String(it.rows.map(r => r.a).join(""));
       const su = it.rows.filter(r => kindOf(r) === "裝台");
-      if (su.length && su.length < it.rows.length) return `<i class="nd-kt">${setupRows.length > 1 ? `裝台D${dn(su[0])}${su.length > 1 ? `–D${dn(su[su.length - 1])}` : ""}` : "裝台"}＋演出</i>`;   // 併在一起的幾天有裝台也有演出
-      let t = k; if (k === "裝台" && setupRows.length > 1) { const a = dn(it.rows[0]), z = dn(it.rows[it.rows.length - 1]); t = a > 0 && z > a ? `裝台D${a}–D${z}` : a > 0 ? `裝台D${a}` : "裝台"; }
+      if (su.length && su.length < it.rows.length) return `<i class="nd-kt">${setupRows.length > 1 ? `裝台D${dn(su[0])}${su.length > 1 ? `–D${dn(su[su.length - 1])}` : ""}` : "裝台"}＋彩排 / 演出</i>`;   // 併在一起的幾天有裝台也有演出
+      let t = k === "演出" ? "彩排 / 演出" : k; if (k === "裝台" && setupRows.length > 1) { const a = dn(it.rows[0]), z = dn(it.rows[it.rows.length - 1]); t = a > 0 && z > a ? `裝台D${a}–D${z}` : a > 0 ? `裝台D${a}` : "裝台"; }
       // 2026-12-03：裝車、卸車「要不要」改成小字後面的勾選框（勾＝這一檔要）
       const box = k === "裝車" || k === "卸車" ? `<button type="button" class="nd-tg nd-box${skip.includes(k) ? "" : " on"}" data-sk="${k}" aria-label="這一檔要${k}"></button>` : "";
       return `<i class="nd-kt">${t}${box}</i>`; };
@@ -1165,6 +1165,8 @@
     };
     const memoGet = (n) => memo[n] || "", slotGet = (n) => Object.assign({}, slots[n] || {});
     if ($("bdAddCrew")) $("bdAddCrew").onclick = () => pickCrew(null, after, memoGet, slotGet);
+    // 2026-12-03：點表格裡缺人的紅色 O，也是要加 Crew
+    if ($("bdAddCrew")) $("mgBody").querySelectorAll(".mg-ct .mg-nm.gap").forEach(g => g.onclick = (e) => { e.stopPropagation(); if (T.haptic) T.haptic(); pickCrew(null, after, memoGet, slotGet); });
     $("mgBody").querySelectorAll(".mg-ct.ro [data-who], .mg-memos [data-who]").forEach(x => x.onclick = () => pickCrew(x.dataset.who, after, memoGet, slotGet));
     if ($("bdEdTbl")) $("bdEdTbl").onclick = () => editTable(id, r);
     $("mgBody").querySelectorAll(".mg-ct.ro [data-me]").forEach(x => x.onclick = (e) => { e.stopPropagation(); pickMe(id, r); });
@@ -1448,11 +1450,16 @@
     const gone = new Set((data.crew || []).filter(c => String(c["找人圈"] || "") === "x").map(c => c["姓名"]));   // 沒在做劇場了：搜尋才出現
     const inTbl = [...new Set(ct.rows.flatMap(x => splitNames(x.b)))];
     const md = document.createElement("div"); md.className = "mg-modal mg-pk";
-    md.innerHTML = `<div class="mg-dlg"><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉"></button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
+    md.innerHTML = `<div class="mg-dlg"><div class="ak-grab"></div><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉"></button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
     ov.appendChild(md); requestAnimationFrame(() => md.classList.add("in"));
     const B = md.querySelector("#pkB");
     const shut = () => { md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
     md.querySelector("#pkX").onclick = shut; md.onclick = (e) => { if (e.target === md) shut(); };
+    // 2026-12-03：跟問人紀錄一樣，從下面滑上來；拉住上面往下滑就收起
+    { const dl = md.querySelector(".mg-dlg"); let y0 = null, dy = 0, t0 = 0;
+      dl.addEventListener("touchstart", (e) => { if (!e.target.closest(".ak-grab,.mg-dlg-h") || e.target.closest("button")) return; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); dl.style.transition = "none"; }, { passive: true });
+      dl.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); dl.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
+      dl.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; dl.style.transition = ""; if (dy > 110 || (dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6)) { dl.style.transform = "translateY(100%)"; shut(); } else dl.style.transform = ""; }); }
     let qq = "";
     const step1 = () => {
       md.querySelector("#pkT").textContent = "＋ Crew";

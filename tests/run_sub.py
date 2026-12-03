@@ -235,6 +235,12 @@ async def main():
         await pg.locator('.ie-ed.open [data-x]').click(); await pg.wait_for_timeout(2500)
         vn = await pg.inner_text('.kv.ie[data-ie="venue"] > b'); print("VENUE", vn); assert "臺中國家歌劇院" in vn
         nv = await pg.evaluate("window.__tdh.store().list('venue').then(rs => rs.filter(r => r['場館名稱'] === '臺中國家歌劇院').length)"); print("VENUE_N", nv); assert nv == 1
+        # ＋ Crew 視窗：跟問人紀錄一樣從下面滑上來、上面有槓槓
+        await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await pg.locator('#ctSec .mg-addcrew, #ctSec [id*=ddCrew]').first.click(); await pg.wait_for_timeout(700)
+        bx = await pg.evaluate("(()=>{const d=document.querySelector('.mg-pk .mg-dlg').getBoundingClientRect();return [Math.round(d.bottom), innerHeight, !!document.querySelector('.mg-pk .ak-grab')]})()"); print("PKSHEET", bx); assert bx[2] and abs(bx[0]-bx[1]) < 2
+        await shot("15_addcrew_sheet"); await pg.click("#pkX"); await pg.wait_for_timeout(400)
+        if await pg.locator(".mg-ct .mg-nm.gap").count():
+            await pg.locator(".mg-ct .mg-nm.gap").first.click(); await pg.wait_for_timeout(700); assert await pg.locator(".mg-pk.in").count() == 1; await pg.click("#pkX"); await pg.wait_for_timeout(400); print("GAP_OPENS_PICK ok")
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
