@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1224";</script>
+<script>window.TDH_VERSION="2026.12.03-1237";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -4273,7 +4273,7 @@
   .bar{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))!important;padding-bottom:10px!important;z-index:13}
   .tdh-menu{flex:0 0 auto;width:38px;height:38px;margin:0 4px 0 -8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
   .tdh-menu:active{background:var(--line)}
-  .tdh-gearh{flex:0 0 auto;width:38px;height:38px;margin:0 -8px 0 2px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.tdh-gearh:active{background:var(--line)}
+  .tdh-gearh{flex:0 0 auto;width:38px;height:38px;margin:0 -4px 0 8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.tdh-gearh:active{background:var(--line)}.tdh-gearh.fb-inb{margin-right:0}.mg-row .mg-gear{margin-left:8px}
   body.tdh-d header{justify-content:flex-start!important;gap:2px}
   body.tdh-d header h1{flex:1;min-width:0}
   body.tdh-d #refresh,body.tdh-d #pRefresh{display:none!important}
@@ -4871,10 +4871,10 @@
       ["#punchView .mine-card", "我的時段明細", "每天的段數和金額。按下面的按鈕可以全螢幕截圖，或複製文字傳給製作方。"],
     ] : [
       ["#caseSel", "選案子", "選要結案的那一檔。"],
-      ["#punchView .ptabs", "三個步驟", "時段費 → 時段表 → 給 Crew，照順序點就好。"],
-      ["#punchView .card.rates", "Crew 時段費", "點名字填他一段多少錢；「全部套用」可以一次填給還沒填的人。時段表和給 Crew 的明細會自動算好金額。"],
+      ["#punchView .ptabs", "三個步驟", "時段費 → 時段表 → 時段明細，照順序點就好。"],
+      ["#punchView .card.rates", "Crew 時段費", "點名字填他一段多少錢；「全部套用」可以一次填給還沒填的人。時段表和每個人的時段明細會自動算好金額。"],
       ["#punchView .card.prep", "我的時段費 / 前置時段", "你自己的時段費，還有前置工作（技協、開會）的段數，點一下那一列就能填。"],
-      ['#punchView .ptabs button[data-t="sheet"]', "下一步：時段表", "填好時段費，到「時段表」預覽、建立 Google 試算表；「給 Crew」每個人有自己的明細表格。點過去時會再帶你看一下。"],
+      ['#punchView .ptabs button[data-t="sheet"]', "下一步：時段表", "填好時段費，到「時段表」預覽、建立 Google 試算表；「時段明細」每個人有自己的明細表格。點過去時會再帶你看一下。"],
     ],
   };
   function runTour(name, onDone) {
@@ -8183,7 +8183,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       `<button class="${cls} ${val === v ? "on" : ""}" data-v="${v === null ? "" : v}">${l.replace("未休滿", "未休滿<br>")}${v ? `<i>+${v}</i>` : ""}</button>`).join("")}</div></div>`;
   };
   let ptab = "punch", scrolledFor = null, clearArm = null, phase = "live";
-  const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "給 Crew"]] };
+  const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] };
   const todayD = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
   function dayState(d) {
     if (d.off) return "off";
