@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1405";</script>
+<script>window.TDH_VERSION="2026.12.03-1619";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -2274,7 +2274,7 @@
         </div>
         <div class="st-g">使用</div><div class="st-card">
           ${act("book", "再看一次使用教學", "tdhTour")}
-          ${row("flask", "測試資料", `<p style="font-size:14px;color:#6e685f">第一次使用時放的【測試】劇團、Crew、場館和案子，確定會用了就可以一次刪掉，不會動到你自己的資料。</p><button class="ghost" id="tdhDelSample" style="display:block;margin-top:10px">刪除所有【測試】資料</button>`)}
+          ${row("flask", "測試資料", `<p style="font-size:14px;color:#6e685f">第一次使用時放的【測試】劇團、Crew、場館和案子，確定會用了就可以一次刪掉，不會動到你自己的資料。</p><button class="ghost" id="tdhDelSample" style="display:block;margin-top:10px">刪除所有【測試】資料</button><button class="ghost" id="tdhLoadSample" style="display:none;margin-top:10px">載入測試資料（只有你看得到）</button>`)}
           ${act("chat", "回報問題・調整功能", "tdhComm")}
         </div>
         <div class="st-card st-outc">${act("out", "登出", "tdhOut")}</div>`;
@@ -2472,6 +2472,13 @@
       clearTimeout(b._t); b.classList.remove("armed"); b.disabled = true; b.textContent = "刪除中…";
       try { const n = await T.removeSamples((k) => { b.textContent = `刪除中…（${k}）`; }); b.textContent = n ? `已刪除 ${n} 筆測試資料` : "沒有測試資料了"; changed = true; }
       catch (e) { b.disabled = false; b.textContent = "刪除失敗，再試一次"; }
+    };
+    // 2026-12-03：冠佑自己的帳號：可以直接載入一份新的測試資料來看（舊的測試資料會先清掉，不動自己的資料）
+    if ($("tdhLoadSample") && T.isOwner) T.isOwner().then(ok => { if (ok) $("tdhLoadSample").style.display = "block"; });
+    if ($("tdhLoadSample")) $("tdhLoadSample").onclick = async () => {
+      const b = $("tdhLoadSample"); b.disabled = true; b.textContent = "載入中…";
+      try { const ok = await T.seedSamples(true); b.textContent = ok ? "已載入，回到我的案子就能看到" : "沒有載入"; changed = true; if (T.store) await T.store().list("cases", true).catch(() => {}); }
+      catch (e) { b.disabled = false; b.textContent = "載入失敗，再試一次"; }
     };
     if ($("tdhClose")) $("tdhClose").onclick = closeOv;
     if ($("tdhDone")) $("tdhDone").onclick = closeOv;
@@ -2787,7 +2794,7 @@
   .mg-modal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));transition:background .28s,backdrop-filter .28s}
   .mg-modal.in{background:rgba(0,0,0,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   .mg-dlg{background:var(--bg);border-radius:22px;width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(28px) scale(.96);opacity:0;transition:transform .36s cubic-bezier(.2,.9,.25,1.05),opacity .22s ease}
-  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.mg-ct tr.ct-wk td{border-top:3px solid var(--line)}.nd-day.nd-wk{margin-top:12px}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.pk-new{display:block;width:100%;text-align:left;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-size:15px;font-weight:700;padding:11px 12px;cursor:pointer}.cf-rw{display:flex;align-items:center;gap:8px}.cf-rw .cf-row{flex:1}.cf-sg{display:flex;gap:4px;flex:0 0 auto}.cf-sg button{border:1.5px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cf-sg button.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink,#fff)}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
+  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.mg-ct tr.ct-wk td,.mg-ct.ro.wide tr.ct-wk td{border-top:3px solid color-mix(in srgb,var(--ink) 40%,transparent)}.nd-day.nd-wk{margin-top:12px}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.pk-new{display:block;width:100%;text-align:left;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-size:15px;font-weight:700;padding:11px 12px;cursor:pointer}.cf-rw{display:flex;align-items:center;gap:8px}.cf-rw .cf-row{flex:1}.cf-sg{display:flex;gap:4px;flex:0 0 auto}.cf-sg button{border:1.5px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cf-sg button.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink,#fff)}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
   .mg-dlg-h{font-size:19px;font-weight:700;padding:18px 18px 10px}
   .mg-dlg-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 8px}
   .mg-dlg-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
@@ -4800,11 +4807,12 @@
   const solo = () => T.solo && T.solo();
 
   // ---------- 測試資料 ----------
-  async function seedSamples() {
+  async function seedSamples(force) {   // force：冠佑在設定裡按「載入測試資料」，已經有自己的資料也照放（先清掉舊的測試資料）
     const st = T.store();
     const ex = (r) => /^（範例）/.test(String(r["案名"] || ""));
     const [cs, cr, vn, tr] = await Promise.all(["cases", "crew", "venue", "troupe"].map(k => st.list(k, true).catch(() => [{}])));
-    if (cs.filter(r => !ex(r)).length || cr.length || tr.length) return false;   // 已經有自己的資料就不放
+    if (force) { try { await removeSamples(); } catch (e) {} }
+    else if (cs.filter(r => !ex(r)).length || cr.length || tr.length) return false;   // 已經有自己的資料就不放
     for (const r of cs.filter(ex)) { try { await st.remove("cases", r.id); } catch (e) {} }   // 換成更完整的測試資料
     const t1 = await st.create("troupe", { "劇團名稱": TAG + "光點劇團", "抬頭": "光點劇團有限公司（測試）", "統編": "12345678", "寄送地址": "台北市中正區（測試地址）", "聯絡人": "王製作", "電話": "0900-000-001" });
     const t2 = await st.create("troupe", { "劇團名稱": TAG + "小島劇場", "聯絡人": "李舞監", "電話": "0900-000-002" });
@@ -4816,13 +4824,13 @@
     const N = names.map(n => TAG + n), all3 = N.join("、"), two = N.slice(0, 2).join("、");
     // 打卡、時段費的範例：讓結案的時段表、給 Crew 有東西可以看（只填到昨天）
     const tdy = day(0);
-    const punchOf = (s0, e0, l0) => {
+    const punchOf = (s0, e0, l0, offD) => {
       const md = (x) => { const d = new Date(x + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
       const out = [];
       if (l0 && l0 < tdy) out.push(`${md(l0)} 裝車 早`);
       const d = new Date(s0 + "T00:00:00"), e = new Date(e0 + "T00:00:00");
       for (let i = 0; d <= e; i++, d.setDate(d.getDate() + 1)) {
-        const x = T.isoDay(d); if (x >= tdy) break;
+        const x = T.isoDay(d); if (x >= tdy) break; if (offD && offD.includes(x)) continue;
         const last = x === e0;
         out.push(last ? `${md(x)} 拆台 1300-2330 晚0.5` : i === 0 ? `${md(x)} 進場 0900-2200 午0.25` : `${md(x)} 進場 ${i % 2 ? "1000-2230" : "0900-2200"}`);
         if (i === 1) out.push(`${TAG}陳阿美 1300-2200 註:下午才到`);
@@ -4832,19 +4840,20 @@
     };
     // 2026-12-03：人力需求用按天設定（裝台、拆台、裝卸車 3 人，演出 2 人），標籤照 Call Time 算出來，不寫死
     const needOf = (rows) => { const days = {}; rows.forEach(([a], i) => { const k = T.ctKey(a), isSet = i <= 2 && !/裝車/.test(a); days[k] = /裝車|卸車|拆台/.test(a) || isSet ? 3 : 2; }); return { mode: "day", days, skip: [] }; };
-    const mk = async (title, s0, e0, l0, troupe, _stat, fill, part) => {
+    const mk = async (title, s0, e0, l0, troupe, _stat, fill, part, offD) => {
       const big = (a, i, arr) => i === 0 || i === arr.length - 1 || i <= 2 || /拆台/.test(a);
-      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
+      const rows = T.callRows(s0, e0, l0, [], offD || []).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
       const need = needOf(rows);
       // 示範「某幾段」：裝台第二天早午 3 人、晚上 2 人，林大偉那天只來早午
       let slots = {}; if (part && !solo()) { const k = T.ctKey(rows[2][0]); need.days[k] = { "早": 3, "午": 3, "晚": 2 }; slots = { [N[2]]: { [k]: "早午" } }; }
       let stat = _stat; try { const c = T.needCalc(need, rows.map(([a, b]) => ({ a, b: [T.cfg.tdName, b].filter(Boolean).join("、") })), slots, "", { all: [(T.cfg.tdName || "").trim()], byKey: {} }); stat = T.needTags([], c.short, need); } catch (e) {}
       await st.create("cases", { "案名": TAG + title, "職位": solo() ? "Crew" : "負責人", "找我的人": solo() ? TAG + "李技術" : "", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
-        "人力分配": "裝台、拆台、裝卸車 3 人，演出 2 人", "需要人數": solo() ? "" : JSON.stringify(need), ...(Object.keys(slots).length ? { "Crew 時段": JSON.stringify(slots) } : {}), "Crew 狀態": solo() ? _stat : stat,
-        ...(fill ? { "打卡": punchOf(s0, e0, l0), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
+        "人力分配": "裝台、拆台、裝卸車 3 人，演出 2 人", "需要人數": solo() ? "" : JSON.stringify(need), ...(Object.keys(slots).length ? { "Crew 時段": JSON.stringify(slots) } : {}), "Crew 狀態": solo() ? _stat : stat, ...(offD && offD.length ? { "略過日期": JSON.stringify(offD) } : {}),
+        ...(fill ? { "打卡": punchOf(s0, e0, l0, offD), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
     };
     // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
-    await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 29), day(mon - 36), t1, ["全部完成"], true);
+    // 過去的戲：兩週，第一週每天進場，第二週只去週四到週日（週日拆台）
+    await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
     await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
     if (!solo()) await mk("下個月的戲（還在找人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     return true;

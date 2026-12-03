@@ -304,6 +304,8 @@ async def main():
         if await pg.locator(".mg-ct .mg-nm.gap").count():
             await pg.locator(".mg-ct .mg-nm.gap").first.click(); await pg.wait_for_timeout(700); assert await pg.locator(".mg-pk.in").count() == 1; await pg.click("#pkX"); await pg.wait_for_timeout(400); print("GAP_OPENS_PICK ok")
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
+        print("WK", await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.className+'|'+getComputedStyle(t.querySelector('td')).borderTopWidth+'|'+getComputedStyle(t.querySelector('td')).borderTopColor+'|'+getComputedStyle(t.closest('table')).borderCollapse)"))
+        await pg.locator(".mg-ct").first.screenshot(path=str(OUT/"wk.png"))
         print("errors:", [x for x in errs if "404" not in x])
         print("PASS")
         await b.close()

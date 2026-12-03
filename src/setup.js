@@ -238,7 +238,7 @@
         </div>
         <div class="st-g">使用</div><div class="st-card">
           ${act("book", "再看一次使用教學", "tdhTour")}
-          ${row("flask", "測試資料", `<p style="font-size:14px;color:#6e685f">第一次使用時放的【測試】劇團、Crew、場館和案子，確定會用了就可以一次刪掉，不會動到你自己的資料。</p><button class="ghost" id="tdhDelSample" style="display:block;margin-top:10px">刪除所有【測試】資料</button>`)}
+          ${row("flask", "測試資料", `<p style="font-size:14px;color:#6e685f">第一次使用時放的【測試】劇團、Crew、場館和案子，確定會用了就可以一次刪掉，不會動到你自己的資料。</p><button class="ghost" id="tdhDelSample" style="display:block;margin-top:10px">刪除所有【測試】資料</button><button class="ghost" id="tdhLoadSample" style="display:none;margin-top:10px">載入測試資料（只有你看得到）</button>`)}
           ${act("chat", "回報問題・調整功能", "tdhComm")}
         </div>
         <div class="st-card st-outc">${act("out", "登出", "tdhOut")}</div>`;
@@ -436,6 +436,13 @@
       clearTimeout(b._t); b.classList.remove("armed"); b.disabled = true; b.textContent = "刪除中…";
       try { const n = await T.removeSamples((k) => { b.textContent = `刪除中…（${k}）`; }); b.textContent = n ? `已刪除 ${n} 筆測試資料` : "沒有測試資料了"; changed = true; }
       catch (e) { b.disabled = false; b.textContent = "刪除失敗，再試一次"; }
+    };
+    // 2026-12-03：冠佑自己的帳號：可以直接載入一份新的測試資料來看（舊的測試資料會先清掉，不動自己的資料）
+    if ($("tdhLoadSample") && T.isOwner) T.isOwner().then(ok => { if (ok) $("tdhLoadSample").style.display = "block"; });
+    if ($("tdhLoadSample")) $("tdhLoadSample").onclick = async () => {
+      const b = $("tdhLoadSample"); b.disabled = true; b.textContent = "載入中…";
+      try { const ok = await T.seedSamples(true); b.textContent = ok ? "已載入，回到我的案子就能看到" : "沒有載入"; changed = true; if (T.store) await T.store().list("cases", true).catch(() => {}); }
+      catch (e) { b.disabled = false; b.textContent = "載入失敗，再試一次"; }
     };
     if ($("tdhClose")) $("tdhClose").onclick = closeOv;
     if ($("tdhDone")) $("tdhDone").onclick = closeOv;

@@ -6,11 +6,12 @@
   const solo = () => T.solo && T.solo();
 
   // ---------- 測試資料 ----------
-  async function seedSamples() {
+  async function seedSamples(force) {   // force：冠佑在設定裡按「載入測試資料」，已經有自己的資料也照放（先清掉舊的測試資料）
     const st = T.store();
     const ex = (r) => /^（範例）/.test(String(r["案名"] || ""));
     const [cs, cr, vn, tr] = await Promise.all(["cases", "crew", "venue", "troupe"].map(k => st.list(k, true).catch(() => [{}])));
-    if (cs.filter(r => !ex(r)).length || cr.length || tr.length) return false;   // 已經有自己的資料就不放
+    if (force) { try { await removeSamples(); } catch (e) {} }
+    else if (cs.filter(r => !ex(r)).length || cr.length || tr.length) return false;   // 已經有自己的資料就不放
     for (const r of cs.filter(ex)) { try { await st.remove("cases", r.id); } catch (e) {} }   // 換成更完整的測試資料
     const t1 = await st.create("troupe", { "劇團名稱": TAG + "光點劇團", "抬頭": "光點劇團有限公司（測試）", "統編": "12345678", "寄送地址": "台北市中正區（測試地址）", "聯絡人": "王製作", "電話": "0900-000-001" });
     const t2 = await st.create("troupe", { "劇團名稱": TAG + "小島劇場", "聯絡人": "李舞監", "電話": "0900-000-002" });
@@ -22,13 +23,13 @@
     const N = names.map(n => TAG + n), all3 = N.join("、"), two = N.slice(0, 2).join("、");
     // 打卡、時段費的範例：讓結案的時段表、給 Crew 有東西可以看（只填到昨天）
     const tdy = day(0);
-    const punchOf = (s0, e0, l0) => {
+    const punchOf = (s0, e0, l0, offD) => {
       const md = (x) => { const d = new Date(x + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}`; };
       const out = [];
       if (l0 && l0 < tdy) out.push(`${md(l0)} 裝車 早`);
       const d = new Date(s0 + "T00:00:00"), e = new Date(e0 + "T00:00:00");
       for (let i = 0; d <= e; i++, d.setDate(d.getDate() + 1)) {
-        const x = T.isoDay(d); if (x >= tdy) break;
+        const x = T.isoDay(d); if (x >= tdy) break; if (offD && offD.includes(x)) continue;
         const last = x === e0;
         out.push(last ? `${md(x)} 拆台 1300-2330 晚0.5` : i === 0 ? `${md(x)} 進場 0900-2200 午0.25` : `${md(x)} 進場 ${i % 2 ? "1000-2230" : "0900-2200"}`);
         if (i === 1) out.push(`${TAG}陳阿美 1300-2200 註:下午才到`);
@@ -38,19 +39,20 @@
     };
     // 2026-12-03：人力需求用按天設定（裝台、拆台、裝卸車 3 人，演出 2 人），標籤照 Call Time 算出來，不寫死
     const needOf = (rows) => { const days = {}; rows.forEach(([a], i) => { const k = T.ctKey(a), isSet = i <= 2 && !/裝車/.test(a); days[k] = /裝車|卸車|拆台/.test(a) || isSet ? 3 : 2; }); return { mode: "day", days, skip: [] }; };
-    const mk = async (title, s0, e0, l0, troupe, _stat, fill, part) => {
+    const mk = async (title, s0, e0, l0, troupe, _stat, fill, part, offD) => {
       const big = (a, i, arr) => i === 0 || i === arr.length - 1 || i <= 2 || /拆台/.test(a);
-      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
+      const rows = T.callRows(s0, e0, l0, [], offD || []).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
       const need = needOf(rows);
       // 示範「某幾段」：裝台第二天早午 3 人、晚上 2 人，林大偉那天只來早午
       let slots = {}; if (part && !solo()) { const k = T.ctKey(rows[2][0]); need.days[k] = { "早": 3, "午": 3, "晚": 2 }; slots = { [N[2]]: { [k]: "早午" } }; }
       let stat = _stat; try { const c = T.needCalc(need, rows.map(([a, b]) => ({ a, b: [T.cfg.tdName, b].filter(Boolean).join("、") })), slots, "", { all: [(T.cfg.tdName || "").trim()], byKey: {} }); stat = T.needTags([], c.short, need); } catch (e) {}
       await st.create("cases", { "案名": TAG + title, "職位": solo() ? "Crew" : "負責人", "找我的人": solo() ? TAG + "李技術" : "", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
-        "人力分配": "裝台、拆台、裝卸車 3 人，演出 2 人", "需要人數": solo() ? "" : JSON.stringify(need), ...(Object.keys(slots).length ? { "Crew 時段": JSON.stringify(slots) } : {}), "Crew 狀態": solo() ? _stat : stat,
-        ...(fill ? { "打卡": punchOf(s0, e0, l0), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
+        "人力分配": "裝台、拆台、裝卸車 3 人，演出 2 人", "需要人數": solo() ? "" : JSON.stringify(need), ...(Object.keys(slots).length ? { "Crew 時段": JSON.stringify(slots) } : {}), "Crew 狀態": solo() ? _stat : stat, ...(offD && offD.length ? { "略過日期": JSON.stringify(offD) } : {}),
+        ...(fill ? { "打卡": punchOf(s0, e0, l0, offD), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
     };
     // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
-    await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 29), day(mon - 36), t1, ["全部完成"], true);
+    // 過去的戲：兩週，第一週每天進場，第二週只去週四到週日（週日拆台）
+    await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
     await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
     if (!solo()) await mk("下個月的戲（還在找人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     return true;
