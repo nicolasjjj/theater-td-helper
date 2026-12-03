@@ -156,6 +156,8 @@
     const sk = (need && Array.isArray(need.skip)) ? need.skip : [];
     const tot = need ? (need.mode === "day" ? Object.values(need.days || {}).reduce((a, v) => a + dayTot(v), 0) : NEED_AUTO.reduce((a, k) => a + (sk.includes(k) ? 0 : (+need[k] || 0)), 0)) : 0;
     if (!gap.length && tot > 0 && !keep.includes("全部完成")) keep = ["全部完成"].concat(keep);
+    // 2026-12-03：人數還沒填（每天都 0）→ 標「尚未開始」，不會什麼都沒有
+    if (!gap.length && !tot && !keep.includes("全部完成")) keep = ["尚未開始"].concat(keep);
     return gap.concat(keep);
   }
   // 舊的案子（只有手動標籤）：需要人數＝目前排到的人＋標籤上缺的人
