@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1619";</script>
+<script>window.TDH_VERSION="2026.12.04-0045";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -3472,6 +3472,8 @@
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
   const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・那天只有某幾段要人，或早午晚人數不同：切到「某幾段」，早、午、晚分開調，0 就是那段不用人\n・有人只來部分時段：每一段分開算，不同的人可以補不同的洞（實際出缺席照打卡）\n・第一天一定是裝台；之後人數比最少那天多的算裝台，最少的那天開始是彩排 / 演出\n・中間有不用去的日子：空檔前照上面判斷，空檔後都是彩排 / 演出；後面只剩最後一天就是只去拆台\n・每天都缺的算「全程缺」，裝台、拆台多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・裝車、卸車這一檔不用就取消勾選";
+  // 2026-12-04：「還缺」那一欄的說明照模式換（按天設定的案子之前還在顯示全程＋額外的舊說明）
+  const NEED_LACK_DAY = "照每一天要幾個人（不含你自己），自動算還缺幾個：\n・每一列就是 Call Time 表格的一天，照那天排到的人算，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・每天都缺的算「全程缺」；裝台、拆台那幾天多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・只來部分時段（早、午、晚）的人每一段分開算，會提醒你那幾天確認\n・裝車、卸車這一檔不用就取消勾選\n・點右邊的筆改每一天的人數";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
   // 2026-12-03：「1帶N」點一下換成「留N人」＝那天你不在（只留 Crew），跟 Call Time 點自己那格的「不在」是同一件事
@@ -3745,7 +3747,7 @@
       ${isCrew ? "" : `<div class="mg-h">人力需求</div><div class="mg-card mg-kvs">
         ${ieRow("plan", `筆記${T.help("隨手記製作給的人力安排，例如「全程1帶2，裝2天+拆台1帶6」。實際每天要幾個人，在下面「每天要幾個人」設定，缺人標籤照那邊算。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
         ${ct.err ? ieRow("need", "還缺", needShow, { auto: true, editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })
-          : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt,
+          : ieRow("need", `還缺${T.help(need0.mode === "day" ? NEED_LACK_DAY : NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt,
             att: () => T.attOf(r), setOff: async (keys, off) => { const att = T.attOf(r); let o = att.off.filter(k => !keys.includes(k)); if (off) o = o.concat(keys); const subs = Object.assign({}, att.subs || {}); keys.forEach(k => { if (!off) delete subs[k]; });
               const js = o.length || att.sub || Object.keys(att.segs || {}).length ? JSON.stringify(Object.assign({ off: o, sub: att.sub }, Object.keys(subs).length ? { subs } : {}, Object.keys(att.segs || {}).length ? { segs: att.segs } : {})) : ""; if (js === (r["我的出席"] || "")) return; await store().update("cases", id, { "我的出席": js }); r["我的出席"] = js; dirty = true; ndReboard = true;
               if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, o, att.off).catch(() => {}); } }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
