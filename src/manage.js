@@ -156,7 +156,7 @@
   .mg-yr>summary i{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}
   .mg-yr[open] .mg-yrb{animation:mgFade .3s cubic-bezier(.2,.8,.2,1) both}
   .mg-needw{position:relative;margin-bottom:8px}.mg-needw .mg-it{margin-bottom:0;padding-bottom:46px}
-  .mg-gofind{position:absolute;left:14px;bottom:10px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px 6px 14px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s}
+  .mg-gofind{position:absolute;right:14px;left:auto;bottom:10px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--accent);border-radius:10px;padding:5px 10px 5px 12px;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s}
   .mg-gofind:active{transform:scale(.94)}
   .mg-gofind i{width:6px;height:6px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
   .mg-hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -270,7 +270,7 @@
   .mg-modal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));transition:background .28s,backdrop-filter .28s}
   .mg-modal.in{background:rgba(0,0,0,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   .mg-dlg{background:var(--bg);border-radius:22px;width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(28px) scale(.96);opacity:0;transition:transform .36s cubic-bezier(.2,.9,.25,1.05),opacity .22s ease}
-  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
+  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.pk-new{display:block;width:100%;text-align:left;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-size:15px;font-weight:700;padding:11px 12px;cursor:pointer}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
   .mg-dlg-h{font-size:19px;font-weight:700;padding:18px 18px 10px}
   .mg-dlg-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 8px}
   .mg-dlg-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
@@ -293,7 +293,7 @@
   .mg-edit{border:0;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:8px 18px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
   .mg-btitle{font-size:20px;font-weight:700;margin:6px 2px 4px;line-height:1.4}
   .mg-kvs{padding:4px 14px}
-  .mg-kvs .kv{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:baseline}.mg-kvs .kv:last-child{border-bottom:0}
+  .mg-kvs .kv{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:baseline}.mg-kvs .kv:last-child{border-bottom:0}.mg-kvs .kv:not(:has(~ .kv)){border-bottom:0}
   .mg-kvs .kv>span{flex:0 0 64px;color:var(--muted);font-size:13px}.mg-kvs .kv>b{flex:1;font-weight:500;line-height:1.6}.mg-kvs .kv i{color:var(--muted);font-style:normal}
   .mg-kvs .mg-tag{cursor:default;font-size:12px;padding:2px 8px;margin:2px 4px 2px 0}
   .mg-ct.ro td{padding:0}.mg-ct.ro td:first-child{padding:9px 10px;font-weight:700;font-size:14px}
@@ -811,7 +811,12 @@
   const showLoad = () => !String(window.TEAM() || "").trim() || /舞台/.test(window.TEAM());
   // 新增案子：直接建一筆空白的（未命名）進看板，點欄位填；什麼都沒填就離開會自動刪掉
   let openIE = null;
+  // 2026-12-03：新增案子直接跳出鍵盤：iPhone 只有在「點一下」的當下才肯開鍵盤，所以先叫出一個看不到的輸入框接住，等案名欄位打開再把游標交過去
+  const kbProxy = () => { try { const p = document.createElement("input"); p.className = "kb-proxy"; p.setAttribute("aria-hidden", "true"); p.setAttribute("autocomplete", "off");
+    p.style.cssText = "position:absolute;top:" + (window.scrollY + 80) + "px;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0";
+    document.body.appendChild(p); p.focus(); setTimeout(() => p.remove(), 8000); } catch (e) {} };
   async function newCaseDirect() {
+    kbProxy();
     busy("建立新案子…");
     try {
       const nid = await store().create("cases", { "案名": "", "職位": /^(crew|助理)$/i.test((T.cfg.role || "").trim()) ? "Crew" : "負責人", "Crew 狀態": ["尚未開始"] }, { notes: ["抬頭：", "統編："], table: [] });
@@ -1512,9 +1517,10 @@
         const rest = all.filter(n => !inTbl.includes(n));
         const btn = (n) => `<button type="button" class="pchip${crew.includes(n) ? "" : " unk"}" data-n="${esc(n)}">${esc(n)}</button>`;
         B.querySelector("#pkL").innerHTML =
+          (qq && !crew.includes(qq) ? `<button type="button" class="pk-new" id="pkNew">＋ 新增「${esc(qq)}」為全新 Crew</button>` : "") +   // 2026-12-03：跟場館、劇團一樣，打名字就在搜尋框下面出現「新增」
           (has.length ? `<div class="clabel">已排進表格（${has.length}）・點名字改日期</div><div class="plist">${has.map(n => btn(n).replace('class="pchip', 'class="pchip on')).join("")}</div>` : "") +
           `<div class="clabel">${qq ? "搜尋結果" : "常合作的人"}・點名字選日期</div><div class="plist">${rest.slice(0, qq ? 120 : 20).map(btn).join("") || `<div class="mg-note">${crew.length ? "找不到這個名字" : "Crew 名單還是空的"}</div>`}</div>
-          ${qq && !crew.includes(qq) ? `<button type="button" class="bk-newbtn" id="pkNew" style="margin-top:12px">＋ 新增「${esc(qq)}」為全新 Crew</button>` : qq ? "" : `<div class="mg-note" style="margin-top:12px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
+          ${qq ? "" : `<div class="mg-note" style="margin-top:12px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
         B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step2(b.dataset.n));
         if (B.querySelector("#pkNew")) B.querySelector("#pkNew").onclick = () => {
           if (qq && !crew.includes(qq)) return step2(qq);
