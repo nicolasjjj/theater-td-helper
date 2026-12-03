@@ -420,6 +420,12 @@
   document.addEventListener("DOMContentLoaded", () => { scanFill(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (/^(INPUT|TEXTAREA)$/.test(n.tagName)) noFill(n); else scanFill(n); } }))).observe(document.body, { childList: true, subtree: true }); });
   const dropHiddenFocus = () => { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && (!ae.offsetParent || ae.closest(".ie-ed:not(.open)"))) ae.blur(); };
   document.addEventListener("click", () => setTimeout(dropHiddenFocus, 0), true);
+  // 2026-12-03：還是會跳：點到輸入框以外的地方（按鈕、加減、勾選）就先把游標拿掉，畫面上沒有正在打字的欄位，截圖就不會跳密碼
+  document.addEventListener("touchstart", (e) => { const ae = document.activeElement, t = e.target;
+    if (!ae || !/^(INPUT|TEXTAREA)$/.test(ae.tagName) || !t || !t.closest || t === ae) return;
+    if (t.closest("input,textarea,select,label,.cb,.cb-list")) return;   // 下拉選單（場館、劇團）要靠游標還在才選得到
+    ae.blur(); }, { passive: true, capture: true });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) ae.blur(); } });
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-shot], .shotBtn, #shotLayer")) { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } }, true);
   // 常按的按鈕：點下去輕輕震一下（iPhone 只在「點一下」時允許）。之後要加，往這裡加選擇器
   const HAPTIC_SEL = [

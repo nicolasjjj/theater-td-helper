@@ -450,7 +450,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1038";</script>
+<script>window.TDH_VERSION="2026.12.03-1049";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -666,7 +666,7 @@
         segs = {}; DAY_SEG.forEach(x => { const hv = ns.filter(n => { const sl = slotOf(n, r.a); return !sl || sl === "全天" || sl.includes(x); }).length; segs[x] = { need: tot, have: hv, short: Math.max(0, tot - hv) }; sh = Math.max(sh, segs[x].short); });
       } else sh = Math.max(0, tot - ns.length);
       short[kind] = Math.max(short[kind], sh); have[k] = ns.length;
-      return tot ? { cur: ns.length, tot, short: sh, kind, segs } : { cur: ns.length, tot: 0, short: 0, kind, segs };
+      return tot ? { cur: ns.length, tot, short: sh, kind, segs, a: r.a } : { cur: ns.length, tot: 0, short: 0, kind, segs, a: r.a };
     });
     // 2026-12-03：每天都缺的那幾個算「全程缺」，其他天多缺的才算裝台／演出／拆台／卸車缺（例如每天缺 2、裝台那兩天缺 4 → 全程缺2、裝台缺2）
     const core = per.filter(x => x && x.tot && (x.kind === "裝台" || x.kind === "演出" || x.kind === "拆台"));
@@ -675,8 +675,13 @@
     short["演出"] = 0;
     if (base > 0) { ["裝台", "拆台"].forEach(k => { short[k] = 0; }); core.forEach(x => { if (x.kind !== "演出") short[x.kind] = Math.max(short[x.kind], x.short - base); }); short["全程"] = base;
       const un = per.find(x => x && x.kind === "卸車" && x.tot); if (un) short["卸車"] = Math.max(0, un.short - base); }   // 卸車通常是拆台那批人：全程的人也算
-    return { have, short, partial, rows: per.map(x => x && x.tot ? x : null), dayRows: per, linked: false, day: true };
+    // 2026-12-03：裝台／拆台哪幾天、哪幾段還缺（複製找人訊息用）：扣掉全程缺的人數後還缺的
+    const gap = per.filter(x => x && x.tot && (x.kind === "裝台" || x.kind === "拆台") && x.short - base > 0).map(x => {
+      const sg = x.segs ? DAY_SEG.filter(s2 => x.segs[s2].short - base > 0) : null; return { a: x.a, kind: x.kind, segs: sg && sg.length < 3 ? sg : null }; });
+    return { have, short, partial, gap, rows: per.map(x => x && x.tot ? x : null), dayRows: per, linked: false, day: true };
   }
+  // 人力需求 JSON 加上「還缺哪幾天」（gap），沒有就拿掉
+  function needWithGap(need, calc) { const o = Object.assign({}, need); delete o.gap; if (calc && calc.gap && calc.gap.length) o.gap = calc.gap; return JSON.stringify(o); }
   // 自動算出來的「還缺」標籤：手動的「全部找齊」「人數尚未確認」留著
   function needTags(stt, short, need) {
     let gap = NEED_TAGK.filter(k => short[k] > 0).map(k => `${k}缺${short[k]}`);
@@ -706,7 +711,7 @@
   const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];
   const hex32 = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
   window.__tdh = window.__tdh || {};
-  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
+  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needWithGap, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
   // 內建常用場館：新使用者第一次建立資料時自動放進去（名稱, 地區）
   window.__tdh.BUILTIN_VENUES = [["ET實驗劇場", "雙北地區"], ["NT國家劇院", "雙北地區"], ["北藝中心_大劇院", "雙北地區"], ["北藝中心_球劇場", "雙北地區"], ["北藝中心_藍盒子", "雙北地區"], ["南村劇場", "雙北地區"], ["城市舞台", "雙北地區"], ["戲曲中心_多功能廳", "雙北地區"], ["戲曲中心_大表演廳", "雙北地區"], ["戲曲中心_小表演廳", "雙北地區"], ["水源劇場", "雙北地區"], ["空總劇場", "雙北地區"], ["華山烏梅劇場", "雙北地區"], ["萬座曉劇場", "雙北地區"], ["西門紅樓", "雙北地區"], ["親子劇場", "雙北地區"], ["遊心劇場", "雙北地區"], ["新竹縣政府文化局_實驗劇場", "桃竹苗地區"], ["新竹縣政府文化局_演藝廳", "桃竹苗地區"], ["桃園米倉劇場", "桃竹苗地區"], ["台中歌劇院_中劇院", "中部地區"], ["台中歌劇院_大劇場", "中部地區"], ["台中歌劇院_大劇院", "中部地區"], ["台中歌劇院_小劇場", "中部地區"], ["員林演藝廳", "中部地區"], ["台南原生劇場", "南部地區"], ["台南吳園", "南部地區"], ["大東文化中心演藝廳", "南部地區"], ["屏東演藝廳", "南部地區"], ["衛武營_戲劇院", "南部地區"], ["衛武營_繪景工廠", "南部地區"], ["屏東藝術館", "南部地區"], ["高雄中山堂", "南部地區"], ["宜蘭傳藝中心_蔣渭水演藝廳", "東部地區"], ["廣藝廳", ""]];
 })();
@@ -2630,7 +2635,7 @@
   .nd-auto .mg-tagrow{margin-top:10px;align-items:center}.nd-auto .mg-tagrow>span{padding-top:0}.nd-auto .mg-tagrow>div{align-items:center}
   .nd-ov{color:var(--warn,#c0612b)!important;font-weight:700}
   .nd-tg{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 9px;margin-left:8px;cursor:pointer}.nd-tg.sm{padding:1px 7px;font-size:11px}
-  .nd-row.off .nd-offt{flex:1;color:var(--muted);font-size:13px}.nd-row.off .nd-tg{color:var(--accent);border-color:var(--accent)}
+  .nd-row.off .nd-offt{flex:1;color:var(--muted);font-size:13px;text-align:left;padding-left:2px}.nd-row.off .nd-tg{color:var(--accent);border-color:var(--accent)}
   .nd-ptx{display:block;font-size:11.5px;color:#b07818;margin-top:2px}
   .mg-cfm{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .18s}
   .mg-cfm.show{opacity:1}
@@ -3287,13 +3292,13 @@
   // 不算進人數的人：自己每一列都不算；代班只在他代班的那一列不算（2026-12-02：之前代班的人在所有列都被扣掉，裝車明明有排人還顯示缺人）
   const exclOf = (r) => { const att = T.attOf(r), byKey = {}; att.off.forEach(k => { const s = T.subAt(att, k); if (s && s.name) byKey[k] = [s.name]; }); return { all: [(T.cfg.tdName || "").trim()], byKey }; };
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
-  const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就按「不用」\n・排進 Call Time 後自動算還缺幾個，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
+  const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就取消勾選\n・排進 Call Time 後自動算還缺幾個，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
   // 「還缺」那一欄顯示的標籤（看板、人力需求加減時即時更新共用）
   const needTagsHtml = (stt) => stt.includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="tg nd c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
-  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・有人只來部分時段：早、午、晚每一段都要湊滿這個人數，不同的人可以補不同的洞（實際出缺席照打卡）\n・那天只有某幾段要人（例如只有早午）：點「只有某幾段」，勾要人的時段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就按「不用」";
+  const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・有人只來部分時段：早、午、晚每一段都要湊滿這個人數，不同的人可以補不同的洞（實際出缺席照打卡）\n・那天只有某幾段要人（例如只有早午）：點「只有某幾段」，勾要人的時段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就取消勾選";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
   const ndStep = (n, attrs) => `<div class="nd-st"${attrs}><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>`;
@@ -3325,7 +3330,7 @@
     return items.map(it => {
       const keys = it.keys.join("|"), ld = it.kind === "裝車" || it.kind === "卸車";
       const kc = ` style="--kc:var(--kc-${NDK_COL[it.kind] || "none"})"`;   // 顏色跟缺人標籤一樣（夜間模式也是）
-      if (ld && skip.includes(it.kind)) return `<div class="nd-row nd-day off" data-keys="${esc(keys)}"${kc}><span class="nd-k">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span></div>`;
+      if (ld && skip.includes(it.kind)) return `<div class="nd-row nd-day off" data-keys="${esc(keys)}"${kc}><span class="nd-k nd-dk">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span></div>`;
       const cur = it.info.reduce((a, x) => Math.max(a, x.cur || 0), 0), sh = it.info.reduce((a, x) => Math.max(a, x.short || 0), 0);
       const sw = `<span class="nd-sw"><button type="button" class="nd-segt${it.simple ? " on" : ""}" data-keys="${esc(keys)}" data-to="all">整天</button><button type="button" class="nd-segt${it.simple ? "" : " on"}" data-keys="${esc(keys)}" data-to="seg">某幾段</button></span>`;
       const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${ld || it.kind === "拆台" ? "" : sw}</span>`;
@@ -3393,7 +3398,7 @@
       // 裝車、卸車：這一檔要不要（不用＝表格不會有那一列，我自己也不會在）
       root.querySelectorAll(".nd-tg").forEach(b => b.onclick = () => { const k = b.dataset.sk; if (need.skip.includes(k)) need.skip = need.skip.filter(x => x !== k); else { need.skip = need.skip.concat(k); need[k] = 0; } if (T.haptic) T.haptic(); draw(other()); });
       bindNeed(root); };
-    root._read = () => { const calc = T.needCalc(need, rowsOf(), ctx.slots, ctx.plan(), ctx.excl); return { "需要人數": JSON.stringify(full()), "Crew 狀態": T.needTags(other(), calc.short, need) }; };
+    root._read = () => { const calc = T.needCalc(need, rowsOf(), ctx.slots, ctx.plan(), ctx.excl); return { "需要人數": T.needWithGap(full(), calc), "Crew 狀態": T.needTags(other(), calc.short, need) }; };
     root._reset = () => { T.NEED_AUTO.forEach(k => { need[k] = 0; }); need.days = {}; if (need.mode === "day") fillDays(); draw([]); };
     draw(ctx.stt || []);
   }
@@ -3426,7 +3431,7 @@
       let need = needOf(r), mig = false;
       if (!need) { need = T.needMigrate(stt, T.needCalc({}, rows, sl, r["人力分配"], ex).have); if (!need) return; mig = true; }
       const calc = T.needCalc(need, rows, sl, r["人力分配"], ex), next = T.needTags(stt, calc.short, need);
-      const patch = {}; if (mig) patch["需要人數"] = JSON.stringify(need);
+      const patch = {}; { const nj = T.needWithGap(need, calc); if (mig || nj !== (r["需要人數"] || "")) patch["需要人數"] = nj; }
       if (JSON.stringify(next) !== JSON.stringify(stt)) patch["Crew 狀態"] = next;
       if (Object.keys(patch).length) { await store().update("cases", r.id, patch); dirty = true; }
       await maybeDone(r, stt, next, need);
@@ -3445,7 +3450,8 @@
         const need = needOf(r), end = ((r["進場日期"] || {}).end || (r["進場日期"] || {}).start || "");
         if (!need || r["封存"] || (end && end < today)) continue;
         const stt = r["Crew 狀態"] || [], calc = T.needCalc(need, (await readCT(r)).rows, slotsOf(r), r["人力分配"], exclOf(r)), next = T.needTags(stt, calc.short, need);
-        if (JSON.stringify(next) !== JSON.stringify(stt)) { await store().update("cases", r.id, { "Crew 狀態": next }); r["Crew 狀態"] = next; n++; }
+        const nj = T.needWithGap(need, calc), p2 = {}; if (JSON.stringify(next) !== JSON.stringify(stt)) p2["Crew 狀態"] = next; if (nj !== (r["需要人數"] || "")) p2["需要人數"] = nj;
+        if (Object.keys(p2).length) { await store().update("cases", r.id, p2); Object.assign(r, p2); n++; }
       } catch (e) { console.warn("還缺標籤重算失敗", e); }
     }
     if (n) { dirty = true; await loadKind("cases", true); if (T.refreshNow) T.refreshNow(); }   // 找人頁也跟著換成新標籤
@@ -3503,7 +3509,9 @@
     const need0 = needOf(r) || (!stt.some(t => /缺\d+$/.test(t)) ? { mode: "day" } : null) || (ct.err ? null : T.needMigrate(stt, T.needCalc({}, ct.rows, slots, r["人力分配"], exclOf(r)).have)) || {};
     const needCalc0 = ct.err ? { partial: [] } : T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r));
     // 2026-12-02：存著的「還缺」標籤是舊規則算的（例如只來部分時段的人還沒算進去）→ 照現在的規則重算、順手存回去，跟下面每一列的缺人數一致
-    if (!ct.err && needOf(r) && true) { const nx = T.needTags(stt, needCalc0.short, need0); if (JSON.stringify(nx) !== JSON.stringify(stt)) { const was = stt.slice(); stt.splice(0, stt.length, ...nx); store().update("cases", id, { "Crew 狀態": nx }).then(() => { dirty = true; return maybeDone(r, was, nx, need0); }).then(() => loadKind("cases", true)).catch(e => console.warn("還缺標籤沒更新", e)); } }
+    if (!ct.err && needOf(r) && true) { const nx = T.needTags(stt, needCalc0.short, need0), nj = T.needWithGap(need0, needCalc0);
+      if (nj !== (r["需要人數"] || "") && JSON.stringify(nx) === JSON.stringify(stt)) store().update("cases", id, { "需要人數": nj }).then(() => { r["需要人數"] = nj; }).catch(() => {});   // 還缺哪幾天（複製訊息用）
+      if (JSON.stringify(nx) !== JSON.stringify(stt)) { if (nj !== (r["需要人數"] || "")) store().update("cases", id, { "需要人數": nj }).catch(() => {}); const was = stt.slice(); stt.splice(0, stt.length, ...nx); store().update("cases", id, { "Crew 狀態": nx }).then(() => { dirty = true; return maybeDone(r, was, nx, need0); }).then(() => loadKind("cases", true)).catch(e => console.warn("還缺標籤沒更新", e)); } }
     const needShow = !needOf(r) && !stt.some(x => /缺\d+$/.test(x)) && !stt.includes("全部完成") && !ct.err ? `<span style="color:var(--muted)">還沒填需要幾人</span>` : needTagsHtml(stt);
     // 日期改了：Call Time 表格照新日期重排，已經排好的人留著
     const saveDates = async (x) => {
@@ -4489,6 +4497,12 @@
   document.addEventListener("DOMContentLoaded", () => { scanFill(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (/^(INPUT|TEXTAREA)$/.test(n.tagName)) noFill(n); else scanFill(n); } }))).observe(document.body, { childList: true, subtree: true }); });
   const dropHiddenFocus = () => { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && (!ae.offsetParent || ae.closest(".ie-ed:not(.open)"))) ae.blur(); };
   document.addEventListener("click", () => setTimeout(dropHiddenFocus, 0), true);
+  // 2026-12-03：還是會跳：點到輸入框以外的地方（按鈕、加減、勾選）就先把游標拿掉，畫面上沒有正在打字的欄位，截圖就不會跳密碼
+  document.addEventListener("touchstart", (e) => { const ae = document.activeElement, t = e.target;
+    if (!ae || !/^(INPUT|TEXTAREA)$/.test(ae.tagName) || !t || !t.closest || t === ae) return;
+    if (t.closest("input,textarea,select,label,.cb,.cb-list")) return;   // 下拉選單（場館、劇團）要靠游標還在才選得到
+    ae.blur(); }, { passive: true, capture: true });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) ae.blur(); } });
   document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-shot], .shotBtn, #shotLayer")) { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } }, true);
   // 常按的按鈕：點下去輕輕震一下（iPhone 只在「點一下」時允許）。之後要加，往這裡加選擇器
   const HAPTIC_SEL = [
@@ -6933,8 +6947,23 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         const n = m ? (zh[m[1]] || parseInt(m[1], 10) || 1) : 1;
         const setEnd = addDays(start, n - 1);
         const lines = [header];
+        // 2026-12-03：按天設定的案子照「還缺哪幾天、哪幾段」寫（例：11/30(一)裝台一天、12/1(二)早午兩段、12/6(日)拆台）
+        let gap = null; try { const nj = JSON.parse(unesc(r["需要人數"] || "") || "{}"); if (nj && nj.mode === "day" && Array.isArray(nj.gap) && nj.gap.length) gap = nj.gap; } catch (e) {}
+        if (gap) {
+          const dOf = (a) => { const m = String(a || "").match(/(\d{1,2})\s*\/\s*(\d{1,2})/); if (!m) return end; const d = new Date(start.getFullYear(), +m[1] - 1, +m[2]); if (d < addDays(start, -40)) d.setFullYear(d.getFullYear() + 1); return d; };
+          const ZH = ["", "一", "兩", "三"];
+          const setup = gap.filter(g => g.kind === "裝台"), strike = gap.filter(g => g.kind === "拆台");
+          for (let i = 0; i < setup.length;) {
+            const g = setup[i];
+            if (g.segs) { lines.push(`${dw(dOf(g.a))}${g.segs.join("")}${ZH[g.segs.length]}段`); i++; continue; }
+            let j = i; while (j + 1 < setup.length && !setup[j + 1].segs && +dOf(setup[j + 1].a) === +addDays(dOf(setup[j].a), 1)) j++;
+            lines.push(j === i ? `${dw(dOf(g.a))}裝台一天` : `${dw(dOf(g.a))} - ${dw(dOf(setup[j].a))}裝台${j - i + 1}天`); i = j + 1;
+          }
+          strike.forEach(g => lines.push(g.segs ? `${dw(dOf(g.a))}拆台${g.segs.join("")}${ZH[g.segs.length]}段` : `${dw(dOf(g.a))}拆台`));
+        } else {
         if (needSet) lines.push(n === 1 ? `${dw(start)}裝台` : `${dw(start)} - ${dw(setEnd)}裝台${n}天`);
         if (needStrike) lines.push(needSet ? `${dw(end)}拆台` : `${dw(end)} 拆台`);
+        }
         lines.push(`@${venue}`);
         { const load = pd(r["date:裝車時間:start"]); if (load) lines.push(`保留${md(load)}(${wk(load)})裝車`); }   // 有填裝車：裝拆也要保留
         out.push({ key: r.url + "#s", kind: "裝拆", tags: ss, title, header, td, url: r.url, cid, tour, venue, load: pd(r["date:裝車時間:start"]), start, end, setEnd, needSet, needStrike, plan, text: lines.join("\n") });

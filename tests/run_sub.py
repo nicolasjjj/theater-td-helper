@@ -210,6 +210,11 @@ async def main():
         sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
         assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":4}' in sv[0]
         await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await shot("13_day_table")
+        # 找人訊息：照還缺哪幾天、哪幾段寫
+        await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(3500)
+        msgs = await pg.evaluate("[...document.querySelectorAll('#list .card pre')].map(p=>p.textContent).filter(t=>/太陽/.test(t))"); print("FINDMSG", msgs)
+        assert msgs and "3/5(五)早午兩段" in msgs[0] and "3/8(一)拆台" in msgs[0], msgs
+        await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
         # 裝車按「不用」再按回「要」：那一列要回來
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(700)
         await pg.locator('.nd-tg[data-sk="裝車"]').first.click(); await pg.wait_for_timeout(2500)
