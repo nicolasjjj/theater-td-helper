@@ -42,9 +42,10 @@
         "人力分配": "全程1帶2，裝2天+拆台1帶6", "Crew 狀態": stat,
         ...(fill ? { "打卡": punchOf(s0, e0, l0), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
     };
-    await mk("上個月的戲（已結束）", day(-35), day(-29), day(-36), t1, ["全部完成"], true);
-    await mk("這週的戲（進場中）", day(mon), day(mon + 5), day(mon - 1), t1, ["全部完成"], true);
-    if (!solo()) await mk("下個月的戲（還在找人）", day(30), day(36), day(29), t2, ["全程缺1", "裝拆缺2"], false);
+    // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
+    await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 29), day(mon - 36), t1, ["全部完成"], true);
+    await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true);
+    if (!solo()) await mk("下個月的戲（還在找人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     return true;
   }
   async function removeSamples(onStep) {
