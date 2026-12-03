@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1339";</script>
+<script>window.TDH_VERSION="2026.12.03-1350";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -1524,7 +1524,7 @@
     }
     if (Object.keys(patch).length) await ops([{ op: "put", kind: rec.kind, id: rec.id, v: patch }]);
     T.snap.drop(k => k === SNAPK);
-    if (rec.kind === "cases" && T.cal && ["案名", "進場日期", "裝車時間", "裝車時刻", "裝車地點", "進場地點", "劇團", "人力分配", "我的出席", "職位"].some(f => f in patch)) T.cal.changed(rec.id);
+    if (rec.kind === "cases" && T.cal && ["案名", "進場日期", "裝車時間", "裝車時刻", "裝車地點", "進場地點", "劇團", "人力分配", "我的出席", "職位", "略過日期"].some(f => f in patch)) T.cal.changed(rec.id);
   }
   async function updateProps(pageId, props) {
     const rec = await recOf(pageId);
@@ -1715,10 +1715,10 @@
       extendedProperties: { private: { tdh: "1", cid, k: "load", l, t: lt } },
     });
     // 進場：我在的日子連成一段一段
-    const blocks = []; let cur = null;
+    const blocks = []; let cur = null; const skipD = new Set(T.offOf ? T.offOf(r) : []);
     for (let x = s, g = 0; x <= e && g < 120; x = plus(x, 1), g++) {
       const k = T.ctKey(`${md(x)} (`);
-      if (att.off.includes(k)) { cur = null; continue; }
+      if (att.off.includes(k) || skipD.has(x)) { cur = null; continue; }   // 2026-12-03：你不在的日子、自訂不用去的日子都不放進日曆
       if (cur) cur.e = x; else blocks.push(cur = { s: x, e: x });
     }
     const whole = blocks.length === 1 && blocks[0].s === s && blocks[0].e === e;
@@ -2713,7 +2713,7 @@
   :root[data-theme=dark]{--kc-red:#e5605a;--kc-olive:#9bbf3c;--kc-tea:#89674a;--kc-ink:#111}
   .nd-day,.nd-segs{border-left:5px solid var(--kc,transparent);padding-left:13px}
   .nd-sw{display:inline-flex;margin-top:5px;border:1.5px solid var(--line);border-radius:7px;overflow:hidden}.nd-sw button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;padding:2px 7px;cursor:pointer;min-height:0}.nd-sw button.on{background:var(--ink);color:var(--card)}.nd-dk small{font-size:11.5px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:2px;flex-wrap:wrap}.nd-segt{border:0;background:transparent;color:var(--accent);font:inherit;font-size:11.5px;font-weight:700;padding:0;cursor:pointer}.nd-dk .nd-tg.sm{margin-left:6px}.nd-kt:has(.nd-box){display:flex!important;align-items:center;height:15px;line-height:15px;margin-bottom:2px}.nd-kt .nd-tg.nd-box{display:block;flex:0 0 auto;align-self:center;width:13px;height:13px;margin:0 0 0 5px!important;box-sizing:border-box;-webkit-appearance:none;appearance:none;border:1.5px solid var(--kc,var(--line))!important;border-radius:3.5px!important;background:transparent;padding:0!important;min-height:0;cursor:pointer;position:relative}.nd-kt .nd-tg.nd-box::before{content:"";position:absolute;inset:-12px}.nd-kt .nd-tg.nd-box.on{background:var(--kc,var(--accent))}.nd-kt .nd-tg.nd-box.on::after{content:"";position:absolute;left:2px;top:1.5px;width:6px;height:3px;border-left:1.8px solid var(--kc-ink);border-bottom:1.8px solid var(--kc-ink);transform:rotate(-45deg)}.nd-kt{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--kc);line-height:1.2;margin-bottom:1px}
-  .nd-segs{display:flex;align-items:center;gap:6px;padding-bottom:9px;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-segs{flex-wrap:wrap;gap:6px 8px!important}.nd-segd .nd-y{display:none}.nd-segv{flex-direction:column;align-items:stretch!important;gap:5px!important;border:0!important;padding:0!important;margin:0!important;flex-wrap:nowrap!important}.nd-segv .nd-sgn{width:86px;font-size:12px;border-color:var(--kc,var(--accent))}.nd-segv .nd-sgn em{background:var(--kc,var(--accent));color:var(--kc-ink)}.nd-segv .nd-sgn.zero{border-color:var(--line)}.nd-segv .nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-segv .nd-sgn button{width:20px;padding:3px 0}.nd-segv .nd-sgn b{flex:1}.nd-segv .nd-sgn em{width:1.6em;padding:3px 0;text-align:center;flex:0 0 auto}.nd-dt{white-space:nowrap}.nd-dk:has(.nd-dt){flex:0 0 auto!important;min-width:7.6em}.nd-sgn{display:inline-flex;align-items:center;border:1.5px solid var(--accent);border-radius:9px;overflow:hidden;font-size:13px}.nd-sgn em{font-style:normal;font-weight:800;background:var(--accent);color:var(--accent-ink,#fff);padding:3px 7px}.nd-sgn button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;width:26px;padding:3px 0;cursor:pointer;min-height:0}.nd-sgn b{min-width:16px;text-align:center}.nd-sgn.zero{border-color:var(--line);opacity:.6}.nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .nd-segs{display:flex;align-items:center;gap:6px;padding-bottom:9px;margin-top:-4px;border-bottom:1px solid var(--line)}.nd-segs span{font-size:12px;color:var(--muted)}.nd-segs{flex-wrap:wrap;gap:6px 8px!important}.nd-segd .nd-y{display:none}button.nd-y{border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--muted);padding:6px 2px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;white-space:nowrap}button.nd-y.off{color:var(--accent);font-weight:700}.nd-segv{flex-direction:column;align-items:stretch!important;gap:5px!important;border:0!important;padding:0!important;margin:0!important;flex-wrap:nowrap!important}.nd-segv .nd-sgn{width:86px;font-size:12px;border-color:var(--kc,var(--accent))}.nd-segv .nd-sgn em{background:var(--kc,var(--accent));color:var(--kc-ink)}.nd-segv .nd-sgn.zero{border-color:var(--line)}.nd-segv .nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-segv .nd-sgn button{width:20px;padding:3px 0}.nd-segv .nd-sgn b{flex:1}.nd-segv .nd-sgn em{width:1.6em;padding:3px 0;text-align:center;flex:0 0 auto}.nd-dt{white-space:nowrap}.nd-dk:has(.nd-dt){flex:0 0 auto!important;min-width:7.6em}.nd-sgn{display:inline-flex;align-items:center;border:1.5px solid var(--accent);border-radius:9px;overflow:hidden;font-size:13px}.nd-sgn em{font-style:normal;font-weight:800;background:var(--accent);color:var(--accent-ink,#fff);padding:3px 7px}.nd-sgn button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;width:26px;padding:3px 0;cursor:pointer;min-height:0}.nd-sgn b{min-width:16px;text-align:center}.nd-sgn.zero{border-color:var(--line);opacity:.6}.nd-sgn.zero em{background:transparent;color:var(--muted)}.nd-sg{border:1.5px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;border-radius:8px;padding:2px 10px;cursor:pointer}.nd-sg.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
   .nd-row.nd-day:has(+ .nd-segs){border-bottom:0}
   .mg-tag.nd-chk{display:inline-flex;align-items:center;gap:8px;border:0!important;background:transparent!important;color:var(--ink)!important;padding:4px 2px!important;font-weight:600}.mg-tag.nd-chk i{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.mg-tag.nd-chk.on i{background:var(--accent);border-color:var(--accent)}.mg-tag.nd-chk.on i::after{content:"";width:10px;height:5px;border-left:2.5px solid var(--accent-ink,#fff);border-bottom:2.5px solid var(--accent-ink,#fff);transform:translateY(-1px) rotate(-45deg)}
   .kv.ie[data-ie="load"] .pen{display:none}.kv.ie[data-ie="load"] .nd-chk{font-size:inherit!important;font-weight:inherit!important;padding-left:0!important;padding-right:0!important;border:0!important;background:transparent!important}.ie-quick{float:right;border:0;background:transparent;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:0;cursor:pointer;min-height:0}
@@ -3199,7 +3199,7 @@
     const flushAuto = async () => {
       const open = body.querySelector(".ie-ed.open"), key = open && open.dataset.ied, spec = key && IE[key];
       if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; autoP = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
-      if (!autoDirty) return; autoDirty = false;
+      if (!autoDirty && !ndReboard) return; autoDirty = false; ndReboard = false;
       try { await autoP; } catch (x) {}
       await loadKind(kind, true); if (T.toast) T.toast("已自動儲存"); keepScroll = true; reBoard && reBoard();
     };
@@ -3425,6 +3425,9 @@
   const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・那天只有某幾段要人，或早午晚人數不同：切到「某幾段」，早、午、晚分開調，0 就是那段不用人\n・有人只來部分時段：每一段分開算，不同的人可以補不同的洞（實際出缺席照打卡）\n・第一天一定是裝台；之後人數比最少那天多的算裝台，最少的那天開始是彩排 / 演出\n・中間有不用去的日子：空檔前照上面判斷，空檔後都是彩排 / 演出；後面只剩最後一天就是只去拆台\n・每天都缺的算「全程缺」，裝台、拆台多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・裝車、卸車這一檔不用就取消勾選";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
+  // 2026-12-03：「1帶N」點一下換成「留N人」＝那天你不在（只留 Crew），跟 Call Time 點自己那格的「不在」是同一件事
+  let ndOff = new Set(), ndReboard = false;   // ndReboard：改了你在不在，關掉編輯框要重畫 Call Time
+  const ndY = (keys, n) => n ? `<button type="button" class="nd-y${keys.split("|").every(k => ndOff.has(k)) ? " off" : ""}" data-td="${esc(keys)}" aria-label="點一下切換你那天在不在">${keys.split("|").every(k => ndOff.has(k)) ? `留${n}人` : `1帶${n}`}</button>` : "";
   const ndStep = (n, attrs) => `<div class="nd-st"${attrs}><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>`;
   // 按天設定：每一天一列（中間設定一樣的幾天併成一列，點日期展開）
   function needDayHtml(need, calc, rows, open) {
@@ -3460,12 +3463,12 @@
       const cur = it.info.reduce((a, x) => Math.max(a, x.cur || 0), 0), sh = it.info.reduce((a, x) => Math.max(a, x.short || 0), 0);
       const sw = `<span class="nd-sw"><button type="button" class="nd-segt${it.simple ? " on" : ""}" data-keys="${esc(keys)}" data-to="all">整天</button><button type="button" class="nd-segt${it.simple ? "" : " on"}" data-keys="${esc(keys)}" data-to="seg">某幾段</button></span>`;
       const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${ld || it.kind === "拆台" ? "" : sw}</span>`;
-      if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(it.v === undefined || it.v === null ? "–" : +it.v, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
+      if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(it.v === undefined || it.v === null ? "–" : +it.v, "")}${ndY(keys, +it.v || 0)}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
       // 只來某幾段：一個人數＋勾哪幾段要人（例如第四天只有早午）；每一段都要湊滿這個人數
       // 2026-12-03：早、午、晚每一段都可以自己調人數（0＝那段不用人）；上面的人數＝三段一起加減
       const n = T.dayTot(it.v);
       // 2026-12-03：分段時拿掉上面的大按鈕，只調下面三段；缺人看缺最多的那一段
-      return `<div class="nd-row nd-day nd-segd" data-keys="${esc(keys)}"${kc}>${head}<div class="nd-segs nd-segv" data-keys="${esc(keys)}">${T.DAY_SEG.map(x => { const c = +(it.v[x] || 0); return `<span class="nd-sgn${c ? "" : " zero"}" data-s="${x}"><em>${x}</em><button type="button" data-d="-1" aria-label="${x}減少">−</button><b>${c}</b><button type="button" data-d="1" aria-label="${x}增加">＋</button></span>`; }).join("")}</div>${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`;   // 早午晚直的三行，放在原本大按鈕的位置
+      return `<div class="nd-row nd-day nd-segd" data-keys="${esc(keys)}"${kc}>${head}<div class="nd-segs nd-segv" data-keys="${esc(keys)}">${T.DAY_SEG.map(x => { const c = +(it.v[x] || 0); return `<span class="nd-sgn${c ? "" : " zero"}" data-s="${x}"><em>${x}</em><button type="button" data-d="-1" aria-label="${x}減少">−</button><b>${c}</b><button type="button" data-d="1" aria-label="${x}增加">＋</button></span>`; }).join("")}</div>${ndY(keys, n)}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`;   // 早午晚直的三行，放在原本大按鈕的位置
     })())).join("");
   }
   function needAutoHtml(need, calc, stt, rows, open) {
@@ -3498,6 +3501,7 @@
         if (k === "裝車" || k === "卸車") n = need[k] || 0; else if (k === "拆台") n = (need["全程"] || 0) + (need["拆台"] || 0); else if (isD(r.a)) { n = (need["全程"] || 0) + (di < sd ? (need["裝台"] || 0) : 0); di++; }
         if (n) need.days[k] = n; }); };   // 2026-12-03：算出來是 0 的不填，顯示「–」
     if (need.mode !== "day") { need.mode = "day"; fillDays(); }   // 舊的按類型設定：打開時換算成每一天
+    ndOff = new Set(ctx.att ? ctx.att().off.filter(k => { const a = ctx.att(); return !T.subAt(a, k); }) : []);
     const full = () => { const o = Object.assign({}, need); if (need.skip.length) o.skip = need.skip; if (need.mode) o.mode = need.mode; if (Object.keys(need.days).length) o.days = need.days; return o; };
     const other = () => [...root.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag);
     const draw = (stt) => {
@@ -3515,6 +3519,8 @@
             T.DAY_SEG.forEach(x => { o[x] = on.length ? (on.includes(x) ? Math.max(d < 0 ? 1 : 0, Math.min(30, (+v[x] || 0) + d)) : 0) : Math.max(0, d); });   // 有要人的那幾段一起加減（減到 1 為止，要 0 就單獨調那一段）
             need.days[k] = o; } else if (v === undefined || v === null) { if (d > 0) need.days[k] = 1; } else need.days[k] = Math.max(0, Math.min(30, (+v || 0) + d)); });   // 還沒填（–）：按＋從 1 開始
           if (T.haptic) T.haptic(); draw(other()); });
+        root.querySelectorAll(".nd-y[data-td]").forEach(b => b.onclick = async (e) => { e.stopPropagation(); if (!ctx.setOff) return; const keys = b.dataset.td.split("|"), off = !keys.every(k => ndOff.has(k));
+          keys.forEach(k => off ? ndOff.add(k) : ndOff.delete(k)); if (T.haptic) T.haptic(); draw(other()); try { await ctx.setOff(keys, off); } catch (x) { if (T.toast) T.toast("沒有存成功"); } });
         root.querySelectorAll('.nd-sgn button').forEach(b => b.onclick = () => { const keys = b.closest(".nd-segs").dataset.keys.split("|"), x = b.closest(".nd-sgn").dataset.s, d = +b.dataset.d;
           keys.forEach(k => { const v = need.days[k]; if (typeof v !== "object" || !v) return; need.days[k] = Object.assign({}, v, { [x]: Math.max(0, Math.min(30, (+v[x] || 0) + d)) }); });
           if (T.haptic) T.haptic(); draw(other()); });
@@ -3689,7 +3695,10 @@
       ${isCrew ? "" : `<div class="mg-h">人力需求</div><div class="mg-card mg-kvs">
         ${ieRow("plan", `筆記${T.help("隨手記製作給的人力安排，例如「全程1帶2，裝2天+拆台1帶6」。實際每天要幾個人，在下面「每天要幾個人」設定，缺人標籤照那邊算。")}`, r["人力分配"] ? esc(r["人力分配"]).replace(/\n/g, "<br>") : "", { editor: () => `<textarea id="ie_v" rows="3" placeholder="例如：全程1帶2，裝2天+拆台1帶6">${esc(r["人力分配"] || "")}</textarea>`, read: (b) => ({ "人力分配": b.querySelector("#ie_v").value.trim() }) })}
         ${ct.err ? ieRow("need", "還缺", needShow, { auto: true, editor: () => `<div class="ie-need">${needEditor(stt)}</div>`, bind: (b) => bindNeed(b), read: (b) => { const tg = [...b.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag); return { "Crew 狀態": tg.length ? tg : ["尚未開始"] }; } })
-          : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
+          : ieRow("need", `還缺${T.help(NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt,
+            att: () => T.attOf(r), setOff: async (keys, off) => { const att = T.attOf(r); let o = att.off.filter(k => !keys.includes(k)); if (off) o = o.concat(keys); const subs = Object.assign({}, att.subs || {}); keys.forEach(k => { if (!off) delete subs[k]; });
+              const js = o.length || att.sub ? JSON.stringify(Object.assign({ off: o, sub: att.sub }, Object.keys(subs).length ? { subs } : {})) : ""; if (js === (r["我的出席"] || "")) return; await store().update("cases", id, { "我的出席": js }); r["我的出席"] = js; dirty = true; ndReboard = true;
+              if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, o, att.off).catch(() => {}); } }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => { const sb = (T.subAt(T.attOf(r), T.ctKey(x.a)) || {}).name; return splitNames(x.b).filter(n => n !== ME && n !== sb); }, meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; }, isCrew || !Object.keys(need0).length || stt.includes("全部完成") ? null : (() => { const per = T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r)).rows; return (x, i) => { const g = per[i]; if (!g) return null; const k = T.ctKey(x.a), on = !att.off.includes(k) || att.sub ? 1 : 0; return { cur: g.cur + on, tot: g.tot + on, short: g.short }; }; })())}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;

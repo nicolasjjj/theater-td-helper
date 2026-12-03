@@ -43,10 +43,10 @@
       extendedProperties: { private: { tdh: "1", cid, k: "load", l, t: lt } },
     });
     // 進場：我在的日子連成一段一段
-    const blocks = []; let cur = null;
+    const blocks = []; let cur = null; const skipD = new Set(T.offOf ? T.offOf(r) : []);
     for (let x = s, g = 0; x <= e && g < 120; x = plus(x, 1), g++) {
       const k = T.ctKey(`${md(x)} (`);
-      if (att.off.includes(k)) { cur = null; continue; }
+      if (att.off.includes(k) || skipD.has(x)) { cur = null; continue; }   // 2026-12-03：你不在的日子、自訂不用去的日子都不放進日曆
       if (cur) cur.e = x; else blocks.push(cur = { s: x, e: x });
     }
     const whole = blocks.length === 1 && blocks[0].s === s && blocks[0].e === e;

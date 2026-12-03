@@ -187,6 +187,10 @@ async def main():
         await plus(1, 2); await plus(2, 2)   # 3/6、3/7 每天分開列
         await plus(3, 2)   # 3/8 最後一天演出
         await plus(4, 8)   # 拆台
+        # 「1帶N」點一下 → 「留N人」（那天你不在），Call Time 你那格標不在
+        y = pg.locator('.nd-day:not(.nd-segd) button.nd-y[data-td]').nth(0); t0 = await y.inner_text(); await y.click(); await pg.wait_for_timeout(1500); t1 = await pg.locator('.nd-day:not(.nd-segd) button.nd-y[data-td]').nth(0).inner_text(); print("TDTOGGLE", t0, "->", t1); assert t0.startswith("1帶") and t1.startswith("留")
+        att = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => rs.find(r => r.id === id)['我的出席'])", cid2); print("ATT", att); assert '"off"' in att
+        await pg.locator('.nd-day:not(.nd-segd) button.nd-y[data-td]').nth(0).click(); await pg.wait_for_timeout(1500)
         await pg.wait_for_timeout(400); await shot("12_daymode")
         nb = await pg.inner_text('.kv.ie[data-ie="need"] > b'); print("DAYTAGS", nb.replace("\n"," / "))
         assert "裝台缺1" in nb and "拆台缺5" in nb and "演出" not in nb, nb
