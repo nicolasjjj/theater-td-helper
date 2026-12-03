@@ -102,7 +102,7 @@
   .bar{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))!important;padding-bottom:10px!important;z-index:13}
   .tdh-menu{flex:0 0 auto;width:38px;height:38px;margin:0 4px 0 -8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
   .tdh-menu:active{background:var(--line)}
-  #drSync,.acct:has(#drAcct){display:none!important}   /* 2026-12-03：選單不放 Google 帳號和「資料更新於」（帳號在設定最上面） */
+  #drSync,.tdh-drawer .accm{display:none!important}.tdh-drawer .acct{border-top:0;margin-top:2px}.tdh-drawer .acc{cursor:default;padding:6px 10px}.tdh-drawer .acc img,.tdh-drawer .acc i{width:28px!important;height:28px!important;font-size:13px}.tdh-drawer .acc b{font-size:13.5px}.tdh-drawer .acct.open .acc{background:transparent}   /* 2026-12-03：選單最下面只簡單顯示 Google 帳號（登出在設定）；不放「資料更新於」 */
   .tdh-gearh{flex:0 0 auto;width:38px;height:38px;margin:0 -4px 0 8px;border:0;background:transparent;color:var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.tdh-gearh:active{background:var(--line)}.tdh-gearh.fb-inb{margin-right:0}.mg-row .mg-gear{margin-left:8px}
   body.tdh-d header{justify-content:flex-start!important;gap:2px}
   body.tdh-d header h1{flex:1;min-width:0}
@@ -251,7 +251,7 @@
     drawer.querySelector("[data-fill]").onclick = () => { closeDrawer(); T.forms && T.forms.hub(); };
     drawer.querySelector("[data-new]").onclick = () => show("cases", { add: true });
     if (drawer.querySelector("#drAcct")) {
-      drawer.querySelector("#drAcct").onclick = () => drawer.querySelector(".acct").classList.toggle("open");
+      drawer.querySelector("#drAcct").onclick = () => {};   // 只顯示，不展開
       drawer.querySelector("#drOut").onclick = () => T.logout && T.logout();
       const im = drawer.querySelector("#drAcct img"); if (im) im.onerror = () => { im.replaceWith(Object.assign(document.createElement("i"), { textContent: (T.cfg.gName || T.cfg.gEmail || "?").slice(0, 1).toUpperCase() })); };
     }
