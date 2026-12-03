@@ -317,7 +317,9 @@
   .mg-act .pri{background:var(--accent);color:var(--accent-ink)}.mg-act .dan{background:transparent;border:1px solid var(--line);color:var(--tdh-dan);font-weight:500}
   .mg-err{color:var(--tdh-dan);font-size:13px;margin-top:8px}
   .mg-rt{display:inline-block;vertical-align:2px;font-size:11px;font-weight:700;line-height:1;padding:4px 6px;border-radius:6px;margin-right:7px;background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
-  .mg-rt.c{color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--muted)}
+  .mg-rt.c{color:#e6338a;box-shadow:inset 0 0 0 1.5px #e6338a}   /* 2026-12-03：Crew 的案子用亮粉紅，跟自己帶的（主色綠）分開 */
+  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .mg-rt.c{color:#ff5fae;box-shadow:inset 0 0 0 1.5px #ff5fae}}
+  :root[data-theme=dark] .mg-rt.c{color:#ff5fae;box-shadow:inset 0 0 0 1.5px #ff5fae}
   .mg-sub{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
   .mg-sub button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
   .mg-sub button.on{background:var(--sel);border-color:var(--accent);color:var(--accent);font-weight:700}
