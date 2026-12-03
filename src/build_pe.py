@@ -469,12 +469,12 @@ for _a, _b in [('.tag.c-purple{background:#7a5aa8}', '.tag.c-purple{background:#
     h = h.replace(_a, _b, 1)
 
 # 2026-12-02 找人頁案子卡片：裝車改橄欖綠
-for _a, _b in [('  .tag.c-cyan{background:#0aa3b5}', '  .tag.c-olive{background:#6b8e23}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-olive{background:#9bbf3c}}\n  :root[data-theme=dark] .tag.c-olive{background:#9bbf3c}\n  .tag.c-cyan{background:#0aa3b5}')]:
+for _a, _b in [('  .tag.c-cyan{background:#0aa3b5}', '  .tag.c-olive{background:#7a9e2e}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-olive{background:#9bbf3c}}\n  :root[data-theme=dark] .tag.c-olive{background:#9bbf3c}\n  .tag.c-cyan{background:#0aa3b5}')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
 
 # 2026-12-02 找人頁案子卡片：拆台改紅色（跟裝拆的黃橘分開）
-for _a, _b in [('  .tag.c-olive{background:#6b8e23}', '  .tag.c-red{background:#cf3a32}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-red{background:#e5605a}}\n  :root[data-theme=dark] .tag.c-red{background:#e5605a}\n  .tag.c-olive{background:#6b8e23}')]:
+for _a, _b in [('  .tag.c-olive{background:#7a9e2e}', '  .tag.c-red{background:#cf3a32}\n  @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tag.c-red{background:#e5605a}}\n  :root[data-theme=dark] .tag.c-red{background:#e5605a}\n  .tag.c-olive{background:#7a9e2e}')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
 
@@ -544,7 +544,7 @@ for _a, _b in [('      if (target && c.slots) { const k = window.__tdh.ctKey(row
     h = h.replace(_a, _b, 1)
 
 # 2026-12-03：卸車改奶茶棕（深色黑字）
-for _a, _b in [('  .tag.c-magenta{background:#c03a8e}', '  .tag.c-tea{background:#5a3f2c}'), (':root:not([data-theme=light]) .tag.c-magenta{background:#d95aa8}', ':root:not([data-theme=light]) .tag.c-tea{background:#89674a;color:#111}'), (':root[data-theme=dark] .tag.c-magenta{background:#d95aa8}', ':root[data-theme=dark] .tag.c-tea{background:#89674a;color:#111}')]:
+for _a, _b in [('  .tag.c-magenta{background:#c03a8e}', '  .tag.c-tea{background:#8a6c55}'), (':root:not([data-theme=light]) .tag.c-magenta{background:#d95aa8}', ':root:not([data-theme=light]) .tag.c-tea{background:#89674a;color:#111}'), (':root[data-theme=dark] .tag.c-magenta{background:#d95aa8}', ':root[data-theme=dark] .tag.c-tea{background:#89674a;color:#111}')]:
     assert h.count(_a) == 1, _a; h = h.replace(_a, _b, 1)
 
 # 2026-12-03：「人都找齊了」改成「全部找齊」
