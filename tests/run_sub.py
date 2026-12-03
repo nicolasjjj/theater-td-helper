@@ -222,6 +222,11 @@ async def main():
         l0 = await pg.evaluate("[...document.querySelectorAll('.nd-day .nd-dk')].map(x=>x.textContent)"); print("LOADBACK", l0); assert l0 and l0[0].startswith("裝車"), l0
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(2500)
         t0 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("LOADBACK_CT", t0); assert "3/4 (四) 裝車" in t0, t0
+        # 人力需求裡「不用裝車」→ 再勾提早裝車，表格要出現裝車
+        await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(x => x.id === id); const n = JSON.parse(r['需要人數']); n.skip = ['裝車']; return window.__tdh.store().update('cases', id, { '需要人數': JSON.stringify(n), '裝車時間': null }); })", cid2)
+        await pg.reload(); await pg.wait_for_timeout(3500); await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
+        await pg.locator('.kv.ie[data-ie="load"]').click(); await pg.wait_for_timeout(3500)
+        tl = await pg.evaluate("[...document.querySelectorAll('.mg-ct td.d')].map(t=>t.textContent)"); print("LOAD_UNSKIP", tl); assert tl[0].endswith("裝車"), tl
         # 前一天裝車：勾選，日期自己算
         ck = lambda: pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"] .nd-chk').classList.contains('on')")
         assert await ck()

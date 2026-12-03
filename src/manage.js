@@ -1135,7 +1135,9 @@
     const prevDay = (() => { if (!d.start) return ""; const x = new Date(d.start + "T00:00:00"); x.setDate(x.getDate() - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; })();
     // 2026-12-03：前一天裝車改成勾選，日期自己算（進場日期的前一天）
     const ldOn = !!ld.start && ld.start !== d.start;
-    const loadRow = ieRow("load", "提早裝車", `<span class="mg-tag nd-chk${ldOn ? " on" : ""}"><i></i>${ldOn ? esc(md(ld.start)) + (ld.start !== prevDay ? "（不是進場前一天，點一下改回前一天）" : "") : `<span style="color:var(--muted);font-weight:500">${prevDay ? esc(md(prevDay)) + " 要裝車就勾" : "先填進場日期"}</span>`}</span>`, { toggle: async () => { if (!prevDay) throw new Error("先填進場日期"); const on = ldOn && ld.start === prevDay; await saveDates(on ? { "裝車時間": null, "裝車時刻": "" } : { "裝車時間": { start: prevDay } }); } });
+    const loadRow = ieRow("load", "提早裝車", `<span class="mg-tag nd-chk${ldOn ? " on" : ""}"><i></i>${ldOn ? esc(md(ld.start)) + (ld.start !== prevDay ? "（不是進場前一天，點一下改回前一天）" : "") : `<span style="color:var(--muted);font-weight:500">${prevDay ? esc(md(prevDay)) + " 要裝車就勾" : "先填進場日期"}</span>`}</span>`, { toggle: async () => { if (!prevDay) throw new Error("先填進場日期"); const on = ldOn && ld.start === prevDay;
+      if (!on) { const nd = needOf(r); if (nd && Array.isArray(nd.skip) && nd.skip.includes("裝車")) { nd.skip = nd.skip.filter(k => k !== "裝車"); const nj = JSON.stringify(nd); await store().update("cases", id, { "需要人數": nj }); r["需要人數"] = nj; } }   // 2026-12-03：勾提早裝車＝要裝車，人力需求裡之前選「不用裝車」的取消
+      await saveDates(on ? { "裝車時間": null, "裝車時刻": "" } : { "裝車時間": { start: prevDay } }); } });
     // 勾了前一天裝車：底下多一格只填時間跟地點（日期已經自動算好）
     const loadRow2 = ldOn ? ieRow("loadt", "裝車時間", lt ? esc(lt) : "", { editor: () => `<label>幾點（可以空白）${ieIn("ie_lt", lt, "", "time")}</label>`, read: (b) => ({ "裝車時刻": v(b, "#ie_lt") }) })
       + ieRow("loadp", "裝車地點", r["裝車地點"] ? esc(r["裝車地點"]) : "", { editor: () => `<label>裝車地點${ieIn("ie_lp", r["裝車地點"], "沒有就空白")}</label>`, read: (b) => ({ "裝車地點": v(b, "#ie_lp") }) }) : "";   // 勾了提早裝車才出現；時間、地點分開
