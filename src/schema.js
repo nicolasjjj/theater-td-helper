@@ -93,9 +93,10 @@
   // 裝台＝前面人數比最後一個演出天多的那幾天；其他進場日＝演出；拆台、裝車、卸車照列名
   function dayKinds(need, rows, isDay) {
     const days = need.days || {}, dr = rows.filter(r => isDay(r.a));
-    // 2026-12-03：照順序看，某一天人數比前一天少，那天開始就是演出天；在那之前都算裝台（一天一天填下來就會跟著變）
-    const tot = (r) => dayTot(days[ctKey(r.a)]), setup = new Set();
-    for (let i = 0; i < dr.length; i++) { if (i > 0 && tot(dr[i]) < tot(dr[i - 1])) break; setup.add(dr[i]); }
+    // 2026-12-03：演出天的人數一定最少；裝台可能一天比一天少，但不會少於演出天
+    // → 從第一天往下，人數比「最少的那天」多的都算裝台，碰到最少的那天開始就是演出天（還沒填的算 0，一天一天填下來會跟著變）
+    const tot = (r) => dayTot(days[ctKey(r.a)]), setup = new Set(), low = dr.length ? Math.min(...dr.map(tot)) : 0;
+    dr.forEach((r, i) => { if (i === 0 || (setup.has(dr[i - 1]) && tot(r) > low)) setup.add(r); });   // 第一天一定是裝台
     return (r) => { const k = ctKey(r.a); return k === "裝車" || k === "卸車" || k === "拆台" ? k : isDay(r.a) ? (setup.has(r) ? "裝台" : "演出") : ""; };
   }
   function needCalcDay(need, rows, names, slotOf, isFull, isDay) {
