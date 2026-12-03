@@ -38,18 +38,20 @@
     };
     // 2026-12-03：人力需求用按天設定（裝台、拆台、裝卸車 3 人，演出 2 人），標籤照 Call Time 算出來，不寫死
     const needOf = (rows) => { const days = {}; rows.forEach(([a], i) => { const k = T.ctKey(a), isSet = i <= 2 && !/裝車/.test(a); days[k] = /裝車|卸車|拆台/.test(a) || isSet ? 3 : 2; }); return { mode: "day", days, skip: [] }; };
-    const mk = async (title, s0, e0, l0, troupe, _stat, fill) => {
+    const mk = async (title, s0, e0, l0, troupe, _stat, fill, part) => {
       const big = (a, i, arr) => i === 0 || i === arr.length - 1 || i <= 2 || /拆台/.test(a);
       const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
       const need = needOf(rows);
-      let stat = _stat; try { const c = T.needCalc(need, rows.map(([a, b]) => ({ a, b: [T.cfg.tdName, b].filter(Boolean).join("、") })), {}, "", { all: [(T.cfg.tdName || "").trim()], byKey: {} }); stat = T.needTags([], c.short, need); } catch (e) {}
+      // 示範「某幾段」：裝台第二天早午 3 人、晚上 2 人，林大偉那天只來早午
+      let slots = {}; if (part && !solo()) { const k = T.ctKey(rows[2][0]); need.days[k] = { "早": 3, "午": 3, "晚": 2 }; slots = { [N[2]]: { [k]: "早午" } }; }
+      let stat = _stat; try { const c = T.needCalc(need, rows.map(([a, b]) => ({ a, b: [T.cfg.tdName, b].filter(Boolean).join("、") })), slots, "", { all: [(T.cfg.tdName || "").trim()], byKey: {} }); stat = T.needTags([], c.short, need); } catch (e) {}
       await st.create("cases", { "案名": TAG + title, "職位": solo() ? "Crew" : "負責人", "找我的人": solo() ? TAG + "李技術" : "", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
-        "人力分配": "裝台、拆台、裝卸車 3 人，演出 2 人", "需要人數": solo() ? "" : JSON.stringify(need), "Crew 狀態": solo() ? _stat : stat,
+        "人力分配": "裝台、拆台、裝卸車 3 人，演出 2 人", "需要人數": solo() ? "" : JSON.stringify(need), ...(Object.keys(slots).length ? { "Crew 時段": JSON.stringify(slots) } : {}), "Crew 狀態": solo() ? _stat : stat,
         ...(fill ? { "打卡": punchOf(s0, e0, l0), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
     };
     // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
     await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 29), day(mon - 36), t1, ["全部完成"], true);
-    await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true);
+    await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
     if (!solo()) await mk("下個月的戲（還在找人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     return true;
   }
