@@ -46,12 +46,18 @@
     if (!ok()) { if (T.DISCORD_URL) window.open(T.DISCORD_URL, "_blank", "noopener"); return; }
     const files = [];
     const { ov, close } = sheet(`<div class="ak-hd"><h3>回報問題・調整功能</h3><button type="button" class="fb-x">取消</button></div>
-      <div class="ak-body fb-body"><textarea class="fb-t" rows="6" placeholder="遇到什麼問題、哪裡怪怪的、想要怎麼改，都可以直接寫。\n例如：在「進場日期」按完成之後，Call Time 表格沒有更新。"></textarea>
+      <div class="ak-body fb-body"><div class="fb-t" contenteditable="plaintext-only" role="textbox" aria-multiline="true" spellcheck="false" data-ph="遇到什麼問題、哪裡怪怪的、想要怎麼改，都可以直接寫。&#10;例如：在「進場日期」按完成之後，Call Time 表格沒有更新。"></div>
       <div class="fb-files"></div>
       <label class="fb-add"><input type="file" accept="image/*,video/*" multiple hidden>＋ 附上截圖或螢幕錄影</label>
       <div class="fb-note">會一起送出：App 版本、目前在哪一頁、手機型號，方便我找問題。</div></div>
       <button type="button" class="ak-done fb-go">送出</button>`);
+    // 2026-12-03：iPhone 只要畫面上有 textarea 在打字，截圖就會跳「要使用密碼登入…嗎？」→ 改用可編輯的 div，iPhone 不會把它當成登入欄位
     const ta = ov.querySelector(".fb-t"), list = ov.querySelector(".fb-files"), go = ov.querySelector(".fb-go");
+    if (ta.contentEditable !== "plaintext-only") ta.contentEditable = "true";   // 舊瀏覽器不支援純文字模式
+    const txt = () => (ta.innerText || "").replace(/\u00a0/g, " ");
+    const syncPh = () => ta.classList.toggle("has", !!txt().trim());
+    ta.addEventListener("input", syncPh);
+    ta.addEventListener("paste", (e) => { if (ta.contentEditable === "plaintext-only" || !e.clipboardData) return; e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); });
     const draw = () => { list.innerHTML = files.map((f, i) => `<div class="fb-f">${/^image/.test(f.type) ? `<img src="${f.url}" alt="">` : `<span class="fb-vid">▶</span>`}<small>${esc(f.name || (/^video/.test(f.type) ? "螢幕錄影" : "截圖"))}・${(f.size / 1048576).toFixed(1)} MB</small><button type="button" data-i="${i}" aria-label="拿掉">✕</button></div>`).join("");
       list.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const f = files.splice(+b.dataset.i, 1)[0]; if (f && f.url) URL.revokeObjectURL(f.url); draw(); }); };
     ov.querySelector(".fb-add input").onchange = async (e) => {
@@ -64,7 +70,7 @@
     };
     ov.querySelector(".fb-x").onclick = close;
     go.onclick = async () => {
-      const text = ta.value.trim();
+      const text = txt().trim();
       if (!text && !files.length) { ta.focus(); toast("寫一點內容，或附上截圖"); return; }
       go.disabled = true; go.textContent = "送出中…";
       try {
@@ -84,7 +90,7 @@
         try { T.track && T.track("feedback_sent", { files: files.length, chars: text.length }); } catch (e) {}
       } catch (e) { go.disabled = false; go.textContent = "送出"; toast("沒有送出去：" + ((e && e.message) || e)); }
     };
-    setTimeout(() => ta.focus(), 300);
+    // 不自動跳鍵盤：打開時常常是要先截圖，畫面上沒有游標就不會跳密碼
   }
 
   // ---------- 冠佑：收件匣 ----------
@@ -130,9 +136,11 @@
   const css = document.createElement("style");
   css.textContent = `
   .ak-ov.fb-ov{z-index:10060}   /* 在設定頁上面也要蓋得過去 */
-  .fb-ov .ak-hd{margin-bottom:14px}
-  .fb-body{display:flex;flex-direction:column;gap:10px;overflow:auto}
-  .fb-t{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.6;padding:12px;resize:vertical;min-height:140px}
+  .fb-ov .ak-hd{margin-bottom:8px}
+  .fb-body{display:flex;flex-direction:column;gap:10px;overflow:auto;padding:4px 3px 3px;margin:0 -3px}   /* 留一點邊，框框聚焦的外框才不會被切掉 */
+  .fb-t{width:100%;box-sizing:border-box;flex:0 0 auto;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.6;padding:12px;min-height:140px;max-height:40vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;outline:none;-webkit-user-select:text;user-select:text;cursor:text}
+  .fb-t:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  .fb-t{position:relative}.fb-t:not(.has)::before{content:attr(data-ph);position:absolute;left:12px;right:12px;top:12px;color:var(--muted);white-space:pre-wrap;pointer-events:none}
   .fb-add{display:block;text-align:center;border:1.5px dashed var(--line);border-radius:14px;padding:12px;color:var(--accent);font-weight:700;cursor:pointer}
   .fb-files{display:flex;flex-direction:column;gap:8px}.fb-files:empty{display:none}
   .fb-f{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--bg)}

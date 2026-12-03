@@ -89,6 +89,8 @@ async def main():
             await pg.wait_for_timeout(1000)
         await pg.click('.tdh-tabbar [data-t="find"]'); await pg.wait_for_timeout(2500)
         await pg.click('.tdh-menu'); await pg.wait_for_timeout(700); await pg.click('#drComm'); await pg.wait_for_timeout(800)
+        print("AUTOFOCUS", await pg.evaluate("document.activeElement.className"))
+        await shot("fb_empty"); await pg.click('.fb-t'); await shot("fb_focus")
         await pg.fill('.fb-t', '進場日期按完成之後表格沒更新')
         import base64
         png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
