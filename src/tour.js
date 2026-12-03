@@ -75,7 +75,8 @@
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的日期、地點、Call你的人，點一下就到。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n最下面是「設定」。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。"],
+      [".tdh-gearh, #mgGear", "右上角齒輪是設定", "你的名字、職稱、外觀，還有重看教學、刪掉【測試】資料，都在這裡。"],
       [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
@@ -83,7 +84,8 @@
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「資料庫」：劇團、Crew、場館。"],
+      [".tdh-gearh, #mgGear", "右上角齒輪是設定", "你的名字、職稱、外觀，還有重看教學、刪掉【測試】資料，都在這裡。"],
       [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
     ],
     news: () => [
@@ -362,7 +364,7 @@
     if (document.querySelector(".tdh-rewatch")) return;
     const el = document.createElement("div"); el.className = "tdh-tour tdh-rewatch";
     el.innerHTML = `<div class="tt-card"><h2>之後想看再看</h2>
-      <p>教學都先幫你關掉了，不會再自動跳出來。想看的時候，按頁面標題旁的「?」，或到左上角 ☰ →「設定」→「再看一次使用教學」。</p>
+      <p>教學都先幫你關掉了，不會再自動跳出來。想看的時候，按頁面標題旁的「?」，或按右上角齒輪（設定）→「再看一次使用教學」。</p>
       <div class="tt-btns" style="margin-top:18px"><button type="button" class="tt-next">知道了</button></div></div>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("in"));
     try { T.track && T.track("tour_rewatch_tip_shown", {}); } catch (e) {}
