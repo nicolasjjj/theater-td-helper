@@ -451,7 +451,7 @@
     document.body.appendChild(tip);
     const arc = tip.querySelector(".arc"), arw = tip.querySelector(".arw");
     const TH = 78, REST = 64;   // 拉超過 TH 放開就更新；更新時畫面停在 REST
-    let y0 = null, dy = 0, busy = false, ready = false, kids = [];
+    let y0 = null, x0 = 0, dy = 0, busy = false, ready = false, kids = [], dir = null;
     // 畫面跟著手指往下（固定在畫面上的東西不動）
     const viewOf = () => {
       const emb = document.querySelector(".mg.embed");
@@ -468,10 +468,13 @@
       if (document.querySelector(".mg:not(.embed), .tdh-ov, .tdh-drawer.open, .mg-modal, .ak-ov, .psheet.show, .tdh-tour") || document.body.classList.contains("tdh-sheet-open")) { y0 = null; return; }
       const sc = emb ? emb.querySelector("#mgScroll") : null;
       const top = sc ? sc.scrollTop : home ? home.scrollTop : window.scrollY;
-      y0 = top <= 0 ? e.touches[0].clientY : null; dy = 0; ready = false; kids = y0 === null ? [] : viewOf();
+      y0 = top <= 0 ? e.touches[0].clientY : null; x0 = e.touches[0].clientX; dy = 0; dir = null; ready = false; kids = y0 === null ? [] : viewOf();
     }, { passive: true });
     document.addEventListener("touchmove", e => {
       if (y0 === null) return; dy = e.touches[0].clientY - y0;
+      // 2026-12-03：先看手指往哪個方向：橫的（左滑刪除）就不算下拉更新
+      if (dir === null) { const mx = Math.abs(e.touches[0].clientX - x0); if (mx + Math.abs(dy) < 10) return; dir = mx > Math.abs(dy) * 0.7 ? "x" : "y"; }
+      if (dir === "x") { if (tip.style.opacity) reset(); y0 = null; return; }
       if (dy <= 6) { if (tip.style.opacity) reset(); return; }
       tip.classList.remove("spring");
       const p = Math.min(dy / TH, 1);

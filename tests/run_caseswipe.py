@@ -91,13 +91,19 @@ async def main():
         await pg.evaluate("window.__tdh.openManage({only:'cases'})"); await pg.wait_for_timeout(2500)
         await shot("list")
         cdp = await ctx.new_cdp_session(pg)
-        async def swipe(sel, dist, steps=8, end=True):
-            bb = await pg.locator(sel).first.bounding_box(); x = bb["x"] + bb["width"] - 40; y = bb["y"] + bb["height"] / 2
+        async def swipe(sel, dist, steps=8, end=True, drift=0, nth=0):
+            bb = await pg.locator(sel).nth(nth).bounding_box(); x = bb["x"] + bb["width"] - 40; y = bb["y"] + bb["height"] / 2
             await cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
-            for i in range(1, steps + 1): await cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - dist * i / steps, "y": y}]}); await pg.wait_for_timeout(16)
+            for i in range(1, steps + 1): await cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - dist * i / steps, "y": y + drift * i / steps}]}); await pg.wait_for_timeout(16)
             if end: await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         n0 = await pg.locator(".mg-sw").count(); print("CARDS", n0)
-        await swipe(".mg-sw .mg-it", 110); await shot("open")
+        print("DOM", await pg.evaluate("[...document.querySelectorAll('#mgList .mg-it')].map(b=>(b.parentElement.className||'-')+':'+b.textContent.slice(0,20))"))
+        await pg.wait_for_timeout(2500)
+        print("DOM2", await pg.evaluate("[...document.querySelectorAll('#mgList .mg-it')].map(b=>(b.parentElement.className||'-')+':'+b.textContent.slice(0,20))"))
+        await swipe(".mg-sw .mg-it", 60, end=False, nth=1, drift=35); await pg.wait_for_timeout(100); await shot("mid")
+        print("PTR_DURING_SWIPE", await pg.evaluate("getComputedStyle(document.querySelector('.tdh-ptr')).opacity"), await pg.evaluate("document.querySelector('#mgBody').style.transform"))
+        await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); await pg.wait_for_timeout(500); print("SECOND_OPEN", await pg.locator(".mg-sw.open").count())
+        await swipe(".mg-sw .mg-it", 110); await pg.wait_for_timeout(400); await shot("open")
         print("OPEN", await pg.locator(".mg-sw.open").count(), "MGPAGE", await pg.evaluate("document.querySelector('#mgTitle').textContent"))
         await pg.locator(".mg-sw.open .mg-swdel").click(); await pg.wait_for_timeout(400); await shot("confirm")
         await pg.click('.ak-cf [data-k="no"]'); await pg.wait_for_timeout(500); print("AFTER_CANCEL_OPEN", await pg.locator(".mg-sw.open").count(), await pg.locator(".mg-sw").count())
@@ -105,6 +111,12 @@ async def main():
         await pg.click('.ak-cf [data-k="yes"]'); await pg.wait_for_timeout(2500); await shot("after")
         print("AFTER_DEL", await pg.locator(".mg-sw").count(), "of", n0)
         await pg.locator(".mg-sw .mg-it").first.click(); await pg.wait_for_timeout(1200); print("TAP_OPENS", await pg.evaluate("document.querySelector('#mgTitle').textContent"))
+        await pg.click("#mgHBack") if await pg.locator("#mgHBack:visible").count() else None; await pg.wait_for_timeout(1200)
+        bb = await pg.locator(".mg-sw .mg-it").first.bounding_box(); x = bb["x"] + 100; y = bb["y"] + 20
+        await cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        for i in range(1, 11): await cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + 3 * i / 10, "y": y + 60 * i / 10}]}); await pg.wait_for_timeout(16)
+        print("PTR_VERTICAL", await pg.evaluate("getComputedStyle(document.querySelector('.tdh-ptr')).opacity"))
+        await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         print("ERRS", [e for e in errs if "404" not in e][:5])
         await b.close()
 asyncio.run(main())
