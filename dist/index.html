@@ -5594,7 +5594,7 @@
 // o = { wrap, row, W, right: { el }, left: { el } }（按按鈕才動作，滑到底不會自動執行）；el 裡面放 <i class="sw-ic">圖示</i>
 (function () {
   const T = window.__tdh = window.__tdh || {};
-  const EASE = "cubic-bezier(.22,1,.36,1)";   // 很快出發、慢慢停下（接近 iOS 的彈簧）
+  const EASE = "cubic-bezier(.25,.8,.3,1)";   // 很快出發、慢慢停下（接近 iOS 的彈簧）
   let current = null;   // 同時只開一列
   T.swipeRow = (o) => {
     const { wrap, row } = o, W = o.W || 88, R = o.right, L = o.left;
@@ -5612,7 +5612,7 @@
       else if (!dur) wrap.classList.remove("sw-r", "sw-l");
       else endT = setTimeout(() => { if (!x) wrap.classList.remove("sw-r", "sw-l"); }, dur * 1000 + 40);   // 滑回去的途中顏色還要在
     };
-    const dur = (from, to) => { const d = Math.abs(to - from); return d ? Math.min(0.38, Math.max(0.26, d / 300)) : 0.001; };   // 固定的柔和速度，不跟著手指速度衝
+    const dur = (from, to) => { const d = Math.abs(to - from); return d ? Math.min(0.45, Math.max(0.32, d / 260)) : 0.001; };   // 固定的柔和速度，不跟著手指速度衝
     const settle = (to, v) => { const d = dur(x, to, v || 0); wrap.classList.toggle("open", to === -W); wrap.classList.toggle("openL", to === W); paint(to, d); current = to ? api : current === api ? null : current; };
     const api = { close: (v) => settle(0, v), open: (side) => settle(side === "left" ? W : -W), get x() { return x; } };
     wrap._sw = api;
@@ -5637,26 +5637,36 @@
       if (e.cancelable) e.preventDefault();
       let v = base + (t.clientX - x0);
       if (!R) v = Math.max(0, v); if (!L) v = Math.min(0, v);
-      // 2026-12-03：拉超過按鈕寬度就越拉越緊（最多再多 36px），不會衝過頭又彈回來
-      const band = (o) => 36 * (1 - Math.exp(-o / 90));
-      if (v < -W) v = -W - band(-W - v); else if (v > W) v = W + band(v - W);
+      // 2026-12-03：快到按鈕寬度就開始變緊、慢慢停下：前一半跟著手指，之後越來越慢，最多只超過按鈕寬度 4px
+      const S = W * 0.5, C = W + 4 - S;   // 從 S 開始減速，最遠停在 S＋C；接得很順（減速一開始速度跟手指一樣）
+      const soft = (a) => a <= S ? a : S + C * (1 - Math.exp(-(a - S) / C));
+      v = v < 0 ? -soft(-v) : soft(v);
       if (!R && !L) v = 0;
       want = v; const now = performance.now(); hist.push([now, t.clientX]); while (hist.length > 2 && now - hist[0][0] > 90) hist.shift();
-      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (lock === "x") paint(want); });
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(follow); }
     }, { passive: false });
+    // 卡片不是直接跳到手指位置，而是每一格畫面追上一段（像有一點重量），手指的小抖動就不會傳到畫面上
+    let last = 0;
+    function follow(now) {
+      raf = 0; if (lock !== "x") return;
+      const k = 1 - Math.pow(1 - 0.38, Math.min(4, (now - last) / 16.7)); last = now;   // 每 1/60 秒追上 38%
+      const nx = Math.abs(want - x) < 0.3 ? want : x + (want - x) * k;
+      paint(nx);
+      if (Math.abs(want - x) > 0.3) raf = requestAnimationFrame(follow);
+    }
     const end = () => {
       if (x0 === null) return; x0 = null;
       if (lock !== "x") return;
       lock = null; wrap.classList.remove("sw-drag");
-      if (raf) { cancelAnimationFrame(raf); raf = 0; } paint(want);
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }   // 從畫面上現在的位置柔和滑到定位，不先跳到手指那裡
       suppress = Date.now();
       const a = hist[0], b = hist[hist.length - 1], vel = a && b && b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;   // px/ms，負的是往左
       // 不再「滑到底直接執行」：只會停在按鈕露出來的位置，要按按鈕才動作
       let to = 0;
-      if (Math.abs(vel) > 0.6) {   // 明顯用甩的才看方向（降低敏感度）
-        if (vel < 0) to = x > 0 ? 0 : (R ? -W : 0);
-        else to = x < 0 ? 0 : (L ? W : 0);
-      } else to = x < -W * 0.45 && R ? -W : x > W * 0.45 && L ? W : 0;
+      if (Math.abs(vel) > 1) {   // 明顯用甩的才看方向（降低敏感度）
+        if (vel < 0) to = want > 0 ? 0 : (R ? -W : 0);
+        else to = want < 0 ? 0 : (L ? W : 0);
+      } else to = want < -W * 0.5 && R ? -W : want > W * 0.5 && L ? W : 0;   // 用手指的位置判斷，不是畫面上還在追的位置
       settle(to, vel);
     };
     row.addEventListener("touchend", end); row.addEventListener("touchcancel", end);
@@ -5671,7 +5681,6 @@
   css.textContent = `.sw-ic{flex:0 0 auto;width:88px;height:100%;display:flex;align-items:center;justify-content:center;font-style:normal;will-change:transform;pointer-events:none}`;
   document.head.appendChild(css);
 })();
-
 </script>
 <script>
 // 劇場幫幫｜支出明細：拍發票／收據 → 讀 QR code（電子發票）或交給 AI 辨識 → 可編輯的卡片 → 存進案子
