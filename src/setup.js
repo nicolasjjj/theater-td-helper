@@ -87,7 +87,25 @@
   .tdh-st input:focus{border-color:var(--accent)}
   .tdh-res{margin-top:10px;font-size:13px;line-height:1.8}.tdh-res .ok,.tdh-st .ok{color:var(--tdh-ok)}.tdh-res .no,.tdh-st .no{color:var(--tdh-no)}
   .tdh-err{color:var(--tdh-dan);font-size:13px;margin-top:8px}
-  .tdh-pop ul{margin:0;padding-left:1.15em}.tdh-pop li{margin:3px 0}.tdh-pop .tdh-poph{display:block;margin:2px 0 2px}.tdh-tip{background:var(--tdh-tip-bg);border:1px solid var(--tdh-tip-bd);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.7;color:var(--tdh-tip-ink)}
+  .tdh-pop ul{margin:0;padding-left:1.15em}.tdh-pop li{margin:3px 0}.tdh-pop .tdh-poph{display:block;margin:2px 0 2px}.tdh-head{position:relative}.st-info{position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted,#7a746a);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;padding:0}
+  .st-card{background:var(--card,#fff);border:1px solid var(--line,#e6e1d8);border-radius:16px;margin:0 0 14px;overflow:hidden}
+  .st-me{display:flex;align-items:center;gap:14px;padding:14px 16px}.st-me b{display:block;font-size:17px}.st-me small{display:block;color:var(--muted,#7a746a);font-size:13px;margin-top:2px;word-break:break-all}
+  .st-av{flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:var(--ink,#222);color:var(--bg,#fff);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;overflow:hidden}.st-av img{width:100%;height:100%;object-fit:cover}
+  .st-g{font-size:13px;color:var(--muted,#7a746a);margin:18px 4px 8px;font-weight:700}
+  .st-row{display:block;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;margin:0}
+  .st-row+.st-row{border-top:1px solid var(--line,#e6e1d8)}
+  .st-row>summary,.st-act{list-style:none;display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;font-size:16px}.st-row>summary::-webkit-details-marker{display:none}
+  .st-ic{flex:0 0 auto;display:flex;color:var(--ink,#222);opacity:.85}.st-l{flex:1}
+  .st-chev{width:8px;height:8px;border-right:2px solid var(--muted,#999);border-bottom:2px solid var(--muted,#999);transform:rotate(45deg);transition:transform .2s;margin-right:4px}.st-chev.r,.st-row:not([open]) .st-chev{transform:rotate(-45deg)}
+  .st-row[open]>summary .st-chev{transform:rotate(45deg)}
+  .st-body{padding:0 16px 16px}.st-body .tdh-st{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+  .st-link{display:inline-block;margin-top:8px;font-size:14px;color:var(--accent,#2f6b5a)}
+  .st-outc .st-act{color:#c0392b}.st-outc .st-ic{color:#c0392b}
+  .st-pop{position:absolute;right:12px;top:64px;z-index:5;min-width:250px;background:var(--card,#fff);border:1px solid var(--line,#e6e1d8);border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35);overflow:hidden}
+  .st-pop .st-ver{padding:14px 16px;font-size:15px;font-weight:700;border-bottom:6px solid var(--bg,#f4f1ec)}
+  .st-pop a,.st-pop button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 16px;border:0;border-top:1px solid var(--line,#e6e1d8);background:transparent!important;color:var(--ink,#222)!important;border-radius:0!important;margin:0!important;font-weight:500!important;font:inherit;font-size:16px;text-decoration:none;cursor:pointer;text-align:left}
+  .st-pop svg{color:var(--muted,#7a746a);flex:0 0 auto}
+  .tdh-tip{background:var(--tdh-tip-bg);border:1px solid var(--tdh-tip-bd);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.7;color:var(--tdh-tip-ink)}
   .tdh-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
   .tdh-st .tdh-chips button{margin:0;padding:5px 12px;font-size:13px;font-weight:500;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--ink)}
   .tdh-st .tdh-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
@@ -201,23 +219,31 @@
     const mode = c.mode || "";
     let body;
     if (force) {
-      body = `${whoCard(c, true)}
-        <div class="tdh-st"><h2>外觀</h2><div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div></div>
-        <div class="tdh-st"><h2>教學與測試資料${T.help("第一次使用時，劇場幫幫會放幾筆名字開頭是「【測試】」的劇團、Crew、場館和案子，讓你先試玩。確定會用了，就可以在這裡一次刪掉，不會動到你自己的資料。")}</h2>
-          <button class="ghost" id="tdhTour">再看一次使用教學</button>
-          <button class="ghost" id="tdhDelSample" style="display:block;margin-top:10px">刪除所有【測試】資料</button></div>
-        <div class="tdh-st"><h2>資料放在${T.help(PRIVACY)}</h2><p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
-          ${c.gData ? `<p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>` : ""}
-          ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
-          <div class="tdh-res" id="tdhImpMsg"></div></div>
-        <div class="tdh-st"><h2>Google 日曆${T.help("在你的 Google 日曆建一個「劇場幫幫」日曆，每個案子一個整天的活動（有裝車就從裝車那天開始，到進場最後一天）。App 裡改日期，日曆馬上跟著改；在日曆上拖動活動，下次打開 App 時案子也會改過來。劇場幫幫只動得到這個日曆，看不到你其他的日曆。")}</h2>
-          <p id="tdhCalSt">${T.cal && T.cal.on() ? "✓ 同步中：Google 日曆裡的「劇場幫幫」" : "還沒開啟"}</p>
+      // 2026-12-03：設定照 Claude 的樣子：上面是帳號卡片，下面分組、每一列有 icon，點開才看到內容；右上角 ⓘ 是版本、隱私權政策、使用條款
+      const IC = { user: '<path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/>', moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>', cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9.5" y="10.5" width="5" height="4.5" rx="1"/><path d="M10.5 10.5V9a1.5 1.5 0 0 1 3 0v1.5"/>', book: '<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>', flask: '<path d="M9 2h6M10 2v6L4.5 18.5A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.8-2.5L14 8V2"/><path d="M7 15h10"/>', chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>' };
+      const ic = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+      const row = (k, label, inner, open) => `<details class="st-row"${open ? " open" : ""}><summary><span class="st-ic">${ic(k)}</span><span class="st-l">${label}</span><span class="st-chev"></span></summary><div class="st-body"><div class="tdh-st">${inner}</div></div></details>`;
+      const act = (k, label, id) => `<button type="button" class="st-row st-act" id="${id}"><span class="st-ic">${ic(k)}</span><span class="st-l">${label}</span><span class="st-chev r"></span></button>`;
+      const nm = (c.gName || c.tdName || "").trim(), em = c.gEmail || "";
+      body = `<div class="st-card st-me"><span class="st-av">${c.gPic ? `<img src="${esc(c.gPic)}" alt="" referrerpolicy="no-referrer">` : esc((nm || em || "?").slice(0, 1).toUpperCase())}</span><span><b>${esc(nm || "還沒填名字")}</b><small>${esc(em || (c.role ? c.role : ""))}</small></span></div>
+        <div class="st-g">帳戶</div><div class="st-card">
+          ${row("user", "個人資料", whoCard(c, true))}
+          ${row("moon", "外觀", `<div class="tdh-seg">${[["", "跟著手機"], ["light", "日間模式"], ["dark", "夜間模式"]].map(([v, t]) => `<button type="button" class="${(T.cfg.theme || "") === v ? "on" : ""}" data-theme-v="${v}">${t}</button>`).join("")}</div>`)}
+          ${row("cal", "Google 日曆", `<p id="tdhCalSt">${T.cal && T.cal.on() ? "✓ 同步中：Google 日曆裡的「劇場幫幫」" : "還沒開啟"}</p>
           ${T.cal && T.cal.on() ? `<button class="ghost" id="tdhCalNow" style="margin-top:6px">現在全部重新同步</button><button class="ghost" id="tdhCalOff" style="margin-top:6px">關閉同步</button>` : `<button id="tdhCalOn" style="margin-top:6px">同步到 Google 日曆</button>`}
           <p style="margin-top:10px;font-size:14px;color:#6e685f">iPhone 用 Apple 行事曆的話：到 iPhone「設定 → App → 行事曆 → 行事曆帳號」加入同一個 Google 帳號，打開「劇場幫幫」日曆，兩邊就都看得到、都能改。</p>
-          <div class="tdh-res" id="tdhCalMsg"></div></div>
-        <div class="tdh-st"><h2>回報問題・許願新功能</h2><p>用起來卡卡的、算錯了，或是想要什麼新功能，都歡迎到 Discord 社群告訴我；直接私訊我也可以。</p>
-          <button id="tdhComm" style="margin-top:8px">💬 加入劇場幫幫 Discord 社群</button></div>
-        <div class="tdh-end"><button class="danger" id="tdhOut">登出</button></div>`;
+          <div class="tdh-res" id="tdhCalMsg"></div>`)}
+          ${row("shield", "資料與隱私權", `<p>劇場幫幫雲端（只有你的 Google 帳號讀得到）</p>
+          ${c.gData ? `<p style="margin-top:10px;font-size:14px;color:#6e685f">以前用 Google 試算表？可以把舊資料搬過來，原本的資料不會被刪，重複搬也不會變成兩筆。</p>` : ""}
+          ${c.gData ? `<button class="ghost" data-imp="sheet" style="margin-top:6px">從 Google 試算表搬資料過來</button>` : ""}
+          <div class="tdh-res" id="tdhImpMsg"></div><p style="margin-top:10px;font-size:14px;color:#6e685f">${esc(PRIVACY)}</p><a class="st-link" href="/privacy.html" target="_blank" rel="noopener">完整的隱私權政策 ↗</a>`)}
+        </div>
+        <div class="st-g">使用</div><div class="st-card">
+          ${act("book", "再看一次使用教學", "tdhTour")}
+          ${row("flask", "測試資料", `<p style="font-size:14px;color:#6e685f">第一次使用時放的【測試】劇團、Crew、場館和案子，確定會用了就可以一次刪掉，不會動到你自己的資料。</p><button class="ghost" id="tdhDelSample" style="display:block;margin-top:10px">刪除所有【測試】資料</button>`)}
+          ${act("chat", "回報問題・調整功能", "tdhComm")}
+        </div>
+        <div class="st-card st-outc">${act("out", "登出", "tdhOut")}</div>`;
     } else if (resume === "google" || (mode === "google" && T.cfg.gRefresh && !T.cfg.cloudReady)) {
       body = `${googleCard(false)}<div id="tdhWhoBox" style="display:none">${whoCard(c, false)}</div>`;
     } else if (mode === "notion") {
@@ -228,7 +254,7 @@
     const peek = !force && body.includes('id="tdhChoose"') && body.includes("用 Google 帳號開始") && !peekSeen();
     if (peek) { try { (T._phq = T._phq || []).push(["peek_shown", { where: "login" }]); } catch (e) {} }
     ov.innerHTML = `<div class="tdh-in">
-      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1></div>` : `<h1>劇場幫幫</h1>${peek ? peekBlock() : `<div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}`}
+      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1><button type="button" class="st-info" id="tdhInfo" aria-label="關於劇場幫幫"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></button></div>` : `<h1>劇場幫幫</h1>${peek ? peekBlock() : `<div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}`}
       ${body}
       <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、IG 裡面的內建瀏覽器不會記住登入。</div>
     </div>`;
@@ -394,7 +420,17 @@
       T.setCfg({ theme: b.dataset.themeV }); applyTheme();
       ov.querySelectorAll("[data-theme-v]").forEach(x => x.classList.toggle("on", x === b));
     });
-    if ($("tdhComm")) $("tdhComm").onclick = () => window.open(T.DISCORD_URL || "https://discord.gg/R6HhEq8rZn", "_blank", "noopener");
+    if ($("tdhComm")) $("tdhComm").onclick = () => T.feedback ? T.feedback.open() : window.open(T.DISCORD_URL || "https://discord.gg/R6HhEq8rZn", "_blank", "noopener");
+    // 右上角 ⓘ：版本、隱私權政策、使用條款與聲明、使用說明、回報問題
+    if ($("tdhInfo")) $("tdhInfo").onclick = (e) => { e.stopPropagation(); const old = ov.querySelector(".st-pop"); if (old) { old.remove(); return; }
+      const ext = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+      const p = document.createElement("div"); p.className = "st-pop";
+      p.innerHTML = `<div class="st-ver">劇場幫幫 v${esc(window.TDH_VERSION || "")}</div>
+        <a href="/privacy.html" target="_blank" rel="noopener">隱私權政策${ext}</a><a href="/terms.html" target="_blank" rel="noopener">使用條款與聲明${ext}</a><a href="/guide/" target="_blank" rel="noopener">使用說明${ext}</a>
+        <button type="button" id="stPopFb">回報問題・調整功能${ext}</button>`;
+      ov.querySelector(".tdh-in").appendChild(p);
+      p.querySelector("#stPopFb").onclick = () => { p.remove(); $("tdhComm") && $("tdhComm").click(); };
+      setTimeout(() => document.addEventListener("click", function off(ev) { if (!ev.target.closest(".st-pop")) { p.remove(); document.removeEventListener("click", off, true); } }, true), 0); };
     if ($("tdhTour")) $("tdhTour").onclick = () => { ov.remove(); if (T.showTour) T.showTour(); };
     if ($("tdhDelSample")) $("tdhDelSample").onclick = async () => {
       const b = $("tdhDelSample");

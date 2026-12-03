@@ -1,4 +1,4 @@
-// 劇場幫幫｜回報問題・許願新功能（2026-12-03）
+// 劇場幫幫｜回報問題・調整功能（2026-12-03）
 // 使用者：打字＋附截圖／螢幕錄影，直接送給冠佑。冠佑：右上角收件匣看大家的回報。
 (() => {
   const T = window.__tdh = window.__tdh || {};
@@ -45,7 +45,7 @@
   function open() {
     if (!ok()) { if (T.DISCORD_URL) window.open(T.DISCORD_URL, "_blank", "noopener"); return; }
     const files = [];
-    const { ov, close } = sheet(`<div class="ak-hd"><h3>回報問題・許願新功能</h3><button type="button" class="fb-x">取消</button></div>
+    const { ov, close } = sheet(`<div class="ak-hd"><h3>回報問題・調整功能</h3><button type="button" class="fb-x">取消</button></div>
       <div class="ak-body fb-body"><textarea class="fb-t" rows="6" placeholder="遇到什麼問題、哪裡怪怪的、想要怎麼改，都可以直接寫。\n例如：在「進場日期」按完成之後，Call Time 表格沒有更新。"></textarea>
       <div class="fb-files"></div>
       <label class="fb-add"><input type="file" accept="image/*,video/*" multiple hidden>＋ 附上截圖或螢幕錄影</label>
@@ -129,6 +129,7 @@
 
   const css = document.createElement("style");
   css.textContent = `
+  .fb-ov .ak-hd{margin-bottom:14px}
   .fb-body{display:flex;flex-direction:column;gap:10px;overflow:auto}
   .fb-t{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.6;padding:12px;resize:vertical;min-height:140px}
   .fb-add{display:block;text-align:center;border:1.5px dashed var(--line);border-radius:14px;padding:12px;color:var(--accent);font-weight:700;cursor:pointer}

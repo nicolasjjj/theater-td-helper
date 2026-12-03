@@ -86,6 +86,7 @@ async def main():
         # 設定：組別在這裡、選填、有說明
         await pg.evaluate("window.__tdh.openSettings()"); await pg.wait_for_timeout(600)
         assert await pg.locator("#tdhTeam").count() == 1
+        await pg.click('.st-row:has(#tdhTeam) > summary'); await pg.wait_for_timeout(300)   # 個人資料收在裡面
         await pg.locator("#tdhTeam").scroll_into_view_if_needed(); await shot("4_settings")
         lab = await pg.inner_text("label:has(+ .tdh-chips[data-for=tdhTeam])"); print("LABEL:", lab); assert "選填" in lab
         await pg.click('.tdh-chips[data-for="tdhTeam"] button:has-text("燈光組")'); await pg.click("#tdhSave"); await pg.wait_for_timeout(300)
