@@ -187,7 +187,7 @@
   .nd-st b{min-width:38px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}.nd-st b small{font-size:12px;font-weight:600;margin-left:1px}
   .nd-y{font-size:12.5px;color:var(--muted);white-space:nowrap}
   @media (max-width:360px){.nd-row{gap:7px}.nd-k{flex-basis:4.7em;font-size:13.5px}.nd-st button{width:27px}.nd-st b{min-width:32px}}
-  .nd-s{margin-left:auto;font-size:13px}.nd-s em{font-style:normal;color:var(--muted)}.nd-s .mg-tag{margin:0;cursor:default}
+  .nd-s{margin-left:auto;font-size:13px;white-space:nowrap;flex:0 0 auto}.nd-s em{font-style:normal;color:var(--muted)}.nd-s .mg-tag{margin:0;cursor:default}
   .nd-pt{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e0a030 16%,transparent);font-size:12.5px;line-height:1.5}
   .nd-mode{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 12px}.nd-mode button{flex:1;border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);padding:7px 0;cursor:pointer}.nd-mode button.on{background:var(--accent);color:var(--accent-ink,#fff)}
   .nd-dk{cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;flex-basis:7.6em!important;font-size:13px!important}
@@ -645,9 +645,10 @@
     // 自動存的欄位（還缺）：點了就存，不用按儲存；關掉時重畫一次
     let autoT = null, autoP = null, autoDirty = false;
     const autoSave = (box, spec) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; autoP = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => T.toast && T.toast("沒有存成功：" + ((x && x.message) || x))); }, 350); };
+    const isAuto = (spec) => !!spec && !spec.manual;   // 2026-12-03：所有編輯都自動存（改完、點別的地方或按完成就存）
     const flushAuto = async () => {
       const open = body.querySelector(".ie-ed.open"), key = open && open.dataset.ied, spec = key && IE[key];
-      if (spec && spec.auto) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) {} if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; autoP = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
+      if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; autoP = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
       if (!autoDirty) return; autoDirty = false;
       try { await autoP; } catch (x) {}
       await loadKind(kind, true); if (T.toast) T.toast("已自動儲存"); keepScroll = true; reBoard && reBoard();
@@ -662,13 +663,16 @@
         Promise.resolve(spec.toggle()).then(async () => { dirty = true; await loadKind(kind, true); if (T.toast) T.toast("已儲存"); keepScroll = true; reBoard && reBoard(); }).catch(x => { delete row.dataset.busy; row.querySelector(".nd-chk").classList.toggle("on"); if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); return; }
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
-      box.firstElementChild.innerHTML = `<div class="ie-in">${spec.editor()}</div><div class="ie-err"></div>${spec.auto ? `<div class="ie-btns"><span class="ie-auto">點了就會自動儲存</span><button type="button" class="pri" data-x>完成</button></div>` : `<div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>儲存</button></div>`}`;
+      box.firstElementChild.innerHTML = `<div class="ie-in">${spec.editor()}</div><div class="ie-err"></div>${isAuto(spec) ? `<div class="ie-btns"><span class="ie-auto">改了就會自動儲存</span><button type="button" class="pri" data-x>完成</button></div>` : `<div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>儲存</button></div>`}`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const f = box.querySelector("input:not([type=checkbox]),textarea,select"); if (f && f.tagName !== "SELECT") setTimeout(() => { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (x) {} }, 280);
       if (spec.bind) spec.bind(box);
-      if (spec.auto) { try { box.dataset.saved = JSON.stringify(spec.read(box)); } catch (x) {} box.querySelector(".ie-in").addEventListener("click", () => autoSave(box, spec)); }
+      if (isAuto(spec)) { try { box.dataset.saved = JSON.stringify(spec.read(box)); } catch (x) {} const inn = box.querySelector(".ie-in");
+        if (spec.auto) inn.addEventListener("click", () => autoSave(box, spec));
+        inn.addEventListener("change", () => autoSave(box, spec));   // 打字的欄位：離開欄位（或選好）才存，不會打一半就存
+        box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); })); }
       box.querySelector("[data-x]").onclick = closeAll;
-      if (spec.auto) return;
+      if (isAuto(spec)) return;
       box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) box.querySelector("[data-ok]").click(); }));
       box.querySelector("[data-ok]").onclick = async () => {
         const ok = box.querySelector("[data-ok]"), er = box.querySelector(".ie-err"); er.textContent = "";
@@ -863,7 +867,7 @@
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
   const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・有人只來部分時段：早、午、晚每一段都要湊滿這個人數，不同的人可以補不同的洞（實際出缺席照打卡）\n・那天只有某幾段要人（例如只有早午）：點「只有某幾段」，勾要人的時段\n・設定一樣的中間幾天會併成一列，點日期可以展開\n・前面人數比演出天多的那幾天算「裝台」，缺人標籤寫裝台缺幾；拆台、裝車、卸車照列名\n・裝車、卸車這一檔不用就按「不用」";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
-  const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">人數超過</em>` : `<em>找齊</em>`;
+  const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
   const ndStep = (n, attrs) => `<div class="nd-st"${attrs}><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>`;
   // 按天設定：每一天一列（中間設定一樣的幾天併成一列，點日期展開）
   function needDayHtml(need, calc, rows, open) {

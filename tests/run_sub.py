@@ -198,7 +198,7 @@ async def main():
         tg2 = await pg.evaluate("""() => { const T = window.__tdh, rows = [['11/30 (一)','甲'],['12/1 (二)','甲'],['12/2 (三)','甲'],['12/3 (四)','甲'],['12/3 (四) 拆台','甲']].map(([a,b])=>({a,b}));
           const need = { mode: 'day', days: { '11/30': 2, '12/1': 2, '12/2': 3, '12/3': 2, '拆台': 2 } };
           const c = T.needCalc(need, rows, {}, '', null); return T.needTags([], c.short, need).join(' '); }""")
-        print("SHOWGAP", tg2); assert tg2 == "全程缺2", tg2   # 演出那天多缺的也算全程
+        print("SHOWGAP", tg2); assert tg2 == "全程缺1 裝台缺1", tg2   # 還沒變少之前都算裝台
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(3000)
         sv = await pg.evaluate("(id) => window.__tdh.store().list('cases').then(rs => { const r = rs.find(r => r.id === id); return [r['需要人數'], r['Crew 狀態']]; })", cid2); print("DAYSAVED", sv)
         assert '"mode":"day"' in sv[0] and '"3/5":{"早":8,"午":8,"晚":4}' in sv[0]
@@ -219,7 +219,7 @@ async def main():
         t1 = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr td.d')].map(t=>t.textContent)"); print("RELOAD", await ck(), t1); assert await ck() and t1[0] == "3/4 (四) 裝車"
         await pg.evaluate("document.querySelector('.kv.ie[data-ie=\"load\"]').scrollIntoView({block:'center'})"); await shot("14_loadchk")
         await pg.locator('.kv.ie[data-ie="loadp"]').click(); await pg.wait_for_timeout(500); await pg.fill("#ie_lp", "大稻埕倉庫"); await shot("14b_loadp")
-        await pg.click('[data-ied="loadp"] [data-ok]'); await pg.wait_for_timeout(2500)
+        await pg.click('[data-ied="loadp"] [data-x]'); await pg.wait_for_timeout(2500)
         lx = await pg.inner_text('.kv.ie[data-ie="loadp"] > b'); print("LOADX", lx); assert "大稻埕倉庫" in lx
         os_ = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr')].map(t=>t.querySelector('td.d').textContent+':'+t.querySelectorAll('.mg-nm.gap').length)"); print("DAYO", os_)
         print("errors:", [x for x in errs if "404" not in x])
