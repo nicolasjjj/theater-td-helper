@@ -41,6 +41,7 @@
       cache = build(r, Date.now());
       // 舊使用者：第一次用到新版時，把內建常用場館補進去（只補沒有的）
       try { if (T.cfg.named && !localStorage.getItem("tdh.venues:c:" + T.cfg.cloud)) setTimeout(() => addBuiltinVenues().then(n => { if (n && T.toast) T.toast(`已加入 ${n} 個常用場館`); }).catch(() => {}), 2000); } catch (e) {}
+      try { if (T.cfg.named && !localStorage.getItem("tdh.vdedup:" + T.cfg.cloud)) setTimeout(() => dedupeVenues().then(n => { if (n && T.toast) T.toast(`已合併 ${n} 個重複的場館`); }).catch(() => {}), 6000); } catch (e) {}
       return cache;
     })().finally(() => { loading = null; });
     return loading;
@@ -211,7 +212,28 @@
     await T.google.cloud("/prefs", { prefs: Object.fromEntries(PREF_KEYS.map(k => [k, o[k] ?? ""])) });
   }
   // ---------- 內建常用場館：沒有的才補上，每個帳號只做一次 ----------
-  async function addBuiltinVenues(force) {
+  // 2026-12-03：第一次設定和背景補場館同時跑會各補一次 → 場館重複；同時間只跑一個
+  let builtinBusy = null;
+  function addBuiltinVenues(force) { if (!builtinBusy) builtinBusy = addBuiltinVenues0(force).finally(() => { builtinBusy = null; }); return builtinBusy; }
+  // 已經重複的場館：同名的合成一筆（案子改指到留下的那筆），每台裝置每個帳號做一次
+  async function dedupeVenues() {
+    const key = "tdh.vdedup:" + T.cfg.cloud; if (localStorage.getItem(key)) return 0;
+    if (builtinBusy) await builtinBusy;
+    const c = await load(true), byName = {}, uses = {};
+    c.cases.rows.forEach(r => splitIds(r.v["進場地點"]).forEach(x => { uses[x] = (uses[x] || 0) + 1; }));
+    c.venue.rows.forEach(r => { const n = String(r.v["場館名稱"] || "").trim(); if (n) (byName[n] = byName[n] || []).push(r); });
+    const op = [];
+    Object.values(byName).filter(g => g.length > 1).forEach(g => {
+      g.sort((a, b) => (uses[b.id] || 0) - (uses[a.id] || 0) || (String(b.v["地址"] || "").length - String(a.v["地址"] || "").length));
+      const keep = g[0], gone = new Set(g.slice(1).map(r => r.id));
+      c.cases.rows.forEach(r => { const ids = splitIds(r.v["進場地點"]); if (ids.some(x => gone.has(x))) op.push({ op: "put", kind: "cases", id: r.id, v: { "進場地點": [...new Set(ids.map(x => gone.has(x) ? keep.id : x))].join(",") } }); });
+      gone.forEach(id => op.push({ op: "del", id }));
+    });
+    if (op.length) { await ops(op); drop(); }
+    try { localStorage.setItem(key, "1"); } catch (e) {}
+    return op.filter(o => o.op === "del").length;
+  }
+  async function addBuiltinVenues0(force) {
     const key = "tdh.venues:c:" + T.cfg.cloud;
     if (!force && localStorage.getItem(key)) return 0;
     const c = await load(true), have = new Set(c.venue.rows.map(r => String(r.v["場館名稱"] || "").trim()));

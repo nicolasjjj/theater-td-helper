@@ -266,6 +266,13 @@ async def main():
         await pg.locator('.ie-ed.open .cb-it', has_text="水源劇場").first.click(); await pg.wait_for_timeout(2500)
         await pg.locator('.ie-ed.open [data-x]').click(); await pg.wait_for_timeout(2500)
         vn2 = await pg.inner_text('.kv.ie[data-ie="venue"] > b'); print("VENUE2", vn2); assert "水源劇場" in vn2
+        # 重複的場館：同名的合成一筆，案子改指到留下的那筆
+        await pg.evaluate("""async (id) => { const st = window.__tdh.store(); const a = await st.create('venue', { '場館名稱': '重複劇場' }); await st.create('venue', { '場館名稱': '重複劇場' }); const b = await st.create('venue', { '場館名稱': '重複劇場' });
+          await st.update('cases', id, { '進場地點': [b.id || b] }); Object.keys(localStorage).filter(k => k.startsWith('tdh.vdedup')).forEach(k => localStorage.removeItem(k)); }""", cid2)
+        await pg.reload(); await pg.wait_for_timeout(10000)
+        dd = await pg.evaluate("(id) => Promise.all([window.__tdh.store().list('venue', true), window.__tdh.store().list('cases', true)]).then(([vs, cs]) => { const d = vs.filter(v => v['場館名稱'] === '重複劇場'); const c = cs.find(x => x.id === id); return [d.length, d.map(v => v.id).includes((c['進場地點'] || [])[0])]; })", cid2)
+        print("DEDUP", dd); assert dd == [1, True], dd
+        await pg.evaluate("(id) => window.__tdh.showTab('cases', { caseId: id })", cid2); await pg.wait_for_timeout(3000)
         # 進場日期：日曆點頭尾，自訂中間不去的日子 → Call Time 跟人力需求不列
         await pg.locator('.kv.ie[data-ie="date"]').click(); await pg.wait_for_timeout(600)
         await pg.click('.cal-d[data-d="2027-03-05"]'); await pg.wait_for_timeout(150); await pg.click('.cal-d[data-d="2027-03-12"]'); await pg.wait_for_timeout(150)
