@@ -155,7 +155,7 @@
   .mg-in details.mg-yr[open]>summary::before,.mg-yr[open]>summary::before{transform:rotate(135deg)}
   .mg-yr>summary i{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}
   .mg-yr[open] .mg-yrb{animation:mgFade .3s cubic-bezier(.2,.8,.2,1) both}
-  .mg-needw{position:relative;margin-bottom:8px}.mg-needw .mg-it{margin-bottom:0;padding-bottom:46px}
+  .mg-needw{position:relative;margin-bottom:8px}.mg-needw .mg-it{margin-bottom:0;padding-bottom:46px;min-height:138px;box-sizing:border-box}
   .mg-gofind{position:absolute;right:14px;left:auto;bottom:10px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--accent);border-radius:10px;padding:5px 10px 5px 12px;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s}
   .mg-gofind:active{transform:scale(.94)}
   .mg-gofind i{width:6px;height:6px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
