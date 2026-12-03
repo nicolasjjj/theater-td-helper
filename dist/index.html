@@ -450,7 +450,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.03-1024";</script>
+<script>window.TDH_VERSION="2026.12.03-1027";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -4646,10 +4646,15 @@
       if (!solo()) out.push(`$${TAG}王小明 1300`, `$${TAG}陳阿美 1200`, `$${TAG}林大偉 1200`);
       return out.join("\n");
     };
-    const mk = async (title, s0, e0, l0, troupe, stat, fill) => {
-      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, fill && !solo() ? (i === 0 || i === arr.length - 1 || i <= 2 ? all3 : two) : ""]);
+    // 2026-12-03：人力需求用按天設定（裝台、拆台、裝卸車 3 人，演出 2 人），標籤照 Call Time 算出來，不寫死
+    const needOf = (rows) => { const days = {}; rows.forEach(([a], i) => { const k = T.ctKey(a), isSet = i <= 2 && !/裝車/.test(a); days[k] = /裝車|卸車|拆台/.test(a) || isSet ? 3 : 2; }); return { mode: "day", days, skip: [] }; };
+    const mk = async (title, s0, e0, l0, troupe, _stat, fill) => {
+      const big = (a, i, arr) => i === 0 || i === arr.length - 1 || i <= 2 || /拆台/.test(a);
+      const rows = T.callRows(s0, e0, l0).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
+      const need = needOf(rows);
+      let stat = _stat; try { const c = T.needCalc(need, rows.map(([a, b]) => ({ a, b: [T.cfg.tdName, b].filter(Boolean).join("、") })), {}, "", { all: [(T.cfg.tdName || "").trim()], byKey: {} }); stat = T.needTags([], c.short, need); } catch (e) {}
       await st.create("cases", { "案名": TAG + title, "職位": solo() ? "Crew" : "負責人", "找我的人": solo() ? TAG + "李技術" : "", "劇團": [troupe], "進場日期": { start: s0, end: e0 }, "裝車時間": l0 ? { start: l0 } : null, "裝車地點": l0 ? "測試倉庫" : "", "進場地點": vid,
-        "人力分配": "全程1帶2，裝2天+拆台1帶6", "Crew 狀態": stat,
+        "人力分配": "裝台、拆台、裝卸車 3 人，演出 2 人", "需要人數": solo() ? "" : JSON.stringify(need), "Crew 狀態": solo() ? _stat : stat,
         ...(fill ? { "打卡": punchOf(s0, e0, l0), "負責人時段費": solo() ? 1200 : 1500, "前置": solo() ? "" : "技術協調會議、勘景", "前置段數": solo() ? null : 1 } : {}) }, { notes: ["抬頭：", "統編："], table: rows });
     };
     // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
@@ -4678,7 +4683,7 @@
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的日期、地點、Call你的人，點一下就到。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n「自動填寫製作表單」：貼上製作的表單連結，一鍵填好個人資料。\n最下面是「設定」。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。\n最下面是「設定」。"],
       [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
@@ -4686,7 +4691,7 @@
       ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
-      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「自動填寫製作表單」：貼上製作的表單連結，一鍵填好個人資料。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
+      [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「資料庫」：劇團、Crew、場館。\n最下面是「設定」。"],
       [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
     ],
     news: () => [
