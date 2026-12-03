@@ -106,9 +106,11 @@
     const dr = segs.length ? segs[0] : [];
     // 演出天的人數一定最少；裝台可能一天比一天少，但不會少於演出天
     // → 從第一天往下，人數比「最少的那天」多的都算裝台，碰到最少的那天開始就是演出天（還沒填的算 0，一天一天填下來會跟著變）
-    const tot = (r) => dayTot(days[ctKey(r.a)]), setup = new Set(), low = dr.length ? Math.min(...dr.map(tot)) : 0;
-    dr.forEach((r, i) => { if (i === 0 || (setup.has(dr[i - 1]) && tot(r) > low)) setup.add(r); });   // 第一天一定是裝台
-    if (dr.length > 2 && dr.every(r => tot(r) === low)) setup.add(dr[1]);   // 每天都一樣多：前兩天算裝台
+    // 2026-12-03：還沒填人數的日子（顯示「–」）不算進判斷：跟著前一天，不會因為 0 被當成演出
+    const has = (r) => { const v = days[ctKey(r.a)]; return v !== undefined && v !== null && v !== ""; };
+    const tot = (r) => dayTot(days[ctKey(r.a)]), setup = new Set(), setR = dr.filter(has), low = setR.length ? Math.min(...setR.map(tot)) : 0;
+    dr.forEach((r, i) => { if (i === 0 || (setup.has(dr[i - 1]) && (!has(r) || tot(r) > low))) setup.add(r); });   // 第一天一定是裝台
+    if (dr.length > 2 && setR.length === dr.length && dr.every(r => tot(r) === low)) setup.add(dr[1]);   // 每天都一樣多：前兩天算裝台
     if (strikeOnly && segs.length === 1) dr.forEach(r => setup.add(r));   // 後面只去拆台：前面都是裝台
     return (r) => { const k = ctKey(r.a); return k === "裝車" || k === "卸車" || k === "拆台" ? k : isDay(r.a) ? (setup.has(r) ? "裝台" : "演出") : ""; };
   }
@@ -151,7 +153,7 @@
     let gap = NEED_TAGK.filter(k => short[k] > 0).map(k => `${k}缺${short[k]}`);
     // 2026-12-02：裝台、拆台缺的人數一樣 → 合併成「裝拆缺N」（通常就是同一批人）
     if (short["裝台"] > 0 && short["裝台"] === short["拆台"]) { const n = short["裝台"]; gap = gap.filter(t => !/^(裝台|拆台)缺/.test(t)); gap.splice(gap.length && gap[0].startsWith("全程") ? 1 : 0, 0, `裝拆缺${n}`); }
-    let keep = (stt || []).filter(t => !/缺\d+$/.test(t) && t !== "尚未開始" && !(gap.length && t === "全部完成"));   // 還缺人就不算找齊
+    let keep = (stt || []).filter(t => !/缺\d+$/.test(t) && t !== "尚未開始" && t !== "等待製作確認" && !(gap.length && t === "全部完成"));   // 還缺人就不算找齊
     // 2026-12-02：有填需要幾人、而且不缺人 → 自動標「全部找齊」
     const sk = (need && Array.isArray(need.skip)) ? need.skip : [];
     const tot = need ? (need.mode === "day" ? Object.values(need.days || {}).reduce((a, v) => a + dayTot(v), 0) : NEED_AUTO.reduce((a, k) => a + (sk.includes(k) ? 0 : (+need[k] || 0)), 0)) : 0;

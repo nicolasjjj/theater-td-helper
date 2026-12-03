@@ -270,7 +270,7 @@
   .mg-modal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));transition:background .28s,backdrop-filter .28s}
   .mg-modal.in{background:rgba(0,0,0,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   .mg-dlg{background:var(--bg);border-radius:22px;width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3);transform:translateY(28px) scale(.96);opacity:0;transition:transform .36s cubic-bezier(.2,.9,.25,1.05),opacity .22s ease}
-  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.pk-new{display:block;width:100%;text-align:left;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-size:15px;font-weight:700;padding:11px 12px;cursor:pointer}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
+  .mg-modal.in .mg-dlg{transform:none;opacity:1}.mg-modal.mg-pk{align-items:flex-end;padding:0}.mg-pk .mg-dlg{max-width:560px;max-height:86vh;border-radius:20px 20px 0 0;background:var(--card);transform:translateY(100%);opacity:1;transition:transform .3s cubic-bezier(.2,.9,.25,1);padding:16px 0 env(safe-area-inset-bottom)}.mg-modal.mg-pk.in .mg-dlg{transform:none}.mg-pk .mg-dlg-h{font-size:18px;padding:0 16px 10px}.mg-ct .mg-nm.gap{cursor:pointer}.mg-ct tr.ct-wk td{border-top:3px solid var(--line)}.nd-day.nd-wk{margin-top:12px}.cal{user-select:none}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.cal-h b{font-size:15px}.cal-nv{border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;line-height:1;padding:2px 12px;cursor:pointer;min-height:0}.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.cal-w span{font-size:11px;color:var(--muted);padding:2px 0}.cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;height:38px;margin:1px 0;padding:0;cursor:pointer;min-height:0;border-radius:0}.cal-d.td{font-weight:800;text-decoration:underline}.cal-d.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}.cal-d.s{border-radius:19px 0 0 19px}.cal-d.e{border-radius:0 19px 19px 0}.cal-d.s.e{border-radius:19px}.cal-d.s,.cal-d.e{background:var(--accent);color:var(--accent-ink,#fff);font-weight:800}.cal-d.off{background:transparent;color:var(--muted);text-decoration:line-through}.cal-sum{font-size:13px;margin:8px 2px 4px;line-height:1.5}.cal-sum small{color:var(--muted)}.cal-cus{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}.cal-offn{display:block;font-size:12px;color:var(--muted);font-weight:500}.pk-new{display:block;width:100%;text-align:left;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-size:15px;font-weight:700;padding:11px 12px;cursor:pointer}.mg-pk .ak-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 8px;flex:0 0 auto}
   .mg-dlg-h{font-size:19px;font-weight:700;padding:18px 18px 10px}
   .mg-dlg-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 8px}
   .mg-dlg-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px 16px;border-top:1px solid var(--line)}
@@ -901,7 +901,7 @@
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
   const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就取消勾選\n・排進 Call Time 後自動算還缺幾個，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
   // 「還缺」那一欄顯示的標籤（看板、人力需求加減時即時更新共用）
-  const needTagsHtml = (stt) => stt.includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="tg nd c-${kd}">${esc(x)}</span>`; }).join(" ") + (stt.includes("等待製作確認") ? ` <span class="mg-tag on c-gray">人數尚未確認</span>` : "");
+  const needTagsHtml = (stt) => stt.includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="tg nd c-${kd}">${esc(x)}</span>`; }).join(" ");   /* 2026-12-03：拿掉「人數尚未確認」 */
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
   const partDays = (p) => `${p.join("、")} ${p.length > 1 ? "這幾天" : "這天"}`;
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
@@ -934,32 +934,34 @@
     const dtOf = (r0, it) => { const raw = String(r0.a || it.keys[0]); if (it.kind === "卸車" && raw.replace(/\s+/g, "") === "卸車") return tdDate; return kt(it) ? raw.replace(/\s*(裝車|拆台|卸車)\s*/g, " ").trim() : raw; };
     const lab = (it) => { const r0 = it.rows[0], r1 = it.rows[it.rows.length - 1]; return kt(it) + `<span class="nd-dt">${it.rows.length > 1 ? `${esc(r0.a).replace(/\s+/g, "")}–${esc(r1.a).replace(/\s+/g, "")}` : esc(dtOf(r0, it))}${it.rows.length > 1 ? " ▾" : ""}</span>`; };   // 日期一整行不換行
     const KC = { "裝台": "#cf3a32", "演出": "#4a86c5", "拆台": "#c99412", "裝車": "#7a9e2e", "卸車": "#89674a" };
-    return items.map(it => {
+    const wkI = weekBreaks(items.map(it => (it.rows[0] || {}).a));
+    const wk1 = (br, h) => br ? h.replace('class="nd-row nd-day', 'class="nd-row nd-day nd-wk') : h;   // 換週：上面空一點，左邊色條斷開
+    return items.map((it, ii) => wk1(wkI[ii], (() => {
       const keys = it.keys.join("|"), ld = it.kind === "裝車" || it.kind === "卸車";
       const kc = ` style="--kc:var(--kc-${NDK_COL[it.kind] || "none"})"`;   // 顏色跟缺人標籤一樣（夜間模式也是）
       if (ld && skip.includes(it.kind)) return `<div class="nd-row nd-day off" data-keys="${esc(keys)}"${kc}><span class="nd-k nd-dk">${lab(it)}</span><span class="nd-offt">這一檔不用${it.kind}</span></div>`;
       const cur = it.info.reduce((a, x) => Math.max(a, x.cur || 0), 0), sh = it.info.reduce((a, x) => Math.max(a, x.short || 0), 0);
       const sw = `<span class="nd-sw"><button type="button" class="nd-segt${it.simple ? " on" : ""}" data-keys="${esc(keys)}" data-to="all">整天</button><button type="button" class="nd-segt${it.simple ? "" : " on"}" data-keys="${esc(keys)}" data-to="seg">某幾段</button></span>`;
       const head = `<span class="nd-k nd-dk" data-open="${esc(it.keys[0])}">${lab(it)}${ld || it.kind === "拆台" ? "" : sw}</span>`;
-      if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(+it.v || 0, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
+      if (it.simple) return `<div class="nd-row nd-day" data-keys="${esc(keys)}"${kc}>${head}${ndStep(it.v === undefined || it.v === null ? "–" : +it.v, "")}${+it.v ? `<span class="nd-y">1帶${+it.v}</span>` : ""}<span class="nd-s">${ndStat(cur, +it.v || 0, sh, it.kind)}</span></div>`;
       // 只來某幾段：一個人數＋勾哪幾段要人（例如第四天只有早午）；每一段都要湊滿這個人數
       // 2026-12-03：早、午、晚每一段都可以自己調人數（0＝那段不用人）；上面的人數＝三段一起加減
       const n = T.dayTot(it.v);
       // 2026-12-03：分段時拿掉上面的大按鈕，只調下面三段；缺人看缺最多的那一段
       return `<div class="nd-row nd-day nd-segd" data-keys="${esc(keys)}"${kc}>${head}<div class="nd-segs nd-segv" data-keys="${esc(keys)}">${T.DAY_SEG.map(x => { const c = +(it.v[x] || 0); return `<span class="nd-sgn${c ? "" : " zero"}" data-s="${x}"><em>${x}</em><button type="button" data-d="-1" aria-label="${x}減少">−</button><b>${c}</b><button type="button" data-d="1" aria-label="${x}增加">＋</button></span>`; }).join("")}</div>${n ? `<span class="nd-y">1帶${n}</span>` : ""}<span class="nd-s">${ndStat(cur, n, sh, it.kind)}</span></div>`;   // 早午晚直的三行，放在原本大按鈕的位置
-    }).join("");
+    })())).join("");
   }
   function needAutoHtml(need, calc, stt, rows, open) {
     const skip = need.skip || [], day = need.mode === "day";
     const sw = "";   // 2026-12-03：拿掉「按類型設定」，只用按天設定
     if (day) return sw + `<div class="nd-h">每天要幾個人（不含你自己）${T.help(NEED_HELP_DAY)}</div>` + needDayHtml(need, calc, rows || [], open || new Set())
       + (calc.partial.length ? `<div class="nd-pt">${esc(partDays(calc.partial))}有人只來部分時段（算 1 人），請自己確認</div>` : "")
-      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_TAGK.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button>`}<button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
+      + (T.NEED_TAGK.some(k => calc.short[k] > 0) ? "" : `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button></div></div>`);   // 還缺人就整列不出現
     return sw + `<div class="nd-h">需要幾個人（不含你自己）${T.help(NEED_HELP)}</div>` + T.NEED_AUTO.map(k => { const n = +(need[k] || 0), s = calc.short[k], ld = k === "裝車" || k === "卸車";
       if (ld && skip.includes(k)) return `<div class="nd-row off" data-k="${k}"><span class="nd-k">${k}</span><span class="nd-offt">這一檔不用${k}</span><button type="button" class="nd-tg" data-sk="${k}">要${k}</button></div>`;
       return `<div class="nd-row" data-k="${k}"><span class="nd-k">${k === "裝台" || k === "拆台" ? k + "額外多" : k}${ld ? `<button type="button" class="nd-tg sm" data-sk="${k}">不用</button>` : ""}</span><div class="nd-st"><button type="button" data-d="-1" aria-label="減少">−</button><b>${n}<small>人</small></b><button type="button" data-d="1" aria-label="增加">＋</button></div>${(() => { const t = k === "全程" || k === "裝車" || k === "卸車" ? n : (+(need["全程"] || 0)) + n; return t ? `<span class="nd-y">1帶${t}</span>` : ""; })()}<span class="nd-s">${k === "卸車" && n && calc.linked ? `<em>同拆台那批人</em>` : n ? (s ? `<span class="tg nd c-${NCOL(k)}">缺 ${s} 人</span>` : ((calc.have[k] || 0) > n ? `<em class="nd-ov">人數超過</em>` : `<em>找齊</em>`)) : ""}</span></div>`; }).join("")
       + (calc.partial.length ? `<div class="nd-pt">${esc(partDays(calc.partial))}有人只來部分時段（算 1 人），請自己確認</div>` : "")
-      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button>`}<button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
+      + `<div class="mg-tagrow"><span>其他</span><div>${T.NEED_AUTO.some(k => calc.short[k] > 0) ? "" : `<button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button>`}</div></div>`;
   }
   // ctx：{ need, rows(), slots, plan(), excl, stt }
   function bindNeedAuto(root, ctx) {
@@ -975,7 +977,9 @@
       ["裝車", "卸車"].forEach(k => { if (rs.some(q => T.ctKey(q.a) === k)) return;   /* 「不用」的也列出來（灰的），才能再勾回來 */ const x = ctx.extra(k); if (x) k === "裝車" ? rs.unshift(x) : rs.push(x); }); return rs; };
     // 第一次切到按天：照現在的全程／額外人數幫每一天先填好
     const fillDays = () => { const rows = rowsOf() || [], isD = (a) => /^\s*\d{1,2}\s*\/\s*\d{1,2}/.test(a || "") && !/裝車|卸車|拆台/.test(a || ""), m = String(ctx.plan() || "").match(/裝台?([0-9一二三四五六七]+)天/), sd = m ? (parseInt(m[1], 10) || "一二三四五六七".indexOf(m[1]) + 1 || 1) : 1; let di = 0;
-      rows.forEach(r => { const k = T.ctKey(r.a); if (k in need.days) return; if (k === "裝車" || k === "卸車") need.days[k] = need[k] || 0; else if (k === "拆台") need.days[k] = (need["全程"] || 0) + (need["拆台"] || 0); else if (isD(r.a)) { need.days[k] = (need["全程"] || 0) + (di < sd ? (need["裝台"] || 0) : 0); di++; } }); };
+      rows.forEach(r => { const k = T.ctKey(r.a); if (k in need.days) return; let n;
+        if (k === "裝車" || k === "卸車") n = need[k] || 0; else if (k === "拆台") n = (need["全程"] || 0) + (need["拆台"] || 0); else if (isD(r.a)) { n = (need["全程"] || 0) + (di < sd ? (need["裝台"] || 0) : 0); di++; }
+        if (n) need.days[k] = n; }); };   // 2026-12-03：算出來是 0 的不填，顯示「–」
     if (need.mode !== "day") { need.mode = "day"; fillDays(); }   // 舊的按類型設定：打開時換算成每一天
     const full = () => { const o = Object.assign({}, need); if (need.skip.length) o.skip = need.skip; if (need.mode) o.mode = need.mode; if (Object.keys(need.days).length) o.days = need.days; return o; };
     const other = () => [...root.querySelectorAll(".mg-tag.on")].map(t => t.dataset.tag);
@@ -992,7 +996,7 @@
         root.querySelectorAll(".nd-day .nd-st button").forEach(b => b.onclick = () => { const row = b.closest(".nd-row"), keys = row.dataset.keys.split("|"), d = +b.dataset.d;
           keys.forEach(k => { const v = need.days[k]; if (typeof v === "object" && v) { const on = T.DAY_SEG.filter(x => +(v[x] || 0) > 0), o = {};
             T.DAY_SEG.forEach(x => { o[x] = on.length ? (on.includes(x) ? Math.max(d < 0 ? 1 : 0, Math.min(30, (+v[x] || 0) + d)) : 0) : Math.max(0, d); });   // 有要人的那幾段一起加減（減到 1 為止，要 0 就單獨調那一段）
-            need.days[k] = o; } else need.days[k] = Math.max(0, Math.min(30, (+v || 0) + d)); });
+            need.days[k] = o; } else if (v === undefined || v === null) { if (d > 0) need.days[k] = 1; } else need.days[k] = Math.max(0, Math.min(30, (+v || 0) + d)); });   // 還沒填（–）：按＋從 1 開始
           if (T.haptic) T.haptic(); draw(other()); });
         root.querySelectorAll('.nd-sgn button').forEach(b => b.onclick = () => { const keys = b.closest(".nd-segs").dataset.keys.split("|"), x = b.closest(".nd-sgn").dataset.s, d = +b.dataset.d;
           keys.forEach(k => { const v = need.days[k]; if (typeof v !== "object" || !v) return; need.days[k] = Object.assign({}, v, { [x]: Math.max(0, Math.min(30, (+v[x] || 0) + d)) }); });
@@ -1078,7 +1082,7 @@
   }
   function needEditor(stt) {
     return T.NEED_KINDS.map(([kd, max, color]) => `<div class="mg-tagrow"><span>${kd}</span><div>${Array.from({ length: Math.min(max, 6) }, (_, n) => `${kd}缺${n + 1}`).map(t => `<button type="button" class="mg-tag c-${color} ${stt.includes(t) ? "on" : ""}" data-tag="${t}">${t}</button>`).join("")}</div></div>`).join("")
-      + `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button><button type="button" class="mg-tag nd-chk ${stt.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認"><i></i>人數尚未確認</button></div></div>`;
+      + `<div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${stt.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button></div></div>`;
   }
   async function caseBoard(id) {
     reBoard = () => caseBoard(id);
@@ -1292,7 +1296,7 @@
       <div class="mg-h">人力需求填寫</div><div class="mg-card">
       ${has("cases", "人力分配") ? inp("c_plan", "人力分配（寫給自己看的筆記）", r["人力分配"], 'placeholder="例如：全程1帶2 / 裝2天+拆台1帶4"') : ""}
       <div id="c_need" class="nd-auto" style="display:none"></div><div id="c_needOld" hidden>${T.NEED_KINDS.map(([kind, n, col]) => `<div class="mg-tagrow"><span>${kind}</span><div>${Array.from({ length: n }, (_, i) => `${kind}缺${i + 1}`).map(tg => `<button type="button" class="mg-tag c-${col} ${st.includes(tg) ? "on" : ""}" data-tag="${tg}">${tg}</button>`).join("")}</div></div>`).join("")}
-        <div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${st.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button><button type="button" class="mg-tag c-gray ${st.includes("等待製作確認") ? "on" : ""}" data-tag="等待製作確認">人數尚未確認</button></div></div></div>
+        <div class="mg-tagrow"><span>其他</span><div><button type="button" class="mg-tag c-default ${st.includes("全部完成") ? "on" : ""}" data-tag="全部完成">全部找齊</button></div></div></div>
       <div class="mg-cardfoot"><button type="button" class="mg-clr2" data-clear="need">清除資料</button></div>
       </div>
       <div class="mg-h mg-hrow"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err ? "" : `<button type="button" class="mg-addcrew" id="c_addCrew">＋ Crew</button>`}</div>
@@ -1314,7 +1318,12 @@
   let ct = null;
   // Call Time 唯讀表：一個名字一格、不換行，左右滑看；左邊日期欄固定。
   // 出現最多天的人（全程）排在前面、每列順序一樣，名字才會上下對齊
+  // 2026-12-03：跨週分隔：照列名的日期算週（週一開始），換週的那一列標起來；沒日期的列（卸車）跟著前一列
+  function weekBreaks(labels) { let yr = 2000, pm = 0, prev = null; return labels.map(a => { const m = String(a || "").match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*(?:\(([日一二三四五六])\))?/); if (!m) return false;
+    if (+m[1] < pm) yr++; pm = +m[1]; const t = Date.UTC(yr, +m[1] - 1, +m[2]) / 864e5, wd = m[3] ? ("一二三四五六日".indexOf(m[3])) : ((new Date(t * 864e5).getUTCDay() + 6) % 7);   // 週一＝0（用列名上的星期，不用猜年份）
+    const br = prev !== null && (wd + 0 < prev.wd ? true : t - prev.t >= 7); prev = { t, wd }; return br; }); }
   function ctGrid(rows, namesOf, meChip, chip, gapOf) {
+    const wkb = weekBreaks(rows.map(x => x.a));
     const st = new Map();
     rows.forEach((x, ri) => namesOf(x).forEach((n, j) => { const o = st.get(n) || { c: 0, f: ri * 1000 + j }; o.c++; st.set(n, o); }));
     const ord = (a, b) => (st.get(b).c - st.get(a).c) || (st.get(a).f - st.get(b).f);
@@ -1324,7 +1333,7 @@
     return `<div class="mg-ctw"><table class="mg-ct ro wide"><tbody>${rows.map((x, i) => {
       const l = lines[i], me = meChip(x.a), g = gaps[i];
       const items = (me ? [me] : []).concat(l.map(n => chip(n, x)), g ? Array(g.short).fill(`<span class="mg-nm gap" title="系統判定還缺">O</span>`) : []);
-      return `<tr><td class="d">${esc(x.a)}</td><td class="c rowl"><div class="mg-rowl">${items.length ? items.join("") : `<span class="mg-none">—</span>`}</div></td></tr>`;
+      return `<tr${wkb[i] ? ' class="ct-wk"' : ""}><td class="d">${esc(x.a)}</td><td class="c rowl"><div class="mg-rowl">${items.length ? items.join("") : `<span class="mg-none">—</span>`}</div></td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
   const splitNames = (t) => String(t || "").split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean);

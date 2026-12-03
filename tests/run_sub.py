@@ -137,7 +137,6 @@ async def main():
         # 2026-12-03：沒有按類型設定了，舊的案子打開就換成按天
         await pg.locator('.kv.ie[data-ie="need"]').click(); await pg.wait_for_timeout(600)
         assert await pg.locator(".nd-mode").count() == 0 and await pg.locator(".nd-day").count() > 0
-        al = await pg.evaluate("(()=>{const r=document.querySelector('.nd-auto .mg-tagrow');const a=r.children[0].getBoundingClientRect(),b=r.querySelector('button').getBoundingClientRect();return [a.top+a.height/2,b.top+b.height/2]})()"); print("ALIGN", al); assert abs(al[0]-al[1]) < 2
         await shot("9_need_live"); await pg.wait_for_timeout(1500)
         await pg.locator('.nd-box[data-sk="裝車"]').click(); await pg.wait_for_timeout(2500); await shot("10_skip_load")
         assert await pg.locator('.nd-row.off .nd-box[data-sk="裝車"]').count() == 1
@@ -283,6 +282,7 @@ async def main():
         await pg.click('[data-ied="date"] [data-x]'); await pg.wait_for_timeout(4000)
         ctl = await pg.evaluate("[...document.querySelectorAll('.mg-ct td.d')].map(x=>x.textContent)"); print("CAL_CT", ctl)
         assert any(x.startswith("3/6") for x in ctl) and not any(x.startswith("3/8 ") or x.startswith("3/9") for x in ctl) and any(x.startswith("3/11") for x in ctl) and any("3/12" in x and "拆台" in x for x in ctl), ctl
+        wk = await pg.evaluate("[...document.querySelectorAll('.mg-ct tr.ct-wk td.d')].map(x=>x.textContent)"); print("CT_WEEK", wk); assert wk == ["3/11 (四)"], wk
         dv = await pg.inner_text('.kv.ie[data-ie="date"] > b'); print("CAL_ROW", dv.replace("\n"," ")); assert "4 天不用去" in dv
         # ＋ Crew 視窗：跟問人紀錄一樣從下面滑上來、上面有槓槓
         await pg.evaluate("document.querySelector('#ctSec').scrollIntoView()"); await pg.locator('#ctSec .mg-addcrew, #ctSec [id*=ddCrew]').first.click(); await pg.wait_for_timeout(700)
