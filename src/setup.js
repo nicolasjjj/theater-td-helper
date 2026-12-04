@@ -198,6 +198,7 @@
         <div class="tdh-who">
           <button type="button" data-who="lead"><b>我是統籌</b><small>要找人、排班、打卡、出時段表</small></button>
           <button type="button" data-who="crew"><b>我是 Crew</b><small>被找去上工，記自己的上下班和時段</small></button>
+          <button type="button" data-who="punch"><b>試試打卡功能</b><small>用【測試】案子按一次上下班，看段數怎麼自動算</small></button>
           <button type="button" data-who="other"><b>其他身分・先看看</b><small>先看看有哪些功能，之後隨時可以改</small></button>
         </div>
         <input id="tdhRole" type="hidden" value="${esc(c.role || "")}">
@@ -376,6 +377,7 @@
     };
     ["tdhRole", "tdhTeam"].forEach(id => { if ($(id)) $(id).addEventListener("input", leadSync); });
     // 第一次設定：選「統籌／Crew／其他」，職稱之後再補（2026-12-01：有人找不到符合自己的職稱就沒開始用）
+    // 2026-12-04：多一個「試試打卡功能」（who=punch）：教學結束直接帶到【測試】案子的打卡頁（先看看的人多半沒建案子就離開）
     let who = "";
     const whoBtns = ov.querySelectorAll("[data-who]");
     const pickWho = (k) => {
