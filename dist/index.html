@@ -3281,7 +3281,7 @@
           const x0 = document.createElement("button"); x0.type = "button"; x0.className = "ie-clr"; x0.setAttribute("aria-label", "清除"); x0.innerHTML = "&times;"; w0.appendChild(x0);
           const sync0 = () => { x0.style.display = f0.value ? "" : "none"; }; sync0(); f0.addEventListener("input", sync0); f0.addEventListener("change", sync0);
           x0.addEventListener("pointerdown", (ev) => ev.preventDefault());   // 不要讓輸入框失去焦點（iPhone 鍵盤才不會收起來）
-          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); f0.focus(); });
+          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); if (/^(time|date)$/.test(f0.type)) { f0.blur(); closeAll(); } else f0.focus(); });   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）
         }
         if (f0.tagName === "TEXTAREA") { const fit = () => { f0.style.height = "auto"; f0.style.height = f0.scrollHeight + "px"; }; f0.addEventListener("input", fit); fit(); }
         else f0.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); });
