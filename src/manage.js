@@ -133,9 +133,9 @@
   .mg-tip{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px}
   .kv.ie{cursor:pointer;position:relative;padding-right:28px!important;transition:background .2s;border-radius:0}
   .kv.ie:active,.kv.ie.on{background:var(--sel)}
-  .kv.ie.ie-inl .pen{display:none}.ie-w{position:relative;display:block}.ie-w>input,.ie-w>textarea{padding-right:26px!important}
-  .ie-clr{position:absolute;right:0;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
-  .ie-w:has(textarea) .ie-clr{top:12px}.kv.ie.ie-inl>b{min-width:0}
+  .kv.ie.ie-inl .pen{display:none}.ie-w{display:block}
+  .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
+  .kv.ie.ie-inl>b{min-width:0}
   .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:500;line-height:1.6;color:inherit;background:transparent;border:0;border-bottom:1.5px solid var(--accent);border-radius:0;padding:0 0 1px;margin:0;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden}
   .kv.ie.ie-inl>b select{padding-right:22px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px;background-repeat:no-repeat}
   .kv.ie .pen{position:absolute;right:8px;top:50%;width:14px;height:14px;transform:translateY(-50%);opacity:.45;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -762,7 +762,7 @@
         if (f0.tagName === "TEXTAREA") { const fit = () => { f0.style.height = "auto"; f0.style.height = f0.scrollHeight + "px"; }; f0.addEventListener("input", fit); fit(); }
         else f0.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); });
         f0.addEventListener("blur", () => setTimeout(() => { if (row.classList.contains("ie-inl") && document.activeElement !== f0) closeAll(); }, 120));
-        if (f0.tagName !== "SELECT") setTimeout(() => { f0.focus(); try { f0.setSelectionRange(f0.value.length, f0.value.length); } catch (x) {} }, 30); else setTimeout(() => f0.focus(), 30);
+        f0.focus(); try { f0.setSelectionRange(f0.value.length, f0.value.length); } catch (x) {}   // 要在點下去的當下就 focus，iPhone 才會馬上跳出鍵盤（延遲幾毫秒就不會跳）
         return;
       }
       box.firstElementChild.innerHTML = `<div class="ie-in">${html0}</div><div class="ie-err"></div>${isAuto(spec) ? `<div class="ie-btns"><span class="ie-auto">改了就會自動儲存</span><button type="button" class="pri" data-x>完成</button></div>` : `<div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>儲存</button></div>`}`;
