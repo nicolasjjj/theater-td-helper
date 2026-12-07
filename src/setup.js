@@ -12,8 +12,8 @@
   applyTheme();
   T.applyTheme = applyTheme;
   T.toast = (m) => toast(m);
-  // 職稱是 Crew 或助理 → 畫面自動精簡成「打卡＋我的時段明細」
-  T.solo = () => /^(crew|助理)$/i.test(String(T.cfg.role || "").trim());
+  // 職稱是 Crew → 畫面自動精簡成「打卡＋我的時段明細」
+  T.solo = () => /^crew$/i.test(String(T.cfg.role || "").trim());
   T.logout = () => {
     const g = T.cfg.mode === "google";
     if (!confirm(g ? "確定要登出？\n你的資料和設定都存在劇場幫幫雲端，下次登入同一個 Google 帳號就會回來。" : "確定要登出並清除這個瀏覽器裡的設定？（你的資料不會被刪除）")) return;
@@ -188,13 +188,13 @@
       <button class="big" id="tdhPickG">登入 Google 帳號，開始搬家</button></div>`;
   const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號辨識你是誰，資料存在劇場幫幫雲端。匯出時段表時，會在你的雲端硬碟建一個「劇場幫幫」資料夾；劇場幫幫只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
   // 2026-12-01：組別不在第一次設定問（降低上手門檻），放在設定裡、選填
-  const TEAM_HELP = "不填也能正常使用。填了之後：\n・Call Time、人員名單截圖和給製作人的訊息，標題會寫成「燈光組人員 Call Time」「燈光組人員名單」（沒填就是「人員 Call Time」）\n・不是舞台組的話，會把「裝車」相關的欄位收起來\n・Crew、助理會自動帶出你們組的技術頭稱呼（舞台組 TD、燈光組 ME、音響組 PA、舞監組 SM、服裝組服管）";
+  const TEAM_HELP = "不填也能正常使用。填了之後：\n・Call Time、人員名單截圖和給製作人的訊息，標題會寫成「燈光組人員 Call Time」「燈光組人員名單」（沒填就是「人員 Call Time」）\n・不是舞台組的話，會把「裝車」相關的欄位收起來\n・Crew 會自動帶出你們組的技術頭稱呼（舞台組 TD、燈光組 ME、音響組 PA、舞監組 SM、服裝組服管）";
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        ${force ? `        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有Call 人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
-        <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "服管", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
-        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、服管、Crew、助理">` : `<label class="tdh-lab">你是哪一種？</label>
+        ${force ? `        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有Call 人、打卡、結案和資料庫。選 Crew，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
+        <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "服管", "Crew"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
+        <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、服管、Crew">` : `<label class="tdh-lab">你是哪一種？</label>
         <div class="tdh-who">
           <button type="button" data-who="lead"><b>我是統籌</b><small>要Call 人、排班、打卡、出時段表</small></button>
           <button type="button" data-who="crew"><b>我是 Crew</b><small>被找去上工，記自己的上下班和時段</small></button>
@@ -370,7 +370,7 @@
     });
     const leadSync = () => {
       if (!$("tdhLeadBox")) return;
-      const crewLike = /^(crew|助理)$/i.test($("tdhRole").value.trim());
+      const crewLike = /^crew$/i.test($("tdhRole").value.trim());
       $("tdhLeadBox").style.display = crewLike && force ? "" : "none";   // 第一次設定先不問（每次 Call 的人不一樣），之後在設定可以填
       const t = T.leadTitle($("tdhTeam") ? $("tdhTeam").value.trim() : "");
       $("tdhLeadL").textContent = `你的技術頭${t ? `（${t}）` : ""}是誰`;
@@ -385,7 +385,7 @@
       if ($("tdhRole")) { $("tdhRole").value = k === "crew" ? "Crew" : ""; leadSync(); }
     };
     whoBtns.forEach(b => b.onclick = () => pickWho(b.dataset.who));
-    if (whoBtns.length && /^(crew|助理)$/i.test(String(c.role || "").trim())) pickWho("crew");
+    if (whoBtns.length && /^crew$/i.test(String(c.role || "").trim())) pickWho("crew");
     ov.querySelectorAll(".tdh-chips button").forEach(b => b.addEventListener("click", () => setTimeout(leadSync, 0)));
     leadSync();
     if ($("tdhTipOk")) $("tdhTipOk").onclick = () => $("tdhTipOk").parentNode.remove();

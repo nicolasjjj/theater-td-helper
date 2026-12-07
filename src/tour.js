@@ -77,7 +77,7 @@
   const vis = (sel) => { if (!sel) return null; const els = [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; }); return els[0] || null; };
   const TOURS = {
     main: () => solo() ? [
-      [null, "歡迎使用劇場幫幫", "你的職稱是 Crew／助理，畫面只留下你需要的：每天記自己的上下班，結案時直接拿到自己的時段明細。我們先放了幾筆名字有「【測試】」的案子讓你試玩，之後到「設定」可以一鍵刪掉。"],
+      [null, "歡迎使用劇場幫幫", "你的職稱是 Crew，畫面只留下你需要的：每天記自己的上下班，結案時直接拿到自己的時段明細。我們先放了幾筆名字有「【測試】」的案子讓你試玩，之後到「設定」可以一鍵刪掉。"],
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的日期、地點、Call你的人，點一下就到。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場那幾天，每天在這裡記上下班時間，段數會自動算好。"],
       ['.tdh-tabbar [data-t="close"]', "我的明細", "結束後到這裡，填上時段費，就能截圖或複製文字傳給製作方。"],
@@ -103,7 +103,7 @@
       ["#mgList .mg-it, #mgList .mg-mc", "案子小卡片", "每一檔一張卡片：職位、案名、日期、場館，還缺人的會標出來。點一下進去看細節，也能直接編輯。"],
       [".mg.embed .mg-add", "右下角新增", "接到案子就按 ＋ 建一筆，填案名和日期就好。"],
       ["#mgQ", "上面可以搜尋", "打案名、劇團、場館，馬上找到那一檔。"],
-      ["#mgSubTabs", "切換篩選", `全部、當${window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD"}、當Crew、月份、還缺人、已結束，依需求切換。\n除了「全部」和「已結束」，都只列還沒結束的案子。`],
+      ["#mgSubTabs", "切換篩選", `全部、當${window.ROLE && !/^crew$/i.test(window.ROLE()) ? window.ROLE() : "TD"}、當Crew、月份、還缺人、已結束，依需求切換。\n除了「全部」和「已結束」，都只列還沒結束的案子。`],
       // 2026-12-04：第一次到案子頁就告訴他可以同步行事曆（已經開了同步的人不提）
       ...(T.cfg.mode === "google" && !(T.cal && T.cal.on()) ? [["#mgGear", "可以同步到行事曆", "Google 日曆、iPhone 的 Apple 行事曆都可以。右上角齒輪（設定）→「Google 日曆」打開同步，每個案子的進場日期會自動放進一個新的「劇場幫幫」日曆；Apple 行事曆加入同一個 Google 帳號就看得到。\n只會新增這個日曆，不會動到你原本行事曆裡的內容。"]] : []),
     ],
