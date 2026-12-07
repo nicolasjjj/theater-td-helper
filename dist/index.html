@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.07-0928";</script>
+<script>window.TDH_VERSION="2026.12.07-1027";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -8522,7 +8522,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     id: idOf(r.url), url: r.url, title: unesc(r["案名"] || ""), role: String(r["職位"] || ""), att: window.__tdh.attOf({ "我的出席": unesc(r["我的出席"] || "") }), lead: unesc(r["找我的人"] || ""),
     start: pd(r["date:進場日期:start"]), end: pd(r["date:進場日期:end"]) || pd(r["date:進場日期:start"]),
     load: pd(r["date:裝車時間:start"]), off: new Set(window.__tdh.offOf({ "略過日期": unesc(r["略過日期"] || "") })),   /* 2026-12-03：自訂不用去的日子 */
-    tdName: unesc(r["TD姓名"] || "").trim(), title: unesc(r["職稱"] || "").trim(), tour: String(r["巡演"] || "").trim(), tsFolder: String(r["時段表資料夾"] || "").trim(), tdRate: num(r["TD時段費"]), tdFlat: num(r["TD整筆費用"]), crewRate: num(r["Crew時段費"]),
+    tdName: unesc(r["TD姓名"] || "").trim(), jobTitle: unesc(r["職稱"] || "").trim(), tour: String(r["巡演"] || "").trim(), tsFolder: String(r["時段表資料夾"] || "").trim(), tdRate: num(r["TD時段費"]), tdFlat: num(r["TD整筆費用"]), crewRate: num(r["Crew時段費"]),
     prep: unesc(String(r["前置"] || "").replace(/<br\s*\/?>/g, "\n")), prepSeg: num(r["前置段數"]),
     punch: r["打卡"] || "",
     slots: (() => { try { return JSON.parse(r["Crew 時段"] || "{}") || {}; } catch (e) { return {}; } })(),
@@ -8717,7 +8717,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       .map(c => `<option value="${c.id}" ${c.id === caseId ? "selected" : ""}>${esc(c.title)}・${md(c.start)}${c.end > c.start ? "-" + md(c.end) : ""}</option>`).join("");
     const c = cases.find(x => x.id === caseId);
     if (!c) { root.innerHTML = `<div class="state">沒有可打卡的案子</div>`; return; }
-    TD_NAME = c.tdName || DEFAULT_TD; CASE_ROLE = c.title || "";
+    TD_NAME = c.tdName || DEFAULT_TD; CASE_ROLE = c.jobTitle || "";
     loadTable(c);
     const rec = recOf(c); LATE = rec.late;
     const tmap = tableMap(c), t = tables[tsrc(c).id];
@@ -9417,7 +9417,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   function buildTourSheet(c) {
     const stops = tourStops(c), keepTD = TD_NAME;
     const parts = stops.map(cs => {
-      TD_NAME = cs.tdName || DEFAULT_TD; CASE_ROLE = cs.title || ""; loadTable(cs);
+      TD_NAME = cs.tdName || DEFAULT_TD; CASE_ROLE = cs.jobTitle || ""; loadTable(cs);
       const sh = buildSheet(cs, recOf(cs), tableMap(cs));
       const venue = sh.weeks.map(w => w.venue).filter(Boolean)[0] || (cs.title.split("_")[1] || cs.title);
       return { cs, sh, venue };
@@ -10130,7 +10130,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (!c) { toast("先填好進場日期，才能產生截圖"); return; }
       delete tables[c.id]; delete recs[c.id]; loadTable(c);
       for (let i = 0; i < 100 && tables[c.id] === "loading"; i++) await new Promise(r => setTimeout(r, 100));
-      TD_NAME = c.tdName || DEFAULT_TD; CASE_ROLE = c.title || "";
+      TD_NAME = c.tdName || DEFAULT_TD; CASE_ROLE = c.jobTitle || "";
       if (kind === "tax") showShot(taxShotHtml(c)); else showShot(crewShotHtml(c, recOf(c), tableMap(c)), true);
     },
     _test: { segments, parseRec, serialize, parseTable, buildSheet, tableMap, recOf, sheetPlan, getCase: () => cases.find(x => x.id === caseId),

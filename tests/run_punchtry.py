@@ -111,8 +111,9 @@ async def main():
         await pg.route("https://www.googleapis.com/drive/v3/files?fields=id", boom)
         await pg.click('.tdh-tabbar [data-t="close"]'); await pg.wait_for_timeout(2500)
         while await pg.locator(".tdh-tour .tt-next").count(): await pg.click(".tdh-tour .tt-next"); await pg.wait_for_timeout(500)
-        opts = await pg.locator("#caseSel option").all_inner_texts()
-        await pg.select_option("#caseSel", label=[o for o in opts if "上個月" in o or "10/19" in o][0]); await pg.wait_for_timeout(2000)
+        opts = await pg.locator("#caseSel option").all_inner_texts(); print("CASESEL:", opts)
+        assert all("【測試】" in o for o in opts), "選案子的選單要看得到案名（2026-12-07：職稱蓋掉案名）"
+        await pg.select_option("#caseSel", label=[o for o in opts if "上個月" in o][0]); await pg.wait_for_timeout(2000)
         await pg.click('#punchView .ptabs button[data-t="sheet"]'); await pg.wait_for_timeout(2000)
         while await pg.locator(".tdh-tour .tt-next").count(): await pg.click(".tdh-tour .tt-next"); await pg.wait_for_timeout(500)
         await pg.locator("#tsMake").scroll_into_view_if_needed()
