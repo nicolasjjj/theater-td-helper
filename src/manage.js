@@ -1024,14 +1024,14 @@
       if (k === "cases") {
         const s0 = md.querySelector("#qn_s").value, e0 = md.querySelector("#qn_e").value || s0, l0 = md.querySelector("#qn_l") ? md.querySelector("#qn_l").value : "";
         if (!s0) { er.textContent = "請填進場第一天"; return; }
-        ok.disabled = true; ok.textContent = "建立中…";
+        ok.disabled = true; ok.textContent = "換景中，請稍候…";
         try {
           const tid = await comboVal(md, "qn_troupe", "troupe"), vid = await comboVal(md, "qn_venue", "venue");
           Object.assign(vals, { "職位": "負責人", "進場日期": { start: s0, end: e0 > s0 ? e0 : null }, "裝車時間": l0 ? { start: l0 } : null, "劇團": tid ? [tid] : [], "進場地點": vid ? [vid] : [], "Crew 狀態": ["尚未開始"] });
           content = { notes: ["抬頭：", "統編："], table: T.callRows(s0, e0, l0).map(x => [x[0], ""]) };
         } catch (x) { ok.disabled = false; ok.textContent = "建立"; er.textContent = "建立失敗：" + ((x && x.message) || x); return; }
       }
-      ok.disabled = true; ok.textContent = "建立中…";
+      ok.disabled = true; ok.textContent = "換景中，請稍候…";
       try {
         const nid = await store().create(k, vals, content);
         dirty = true; await loadKind(k, true); close();
@@ -1873,7 +1873,7 @@
   T.manageRefresh = async () => {
     if (!ov || ov.querySelector(".mg-modal") || $("mgCancel")) return false;
     const kinds = Object.keys(data); data = {}; fields = {};
-    if (reBoard) { busy("更新中…"); try { await Promise.all(kinds.map(k => loadKind(k, true))); } catch (e) { fail(e); return true; } reBoard(); }
+    if (reBoard) { busy("換景中，請稍候…"); try { await Promise.all(kinds.map(k => loadKind(k, true))); } catch (e) { fail(e); return true; } reBoard(); }
     else { await Promise.all(kinds.filter(k => k !== tab).map(k => loadKind(k, true).catch(() => {}))); await list(true); }
     return true;
   };
