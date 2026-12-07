@@ -43,7 +43,7 @@ async def persona(p, tag, role):
     await pg.click("#tdhSave"); await pg.wait_for_timeout(6000)
     # 教學圖用：把【測試】字樣拿掉、案名換成像樣的戲名、上個月和這週的戲先填好打卡
     await pg.evaluate("""(async()=>{const T=window.__tdh,st=T.store(),TAG='【測試】',f={cases:'案名',crew:'姓名',troupe:'劇團名稱'};
-      const nm={'《請叫我成功》':'海風','《勸世好姐妹》':'夜車','《我的初戀是隻貓》':'小島日記'};
+      const nm={'《國姓藝術節》':'海風','《勸世好姐妹》':'夜車','《請叫我成功》':'小島日記'};
       for(const k of Object.keys(f)){for(const r of await st.list(k,true)){const v=String(r[f[k]]||'');if(!v.startsWith(TAG))continue;let n=v.slice(TAG.length);if(k==='cases')n=nm[n]||n;const o={};o[f[k]]=n;if(k==='troupe'&&r['抬頭'])o['抬頭']=String(r['抬頭']).replace('（測試）','');if(k==='crew')o['備註']='';if(k==='cases'&&r['找我的人'])o['找我的人']='劉冠佑';await st.update(k,r.id,o);}}
       for(const r of await st.list('cases',true)){const ct=await st.getContent(r.id);if(!(ct.table||[]).some(q=>String(q[1]).includes(TAG)))continue;await st.update('cases',r.id,{'內容':{notes:ct.notes,table:ct.table.map(q=>[q[0],String(q[1]).split(TAG).join('')])}});}
       const md=(s)=>{const d=new Date(s+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate();};

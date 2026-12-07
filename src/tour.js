@@ -52,12 +52,12 @@
     };
     // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
     // 過去的戲：兩週，第一週每天進場，第二週只去週四到週日（週日拆台）
-    await mk("《請叫我成功》", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
+    await mk("《國姓藝術節》", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
     await mk("《勸世好姐妹》", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
-    if (!solo()) await mk("《我的初戀是隻貓》", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
+    if (!solo()) await mk("《請叫我成功》", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     // 2026-12-04：一檔別人 Call 我的 Crew 案子：週一進場到隔週週日，第二週週一到週三不 Call（未來的戲，沒有打卡）
     { const cs0 = day(mon + 42), ce0 = day(mon + 55), cOff = [day(mon + 49), day(mon + 50), day(mon + 51)];
-      await st.create("cases", { "案名": TAG + "《國姓藝術節》", "職位": "Crew", "找我的人": TAG + "李技術", "劇團": [t2], "進場日期": { start: cs0, end: ce0 }, "裝車時間": null, "裝車地點": "", "進場地點": vid,
+      await st.create("cases", { "案名": TAG + "《我的初戀是隻貓》", "職位": "Crew", "找我的人": TAG + "李技術", "劇團": [t2], "進場日期": { start: cs0, end: ce0 }, "裝車時間": null, "裝車地點": "", "進場地點": vid,
         "人力分配": "", "需要人數": "", "Crew 狀態": ["全部完成"], "略過日期": JSON.stringify(cOff) }, { notes: ["抬頭：", "統編："], table: T.callRows(cs0, ce0, null, [], cOff).map(([x]) => [x, ""]) }); }
     return true;
   }
