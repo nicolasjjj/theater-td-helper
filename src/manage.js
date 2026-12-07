@@ -417,7 +417,7 @@
     reBoard = null; head(null);
     ov.querySelectorAll(".mg-tabs button").forEach(b => b.classList.toggle("on", b.dataset.k === tab));
     const old = ov.querySelector(".mg-add"); if (old) old.remove();
-    busy("讀取中…");
+    busy("換景中，請稍候…");
     try {
       await loadKind(tab, force);
       if (tab === "cases") await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
@@ -1258,7 +1258,7 @@
     const r = (data.cases || []).find(x => x.id === id);
     if (!r) return list();
     const keep = keepScroll, sy = $("mgScroll") ? $("mgScroll").scrollTop : 0; keepScroll = false;
-    if (!keep) busy("讀取中…");
+    if (!keep) busy("換景中，請稍候…");
     await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
     if (!keep || !ct) await loadCT(r, false);
     const tr = (data.troupe || []).find(x => x.id === (r["劇團"] || [])[0]) || null;
@@ -1365,7 +1365,7 @@
     $("mgGoClose").onclick = () => T.showTab && T.showTab("close", { caseId: id });
     $("mgBody").querySelectorAll("[data-shot]").forEach(b => b.onclick = async () => {
       if (!window.__punch || !window.__punch.shot) return;
-      const t = b.querySelector("span").textContent; b.disabled = true; b.querySelector("span").textContent = "準備中…";
+      const t = b.querySelector("span").textContent; b.disabled = true; b.querySelector("span").textContent = "換景中，請稍候…";
       try { await window.__punch.shot(id, b.dataset.shot); } finally { b.disabled = false; b.querySelector("span").textContent = t; }
     });
     bindIE("cases", id); bindDel("cases", id, r["案名"]);

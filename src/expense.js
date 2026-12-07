@@ -287,7 +287,7 @@
   function mount(box, c) {
     if (!box) return;
     if (!T.expOn) {   // 還沒開放的帳號：顯示「準備中」
-      box.innerHTML = `<div class="ex-empty">讀取中…</div>`;
+      box.innerHTML = `<div class="ex-empty">換景中，請稍候…</div>`;
       T.expenseAllowed().then(a => { if (!box.isConnected) return; if (a.ok) { T.expOn = true; mount(box, c); } else box.innerHTML = `<div style="background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:22px 18px;text-align:center;margin:6px 0">
         <div style="width:52px;height:52px;margin:0 auto 10px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
         <div style="font-size:17px;font-weight:700">支出・準備中</div>
@@ -300,7 +300,7 @@
     let list = [], rec = null, pending = 0;
     box.innerHTML = `<div class="ex-top"><div class="s">支出合計<b id="exTot">—</b></div><div class="s" id="exN"></div></div>
       <div class="ex-add"><label class="pri">📷 拍單據<input type="file" accept="image/*" capture="environment" id="exCam"></label><label>選照片／PDF<input type="file" accept="image/*,application/pdf" multiple id="exPick"></label></div>
-      <div class="ex-sync" id="exSync"></div><div id="exNew"></div><div id="exList"><div class="ex-empty">讀取中…</div></div>`;
+      <div class="ex-sync" id="exSync"></div><div id="exNew"></div><div id="exList"><div class="ex-empty">換景中，請稍候…</div></div>`;
     const $ = (id) => box.querySelector("#" + id);
     const draw = () => {
       $("exTot").textContent = "$" + money(list.reduce((a, x) => a + (+x.amount || 0), 0));
@@ -356,7 +356,7 @@
     async function handle(files) {
       for (const f of files) {
         pending++;
-        const ph = document.createElement("div"); ph.className = "ex-card busy"; ph.innerHTML = `<span class="ex-spin"></span><span>準備中…</span>`;
+        const ph = document.createElement("div"); ph.className = "ex-card busy"; ph.innerHTML = `<span class="ex-spin"></span><span>換景中，請稍候…</span>`;
         $("exNew").appendChild(ph);
         try { const r = await recognize(f, (t) => { ph.querySelector("span:last-child").textContent = t; }); ph.remove(); openCard(r, false); }
         catch (e) { ph.innerHTML = `<span>讀不到這張：${esc(e.message || e)}</span>`; setTimeout(() => ph.remove(), 4000); }

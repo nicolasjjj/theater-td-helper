@@ -187,7 +187,7 @@
       <p>資料改存在劇場幫幫自己的雲端，不用再管 Notion 權杖，也跑得更快。${T.help(PRIVACY)}</p>
       <p style="margin-top:8px">用 Google 帳號登入後，可以一鍵把你在 Notion 的案子、Crew、場館、劇團搬過來（Notion 裡的資料不會被刪掉）。</p>
       <button class="big" id="tdhPickG">登入 Google 帳號，開始搬家</button></div>`;
-  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號辨識你是誰，資料存在劇場幫幫雲端。匯出時段表時，會在你的雲端硬碟建一個「劇場幫幫」資料夾；劇場幫幫只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
+  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號辨識你是誰，資料存在劇場幫幫雲端。匯出時段表時，會在你的雲端硬碟建一個「劇場幫幫」資料夾；劇場幫幫只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。")}</h2><div id="tdhGBody"><p>換景中，請稍候…</p></div></div>`;
   // 2026-12-01：組別不在第一次設定問（降低上手門檻），放在設定裡、選填
   const TEAM_HELP = "不填也能正常使用。填了之後：\n・Call Time、人員名單截圖和給製作人的訊息，標題會寫成「燈光組人員 Call Time」「燈光組人員名單」（沒填就是「人員 Call Time」）\n・不是舞台組的話，會把「裝車」相關的欄位收起來\n・Crew 會自動帶出你們組的技術頭稱呼（舞台組 TD、燈光組 ME、音響組 PA、舞監組 SM、服裝組服管）";
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
@@ -408,7 +408,7 @@
         try { T.track && T.track("setup_error", { where: force ? "settings" : "setup", step: "save", message: String((e && e.message) || e).slice(0, 80) }, { transport: "sendBeacon" }); } catch (e2) {}
       }
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
-      if (!force) { btn.textContent = "準備中…"; setTimeout(() => location.reload(), 300); return; }   // 留一點時間把事件送出去
+      if (!force) { btn.textContent = "換景中，請稍候…"; setTimeout(() => location.reload(), 300); return; }   // 留一點時間把事件送出去
       delete btn.dataset.busy;
       if (err) { toast("沒有存成功，再按一次試試"); return; }
       changed = true; toast("已儲存");

@@ -46,7 +46,7 @@ async def main():
         await pg.click("#tdhSave"); await pg.wait_for_timeout(7000)
         while await pg.locator(".tt-next").count(): await pg.click(".tt-next"); await pg.wait_for_timeout(500)
         await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(2500)
-        await pg.locator('#mgBody [data-id]:has-text("這週的戲")').first.click(); await pg.wait_for_timeout(2000)
+        await pg.locator('#mgBody [data-id]:has-text("勸世好姐妹")').first.click(); await pg.wait_for_timeout(2000)
         await pg.evaluate("document.getElementById('ctSec').scrollIntoView()"); await pg.wait_for_timeout(300); await shot("ct1")
         print("overflow", await pg.evaluate("(()=>{const w=document.querySelector('.mg-ctw');return [w.scrollWidth,w.clientWidth]})()"))
         await pg.evaluate("document.querySelector('.mg-ctw').scrollLeft=400"); await pg.wait_for_timeout(300); await shot("ct2")

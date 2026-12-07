@@ -52,9 +52,9 @@
     };
     // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
     // 過去的戲：兩週，第一週每天進場，第二週只去週四到週日（週日拆台）
-    await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
-    await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
-    if (!solo()) await mk("下個月的戲（還在Call 人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
+    await mk("《請叫我成功》", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
+    await mk("《勸世好姐妹》", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
+    if (!solo()) await mk("《我的初戀是隻貓》", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     // 2026-12-04：一檔別人 Call 我的 Crew 案子：週一進場到隔週週日，第二週週一到週三不 Call（未來的戲，沒有打卡）
     { const cs0 = day(mon + 42), ce0 = day(mon + 55), cOff = [day(mon + 49), day(mon + 50), day(mon + 51)];
       await st.create("cases", { "案名": TAG + "別人Call我的戲（Crew）", "職位": "Crew", "找我的人": TAG + "李技術", "劇團": [t2], "進場日期": { start: cs0, end: ce0 }, "裝車時間": null, "裝車地點": "", "進場地點": vid,
@@ -274,7 +274,7 @@
   // 每一頁第一次打開：帶著看一次（資料讀好再開始）
   const pageTour = (v) => {
     if (!TOURS[v] || ls("tdh.tour." + v) || !autoOk() || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
-    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
+    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /換景中|讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
     setTimeout(wait, 900);
   };
   document.addEventListener("tdh:view", (e) => pageTour(e.detail));
@@ -377,7 +377,7 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    // 2026-12-04：設定時選「試試打卡功能」的人：教學結束（看完或跳過）直接帶到打卡頁（【測試】這週的戲會自動選好）
+    // 2026-12-04：設定時選「試試打卡功能」的人：教學結束（看完或跳過）直接帶到打卡頁（【測試】《勸世好姐妹》會自動選好）
     if (!ls("tdh.tour")) showTour(() => { after(); if (T._tourGo) return; if (T.cfg.who === "punch") { setTimeout(() => T.showTab && T.showTab("live"), 260); return; } if (!ls("tdh.tour.off")) pageTour(curView()); });
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
     a2hsLater();

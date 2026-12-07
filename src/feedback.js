@@ -96,7 +96,7 @@
   // ---------- 冠佑：收件匣 ----------
   const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   async function inbox() {
-    const { ov } = sheet(`<div class="ak-hd"><h3>收件匣</h3><button type="button" class="fb-x">關閉</button></div><div class="ak-body fb-inbox"><div class="fb-note">讀取中…</div></div>`);
+    const { ov } = sheet(`<div class="ak-hd"><h3>收件匣</h3><button type="button" class="fb-x">關閉</button></div><div class="ak-body fb-inbox"><div class="fb-note">換景中，請稍候…</div></div>`);
     ov.querySelector(".fb-x").onclick = () => { ov.classList.remove("in"); setTimeout(() => ov.remove(), 250); };
     const box = ov.querySelector(".fb-inbox");
     try {
@@ -107,7 +107,7 @@
         ${(x.files || []).length ? `<div class="fb-ma">${x.files.map((f, i) => `<button type="button" class="fb-open" data-id="${x.id}" data-i="${i}" data-mime="${esc(f.mime)}">${/^video/.test(f.mime) ? "▶ 錄影" : "🖼 截圖"} ${(f.size / 1048576).toFixed(1)}MB</button>`).join("")}</div><div class="fb-mv"></div>` : ""}
         <div class="fb-mf"><small>${esc(x.email)}${x.meta && x.meta.ver ? "・" + esc(x.meta.ver) : ""}${x.meta && x.meta.view ? "・" + esc(x.meta.view) : ""}</small><button type="button" class="fb-done">${x.done ? "改回未處理" : "處理好了"}</button></div></div>`).join("") : `<div class="fb-note">還沒有人回報</div>`;
       box.querySelectorAll(".fb-open").forEach(b => b.onclick = async () => {
-        const v = b.closest(".fb-m").querySelector(".fb-mv"); b.disabled = true; b.textContent = "讀取中…";
+        const v = b.closest(".fb-m").querySelector(".fb-mv"); b.disabled = true; b.textContent = "換景中，請稍候…";
         try { const r = await call(`/file?id=${b.dataset.id}&idx=${b.dataset.i}`, undefined, true); const u = URL.createObjectURL(await r.blob());
           v.insertAdjacentHTML("beforeend", /^video/.test(b.dataset.mime) ? `<video src="${u}" controls playsinline></video>` : `<a href="${u}" target="_blank"><img src="${u}" alt=""></a>`); b.remove(); }
         catch (e) { b.disabled = false; b.textContent = "讀不到，再試一次"; }

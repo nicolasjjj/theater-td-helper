@@ -2223,7 +2223,7 @@
       <p>資料改存在劇場幫幫自己的雲端，不用再管 Notion 權杖，也跑得更快。${T.help(PRIVACY)}</p>
       <p style="margin-top:8px">用 Google 帳號登入後，可以一鍵把你在 Notion 的案子、Crew、場館、劇團搬過來（Notion 裡的資料不會被刪掉）。</p>
       <button class="big" id="tdhPickG">登入 Google 帳號，開始搬家</button></div>`;
-  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號辨識你是誰，資料存在劇場幫幫雲端。匯出時段表時，會在你的雲端硬碟建一個「劇場幫幫」資料夾；劇場幫幫只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。")}</h2><div id="tdhGBody"><p>讀取中…</p></div></div>`;
+  const googleCard = (force) => `<div class="tdh-st" id="tdhG"><h2>${force ? "" : "<b>1</b>"}Google 帳號${T.help("用你的 Google 帳號辨識你是誰，資料存在劇場幫幫雲端。匯出時段表時，會在你的雲端硬碟建一個「劇場幫幫」資料夾；劇場幫幫只看得到自己建的檔案，看不到你雲端硬碟裡的其他東西。")}</h2><div id="tdhGBody"><p>換景中，請稍候…</p></div></div>`;
   // 2026-12-01：組別不在第一次設定問（降低上手門檻），放在設定裡、選填
   const TEAM_HELP = "不填也能正常使用。填了之後：\n・Call Time、人員名單截圖和給製作人的訊息，標題會寫成「燈光組人員 Call Time」「燈光組人員名單」（沒填就是「人員 Call Time」）\n・不是舞台組的話，會把「裝車」相關的欄位收起來\n・Crew 會自動帶出你們組的技術頭稱呼（舞台組 TD、燈光組 ME、音響組 PA、舞監組 SM、服裝組服管）";
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
@@ -2444,7 +2444,7 @@
         try { T.track && T.track("setup_error", { where: force ? "settings" : "setup", step: "save", message: String((e && e.message) || e).slice(0, 80) }, { transport: "sendBeacon" }); } catch (e2) {}
       }
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
-      if (!force) { btn.textContent = "準備中…"; setTimeout(() => location.reload(), 300); return; }   // 留一點時間把事件送出去
+      if (!force) { btn.textContent = "換景中，請稍候…"; setTimeout(() => location.reload(), 300); return; }   // 留一點時間把事件送出去
       delete btn.dataset.busy;
       if (err) { toast("沒有存成功，再按一次試試"); return; }
       changed = true; toast("已儲存");
@@ -2955,7 +2955,7 @@
     reBoard = null; head(null);
     ov.querySelectorAll(".mg-tabs button").forEach(b => b.classList.toggle("on", b.dataset.k === tab));
     const old = ov.querySelector(".mg-add"); if (old) old.remove();
-    busy("讀取中…");
+    busy("換景中，請稍候…");
     try {
       await loadKind(tab, force);
       if (tab === "cases") await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
@@ -3796,7 +3796,7 @@
     const r = (data.cases || []).find(x => x.id === id);
     if (!r) return list();
     const keep = keepScroll, sy = $("mgScroll") ? $("mgScroll").scrollTop : 0; keepScroll = false;
-    if (!keep) busy("讀取中…");
+    if (!keep) busy("換景中，請稍候…");
     await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
     if (!keep || !ct) await loadCT(r, false);
     const tr = (data.troupe || []).find(x => x.id === (r["劇團"] || [])[0]) || null;
@@ -3903,7 +3903,7 @@
     $("mgGoClose").onclick = () => T.showTab && T.showTab("close", { caseId: id });
     $("mgBody").querySelectorAll("[data-shot]").forEach(b => b.onclick = async () => {
       if (!window.__punch || !window.__punch.shot) return;
-      const t = b.querySelector("span").textContent; b.disabled = true; b.querySelector("span").textContent = "準備中…";
+      const t = b.querySelector("span").textContent; b.disabled = true; b.querySelector("span").textContent = "換景中，請稍候…";
       try { await window.__punch.shot(id, b.dataset.shot); } finally { b.disabled = false; b.querySelector("span").textContent = t; }
     });
     bindIE("cases", id); bindDel("cases", id, r["案名"]);
@@ -4716,7 +4716,7 @@
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
   // 即將到來：今天起一個月內會有的案子（進場中的也算），依日期排
   async function fillUpcoming(rl) {
-    if (!rl.children.length) rl.innerHTML = `<div class="none">讀取中…</div>`;
+    if (!rl.children.length) rl.innerHTML = `<div class="none">換景中，請稍候…</div>`;
     let cases = [];
     try { cases = await T.store().list("cases"); } catch (e) { rl.innerHTML = `<div class="none">讀取失敗</div>`; return; }
     const today = T.isoDay(new Date()), lim = new Date(); lim.setDate(lim.getDate() + 30); const til = T.isoDay(lim);
@@ -4755,7 +4755,7 @@
   async function openHome() {
     closeHome(); if (fb()) fb().hidden = true;
     home = document.createElement("div"); home.className = "tdh-home";
-    home.innerHTML = `<div class="in"><div class="hd"><span id="hmMenu"></span><h1>我的案子</h1></div><div class="sub" id="hmSub">讀取中…</div><div id="hmList"></div><button class="add" id="hmAdd">＋ 新增案子</button></div>`;
+    home.innerHTML = `<div class="in"><div class="hd"><span id="hmMenu"></span><h1>我的案子</h1></div><div class="sub" id="hmSub">換景中，請稍候…</div><div id="hmList"></div><button class="add" id="hmAdd">＋ 新增案子</button></div>`;
     document.body.appendChild(home); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("tdh-lock"); window.scrollTo(0, 0);
     home.querySelector("#hmMenu").replaceWith(T.menuButton());
     home.querySelector("#hmAdd").onclick = () => show("cases", { add: true });
@@ -5038,9 +5038,9 @@
     };
     // 2026-12-03：三檔都是週一進場、週日結束（前一天週日裝車）
     // 過去的戲：兩週，第一週每天進場，第二週只去週四到週日（週日拆台）
-    await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
-    await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
-    if (!solo()) await mk("下個月的戲（還在Call 人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
+    await mk("《請叫我成功》", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
+    await mk("《勸世好姐妹》", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
+    if (!solo()) await mk("《我的初戀是隻貓》", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     // 2026-12-04：一檔別人 Call 我的 Crew 案子：週一進場到隔週週日，第二週週一到週三不 Call（未來的戲，沒有打卡）
     { const cs0 = day(mon + 42), ce0 = day(mon + 55), cOff = [day(mon + 49), day(mon + 50), day(mon + 51)];
       await st.create("cases", { "案名": TAG + "別人Call我的戲（Crew）", "職位": "Crew", "找我的人": TAG + "李技術", "劇團": [t2], "進場日期": { start: cs0, end: ce0 }, "裝車時間": null, "裝車地點": "", "進場地點": vid,
@@ -5260,7 +5260,7 @@
   // 每一頁第一次打開：帶著看一次（資料讀好再開始）
   const pageTour = (v) => {
     if (!TOURS[v] || ls("tdh.tour." + v) || !autoOk() || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
-    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
+    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /換景中|讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
     setTimeout(wait, 900);
   };
   document.addEventListener("tdh:view", (e) => pageTour(e.detail));
@@ -5363,7 +5363,7 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    // 2026-12-04：設定時選「試試打卡功能」的人：教學結束（看完或跳過）直接帶到打卡頁（【測試】這週的戲會自動選好）
+    // 2026-12-04：設定時選「試試打卡功能」的人：教學結束（看完或跳過）直接帶到打卡頁（【測試】《勸世好姐妹》會自動選好）
     if (!ls("tdh.tour")) showTour(() => { after(); if (T._tourGo) return; if (T.cfg.who === "punch") { setTimeout(() => T.showTab && T.showTab("live"), 260); return; } if (!ls("tdh.tour.off")) pageTour(curView()); });
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
     a2hsLater();
@@ -6146,7 +6146,7 @@
   function mount(box, c) {
     if (!box) return;
     if (!T.expOn) {   // 還沒開放的帳號：顯示「準備中」
-      box.innerHTML = `<div class="ex-empty">讀取中…</div>`;
+      box.innerHTML = `<div class="ex-empty">換景中，請稍候…</div>`;
       T.expenseAllowed().then(a => { if (!box.isConnected) return; if (a.ok) { T.expOn = true; mount(box, c); } else box.innerHTML = `<div style="background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:22px 18px;text-align:center;margin:6px 0">
         <div style="width:52px;height:52px;margin:0 auto 10px;border-radius:16px;background:var(--bg);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted)"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
         <div style="font-size:17px;font-weight:700">支出・準備中</div>
@@ -6159,7 +6159,7 @@
     let list = [], rec = null, pending = 0;
     box.innerHTML = `<div class="ex-top"><div class="s">支出合計<b id="exTot">—</b></div><div class="s" id="exN"></div></div>
       <div class="ex-add"><label class="pri">📷 拍單據<input type="file" accept="image/*" capture="environment" id="exCam"></label><label>選照片／PDF<input type="file" accept="image/*,application/pdf" multiple id="exPick"></label></div>
-      <div class="ex-sync" id="exSync"></div><div id="exNew"></div><div id="exList"><div class="ex-empty">讀取中…</div></div>`;
+      <div class="ex-sync" id="exSync"></div><div id="exNew"></div><div id="exList"><div class="ex-empty">換景中，請稍候…</div></div>`;
     const $ = (id) => box.querySelector("#" + id);
     const draw = () => {
       $("exTot").textContent = "$" + money(list.reduce((a, x) => a + (+x.amount || 0), 0));
@@ -6215,7 +6215,7 @@
     async function handle(files) {
       for (const f of files) {
         pending++;
-        const ph = document.createElement("div"); ph.className = "ex-card busy"; ph.innerHTML = `<span class="ex-spin"></span><span>準備中…</span>`;
+        const ph = document.createElement("div"); ph.className = "ex-card busy"; ph.innerHTML = `<span class="ex-spin"></span><span>換景中，請稍候…</span>`;
         $("exNew").appendChild(ph);
         try { const r = await recognize(f, (t) => { ph.querySelector("span:last-child").textContent = t; }); ph.remove(); openCard(r, false); }
         catch (e) { ph.innerHTML = `<span>讀不到這張：${esc(e.message || e)}</span>`; setTimeout(() => ph.remove(), 4000); }
@@ -6762,7 +6762,7 @@
         <button class="fm-go" id="fmTry">讀取題目</button><div class="fm-small" id="fmMsg"></div></div>`;
     b.querySelectorAll("[data-copy]").forEach(x => x.onclick = async () => { const ta = b.querySelector("#" + x.dataset.copy); try { await navigator.clipboard.writeText(ta.value); toast("已複製"); } catch (e) { ta.select(); document.execCommand("copy"); toast("已複製"); } });
     b.querySelector("#fmTry").onclick = async () => {
-      const msg = b.querySelector("#fmMsg"); msg.textContent = "讀取中…";
+      const msg = b.querySelector("#fmMsg"); msg.textContent = "換景中，請稍候…";
       try {
         const r = await fetch("/api/form?u=" + encodeURIComponent(b.querySelector("#fmLink").value.trim())).then(x => x.json());
         if (!r.ok) { msg.textContent = r.login ? "這份表單要登入 Google 才看得到題目，請用上面的捷徑（或書籤）讀。" : (r.detail || "讀不到"); return; }
@@ -6932,7 +6932,7 @@
       const go = async () => {
         const msg = b.querySelector("#fmHubMsg"), s = b.querySelector("#fmHubLink").value.trim();
         if (!s) { msg.textContent = "先貼上表單連結"; return; }
-        msg.textContent = "讀取中…";
+        msg.textContent = "換景中，請稍候…";
         const id = await idOfLink(s);
         if (!id) { msg.textContent = "看不懂這個連結，請貼完整的 Google 表單網址"; return; }
         msg.textContent = ""; fill(id);
@@ -7370,7 +7370,7 @@
   // ---------- 冠佑：收件匣 ----------
   const fmt = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   async function inbox() {
-    const { ov } = sheet(`<div class="ak-hd"><h3>收件匣</h3><button type="button" class="fb-x">關閉</button></div><div class="ak-body fb-inbox"><div class="fb-note">讀取中…</div></div>`);
+    const { ov } = sheet(`<div class="ak-hd"><h3>收件匣</h3><button type="button" class="fb-x">關閉</button></div><div class="ak-body fb-inbox"><div class="fb-note">換景中，請稍候…</div></div>`);
     ov.querySelector(".fb-x").onclick = () => { ov.classList.remove("in"); setTimeout(() => ov.remove(), 250); };
     const box = ov.querySelector(".fb-inbox");
     try {
@@ -7381,7 +7381,7 @@
         ${(x.files || []).length ? `<div class="fb-ma">${x.files.map((f, i) => `<button type="button" class="fb-open" data-id="${x.id}" data-i="${i}" data-mime="${esc(f.mime)}">${/^video/.test(f.mime) ? "▶ 錄影" : "🖼 截圖"} ${(f.size / 1048576).toFixed(1)}MB</button>`).join("")}</div><div class="fb-mv"></div>` : ""}
         <div class="fb-mf"><small>${esc(x.email)}${x.meta && x.meta.ver ? "・" + esc(x.meta.ver) : ""}${x.meta && x.meta.view ? "・" + esc(x.meta.view) : ""}</small><button type="button" class="fb-done">${x.done ? "改回未處理" : "處理好了"}</button></div></div>`).join("") : `<div class="fb-note">還沒有人回報</div>`;
       box.querySelectorAll(".fb-open").forEach(b => b.onclick = async () => {
-        const v = b.closest(".fb-m").querySelector(".fb-mv"); b.disabled = true; b.textContent = "讀取中…";
+        const v = b.closest(".fb-m").querySelector(".fb-mv"); b.disabled = true; b.textContent = "換景中，請稍候…";
         try { const r = await call(`/file?id=${b.dataset.id}&idx=${b.dataset.i}`, undefined, true); const u = URL.createObjectURL(await r.blob());
           v.insertAdjacentHTML("beforeend", /^video/.test(b.dataset.mime) ? `<video src="${u}" controls playsinline></video>` : `<a href="${u}" target="_blank"><img src="${u}" alt=""></a>`); b.remove(); }
         catch (e) { b.disabled = false; b.textContent = "讀不到，再試一次"; }
@@ -7552,7 +7552,7 @@
     <h1>Call 人</h1>
     <button class="icon-btn" id="refresh">重新整理</button>
   </header>
-  <div class="sub" id="fresh">讀取中…</div>
+  <div class="sub" id="fresh">換景中，請稍候…</div>
   <div class="fnote">這裡只會出現還缺人的案子</div>
   <div class="fsteps"><span><b>1</b>勾選案子</span><span><b>2</b>按下面複製</span><span><b>3</b>貼給要問的人</span></div>
 
@@ -7563,7 +7563,7 @@
   </div>
   <div class="fsort"><span>排序</span><div class="fsg"><button type="button" data-sort="date">日期</button><button type="button" data-sort="name">名稱</button></div></div>
 
-  <div id="list"><div class="state">讀取中…</div></div>
+  <div id="list"><div class="state">換景中，請稍候…</div></div>
   <button class="totop" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="回到最上面"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到最上面</button>
   </div>
   <div id="punchView" hidden>
@@ -7571,7 +7571,7 @@
     <div id="pSentinel" style="height:1px"></div>
     <div class="pstick"><select id="caseSel" class="casesel"></select><div id="pSum"></div></div>
     <div class="sub" id="pStatus"></div>
-    <div id="punchBody"><div class="state">讀取中…</div></div>
+    <div id="punchBody"><div class="state">換景中，請稍候…</div></div>
   </div>
 </div>
 <div class="psheet" id="pSheet"></div>
@@ -7692,7 +7692,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (!booked[cid]) booked[cid] = new Set(arr(r["摳的人"]).map(idOf));
       const vIds = arr(r["進場地點"]).map(idOf);
       const vNames = vIds.map(id => venueName[id]).filter(Boolean);
-      const venue = vNames.length ? vNames.join("、") : (vIds.length && !venues ? "（地點讀取中）" : "地點待定");
+      const venue = vNames.length ? vNames.join("、") : (vIds.length && !venues ? "（地點換景中）" : "地點待定");
 
       const whole = st.filter(s => /^(全程缺|整週缺|尚未開始|等待製作確認)/.test(s));
       if (whole.length) {
@@ -7761,7 +7761,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   function render() {
     const list = $("list");
     if (errorState && !cases) { list.innerHTML = errorState; return; }
-    if (!cases) { list.innerHTML = `<div class="state">讀取中…</div>`; return; }
+    if (!cases) { list.innerHTML = `<div class="state">換景中，請稍候…</div>`; return; }
 
     items = build();
     // 加註：自己補在訊息下面的文字（空一行接在主要訊息後面，主要訊息不動）
@@ -8140,7 +8140,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const sd = i.caseStart || i.start;
     const hd = String(i.header || i.title);
     const when = `${sd ? md(sd) : ""}${i.end && sd && i.end > sd ? " – " + md(i.end) : ""}`;
-    const place = i.venue && !/待定|讀取中/.test(i.venue) ? i.venue : "";
+    const place = i.venue && !/待定|換景中|讀取中/.test(i.venue) ? i.venue : "";
     o.innerHTML = `<div class="shot-in land"><div class="shot-card crewlist tblv"><div class="shot-k">${window.TEAM()}人員名單</div>
       <div class="shot-t">${esc(hd)}</div>
       <div class="tv-meta">${esc(when)}${place ? `<span class="dot">・</span>${esc(place)}` : ""}<span class="dot">・</span><mark class="hl">${i.role || window.ROLE()} ${esc(TD)}</mark></div>
@@ -8343,7 +8343,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     mcp.watchTool(SERVER, TOOL, TROUPES_INPUT, onTroupes, opts);
     mcp.watchTool(SERVER, TOOL, CASES_INPUT, onCases, opts);
     $("refresh").addEventListener("click", async () => {
-      if (!document.documentElement.classList.contains("tdh-ptr-on")) $("fresh").textContent = "重新讀取中…"; crewDirState = null;
+      if (!document.documentElement.classList.contains("tdh-ptr-on")) $("fresh").textContent = "重新換景中，請稍候…"; crewDirState = null;
       Object.keys(crew).forEach(k => delete crew[k]);
       try { await mcp.invalidate(SERVER, "notion-fetch"); } catch (e) {}
       try { await mcp.invalidate(SERVER, TOOL); }
@@ -8532,7 +8532,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   });
 
   async function loadAll() {
-    if (loading) return; loading = true; status("讀取中…");
+    if (loading) return; loading = true; status("換景中，請稍候…");
     try {
       const [td, done, cr, tr, vn] = await Promise.all([readView(V_TD), readView(V_DONE), readView(V_CREW), readView(V_TROUPE).catch(() => []), readView(V_VENUE).catch(() => [])]);
       venueNames = {}; vn.forEach(r => { venueNames[idOf(r.url)] = unesc(r["場館名稱"] || ""); });
@@ -8685,7 +8685,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   let statusTimer;
   function status(t, bad) {
     const el = $("pStatus"); if (!el) return;
-    if (!bad && /讀取中/.test(t) && document.documentElement.classList.contains("tdh-ptr-on")) return;   // 下拉更新時不要跳「讀取中」
+    if (!bad && /換景中|讀取中/.test(t) && document.documentElement.classList.contains("tdh-ptr-on")) return;   // 下拉更新時不要跳「讀取中」
     el.textContent = t; el.style.color = bad ? "#c0392b" : "";
     clearTimeout(statusTimer); if (t && /✓/.test(t)) statusTimer = setTimeout(() => { el.textContent = ""; }, 1800);
   }
@@ -8711,7 +8711,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   function render() {
     const root = $("punchBody"); if (!root) return;
     if (!mcp) { root.innerHTML = `<div class="state">還沒設定好，請到「名單」頁右上角的 ⚙︎ 設定。</div>`; return; }
-    if (!loaded) { root.innerHTML = `<div class="state">讀取中…</div>`; return; }
+    if (!loaded) { root.innerHTML = `<div class="state">換景中，請稍候…</div>`; return; }
     const sel = $("caseSel");
     sel.innerHTML = cases.slice().sort((a, b) => b.start - a.start)
       .map(c => `<option value="${c.id}" ${c.id === caseId ? "selected" : ""}>${esc(c.title)}・${md(c.start)}${c.end > c.start ? "-" + md(c.end) : ""}</option>`).join("");
@@ -8871,7 +8871,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const stops = tourStops(c), merge = c.tour && stops.length > 1 && tourMerge[c.tour] !== false;
       const fresh = async () => { loadTable(c); const m = $("tsMsg"); for (let i = 0; i < 80 && Object.values(tables).includes("loading"); i++) { if (m) m.textContent = "等 Call Time 表格讀取完成…"; await new Promise(r => setTimeout(r, 250)); } return merge ? buildTourSheet(c) : buildSheet(c, recOf(c), tableMap(c)); };
       const fx = async () => { const s = await fresh(); try { s.exps = window.__tdh.expense ? await window.__tdh.expense.listFor(c.id) : []; } catch (e) { s.exps = []; } return s; };
-      $("tsMake").onclick = async () => { const b = $("tsMake"); if (b.dataset.busy) return; b.dataset.busy = "1"; const t0 = b.textContent; b.disabled = true; b.textContent = "準備中…"; try { await makeGoogleSheet(c, await fx()); } finally { delete b.dataset.busy; if (b.textContent === "準備中…") { b.disabled = false; b.textContent = t0; } } }; $("tsXlsx").onclick = async () => makeXlsx(c, await fx());
+      $("tsMake").onclick = async () => { const b = $("tsMake"); if (b.dataset.busy) return; b.dataset.busy = "1"; const t0 = b.textContent; b.disabled = true; b.textContent = "換景中，請稍候…"; try { await makeGoogleSheet(c, await fx()); } finally { delete b.dataset.busy; if (b.textContent === "換景中，請稍候…") { b.disabled = false; b.textContent = t0; } } }; $("tsXlsx").onclick = async () => makeXlsx(c, await fx());
       const wide = () => showWide(wideShotHtml(merge ? buildTourSheet(c) : buildSheet(c, recOf(c), tableMap(c))));
       if ($("tsShot")) $("tsShot").onclick = wide;
       const pv = document.querySelector("#punchView .tsx"); if (pv) { pv.style.cursor = "zoom-in"; pv.onclick = (e) => { if (!e.target.closest("a,button,input")) wide(); }; }

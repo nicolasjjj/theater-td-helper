@@ -220,7 +220,7 @@
         <button class="fm-go" id="fmTry">讀取題目</button><div class="fm-small" id="fmMsg"></div></div>`;
     b.querySelectorAll("[data-copy]").forEach(x => x.onclick = async () => { const ta = b.querySelector("#" + x.dataset.copy); try { await navigator.clipboard.writeText(ta.value); toast("已複製"); } catch (e) { ta.select(); document.execCommand("copy"); toast("已複製"); } });
     b.querySelector("#fmTry").onclick = async () => {
-      const msg = b.querySelector("#fmMsg"); msg.textContent = "讀取中…";
+      const msg = b.querySelector("#fmMsg"); msg.textContent = "換景中，請稍候…";
       try {
         const r = await fetch("/api/form?u=" + encodeURIComponent(b.querySelector("#fmLink").value.trim())).then(x => x.json());
         if (!r.ok) { msg.textContent = r.login ? "這份表單要登入 Google 才看得到題目，請用上面的捷徑（或書籤）讀。" : (r.detail || "讀不到"); return; }
@@ -390,7 +390,7 @@
       const go = async () => {
         const msg = b.querySelector("#fmHubMsg"), s = b.querySelector("#fmHubLink").value.trim();
         if (!s) { msg.textContent = "先貼上表單連結"; return; }
-        msg.textContent = "讀取中…";
+        msg.textContent = "換景中，請稍候…";
         const id = await idOfLink(s);
         if (!id) { msg.textContent = "看不懂這個連結，請貼完整的 Google 表單網址"; return; }
         msg.textContent = ""; fill(id);

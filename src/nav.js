@@ -293,7 +293,7 @@
   function closeDrawer() { if (drawer) drawer.classList.remove("open"); }
   // 即將到來：今天起一個月內會有的案子（進場中的也算），依日期排
   async function fillUpcoming(rl) {
-    if (!rl.children.length) rl.innerHTML = `<div class="none">讀取中…</div>`;
+    if (!rl.children.length) rl.innerHTML = `<div class="none">換景中，請稍候…</div>`;
     let cases = [];
     try { cases = await T.store().list("cases"); } catch (e) { rl.innerHTML = `<div class="none">讀取失敗</div>`; return; }
     const today = T.isoDay(new Date()), lim = new Date(); lim.setDate(lim.getDate() + 30); const til = T.isoDay(lim);
@@ -332,7 +332,7 @@
   async function openHome() {
     closeHome(); if (fb()) fb().hidden = true;
     home = document.createElement("div"); home.className = "tdh-home";
-    home.innerHTML = `<div class="in"><div class="hd"><span id="hmMenu"></span><h1>我的案子</h1></div><div class="sub" id="hmSub">讀取中…</div><div id="hmList"></div><button class="add" id="hmAdd">＋ 新增案子</button></div>`;
+    home.innerHTML = `<div class="in"><div class="hd"><span id="hmMenu"></span><h1>我的案子</h1></div><div class="sub" id="hmSub">換景中，請稍候…</div><div id="hmList"></div><button class="add" id="hmAdd">＋ 新增案子</button></div>`;
     document.body.appendChild(home); document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("tdh-lock"); window.scrollTo(0, 0);
     home.querySelector("#hmMenu").replaceWith(T.menuButton());
     home.querySelector("#hmAdd").onclick = () => show("cases", { add: true });

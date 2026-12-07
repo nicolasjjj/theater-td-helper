@@ -100,7 +100,7 @@ async def main():
         op = await pg.evaluate("window.__opened"); print("prefill:", urllib.parse.unquote(op or ""))
         await pg.click(".fm-ov [data-close]"); await pg.wait_for_timeout(300)
         await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(2500)
-        await pg.locator('#mgBody [data-id]:has-text("這週的戲")').first.click(); await pg.wait_for_timeout(2000)
+        await pg.locator('#mgBody [data-id]:has-text("勸世好姐妹")').first.click(); await pg.wait_for_timeout(2000)
         print("case section gone:", await pg.locator("#fmCaseSec").count() == 0)
         await pg.evaluate("window.__tdh.forms.hub()"); await pg.wait_for_timeout(800)
         await pg.fill("#fmHubLink", "https://docs.google.com/forms/d/e/" + TPL["i"] + "/viewform?usp=sf_link"); await pg.click("#fmHubGo"); await pg.wait_for_timeout(2500)
