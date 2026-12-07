@@ -25,9 +25,10 @@
   // 2026-12-03：所有「?」說明都用條列：一行一點；一行裡好幾句就照「。」「；」拆開；結尾是「：」的當小標
   const helpList = (t) => { const e = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const out = []; String(t || "").split(/\n+/).forEach(line => { line = line.trim().replace(/^[・•\-]\s*/, ""); if (!line) return;
+      if (line[0] === "§") { out.push({ raw: line.slice(1) }); return; }   // 內部寫死的 HTML（例如標籤預覽）
       if (/：$/.test(line)) { out.push({ h: line }); return; }
       line.split(/(?<=[。；！？])/).map(x => x.trim().replace(/[。；]$/, "")).filter(Boolean).forEach(x => out.push({ li: x })); });
-    let h = "", open = false; out.forEach(o => { if (o.h) { if (open) { h += "</ul>"; open = false; } h += `<b class="tdh-poph">${e(o.h)}</b>`; } else { if (!open) { h += "<ul>"; open = true; } h += `<li>${e(o.li)}</li>`; } });
+    let h = "", open = false; out.forEach(o => { if (o.raw) { if (open) { h += "</ul>"; open = false; } h += `<div class="tdh-popt">${o.raw}</div>`; } else if (o.h) { if (open) { h += "</ul>"; open = false; } h += `<b class="tdh-poph">${e(o.h)}</b>`; } else { if (!open) { h += "<ul>"; open = true; } h += `<li>${e(o.li)}</li>`; } });
     return h + (open ? "</ul>" : ""); };
   document.addEventListener("click", (e) => {
     const q = e.target.closest && e.target.closest(".tdh-q");
@@ -87,7 +88,7 @@
   .tdh-st input:focus{border-color:var(--accent)}
   .tdh-res{margin-top:10px;font-size:13px;line-height:1.8}.tdh-res .ok,.tdh-st .ok{color:var(--tdh-ok)}.tdh-res .no,.tdh-st .no{color:var(--tdh-no)}
   .tdh-err{color:var(--tdh-dan);font-size:13px;margin-top:8px}
-  .tdh-pop ul{margin:0;padding-left:1.15em}.tdh-pop li{margin:3px 0}.tdh-pop .tdh-poph{display:block;margin:2px 0 2px}.tdh-head{position:relative}.st-info{position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted,#7a746a);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;padding:0}
+  .tdh-pop ul{margin:0;padding-left:1.15em}.tdh-pop li{margin:3px 0}.tdh-pop .tdh-poph{display:block;margin:2px 0 2px}.tdh-pop .tdh-popt{margin:2px 0 6px}.tdh-pop .tdh-popt .tg{margin:2px 4px 2px 0!important}.tdh-head{position:relative}.st-info{position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted,#7a746a);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;padding:0}
   .st-card{background:var(--card,#fff);border:1px solid var(--line,#e6e1d8);border-radius:16px;margin:0 0 14px;overflow:hidden}
   .st-me{display:flex;align-items:center;gap:14px;padding:14px 16px}.st-me b{display:block;font-size:17px}.st-me small{display:block;color:var(--muted,#7a746a);font-size:13px;margin-top:2px;word-break:break-all}
   .st-av{flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:var(--ink,#222);color:var(--bg,#fff);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;overflow:hidden}.st-av img{width:100%;height:100%;object-fit:cover}
