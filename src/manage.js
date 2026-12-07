@@ -453,7 +453,7 @@
       if (sub) rows = rows.filter(r => sub === "__none" ? !r[key] : r[key] === sub);
     } else if (k === "cases") {   // 案子的顯示方式：清單／月份／還缺人／已完成
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
-      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${(() => { const LT = window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD"; return [["list", "全部"], ["lead", "當" + LT], ["crew", "當Crew"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]]; })().filter(([v]) => !(T.solo && T.solo() && ["need", "lead", "crew"].includes(v))).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${(() => { const LT = window.ROLE && !/^crew$/i.test(window.ROLE()) ? window.ROLE() : "TD"; return [["list", "全部"], ["lead", "當" + LT], ["crew", "當Crew"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]]; })().filter(([v]) => !(T.solo && T.solo() && ["need", "lead", "crew"].includes(v))).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
       $("mgSubTabs").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem("tdh.caseView", b.dataset.v); } catch (e) {} results(); const bd = $("mgList"); if (bd) { bd.classList.remove("mg-vin"); void bd.offsetWidth; bd.classList.add("mg-vin"); } });
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
@@ -467,7 +467,7 @@
       const past = rows.filter(r => st(r) && st(r) < t).sort((a, b) => st(b).localeCompare(st(a)));
       const years = [...new Set(past.map(r => st(r).slice(0, 4)))];
       // 每個案子前面標我在這檔的職位（TD／Crew）；職稱本來就是 Crew 的人不用標
-      const LT0 = window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD";
+      const LT0 = window.ROLE && !/^crew$/i.test(window.ROLE()) ? window.ROLE() : "TD";
       const NCOLT = (x) => (T.NEED_KINDS.find(n => String(x).startsWith(n[0])) || [0, 0, "gray"])[2];   // 缺人標籤顏色跟「人力需求」一樣
       const roleTag = (r) => T.solo && T.solo() ? "" : r["職位"] === "Crew" ? `<span class="mg-rt c">${esc(titleOf(r))}</span>` : `<span class="mg-rt">${esc(titleOf(r))}</span>`;
       // 2026-12-03：卡片往左滑，右邊出現紅色垃圾桶（跟問人紀錄一樣）
@@ -536,8 +536,8 @@
     cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
   });
   // ---------- 2026-12-07：職稱（只是文字顯示）：像場館、劇團一樣下拉選過去用過的，也能直接打新的 ----------
-  const TITLE_SEEDS = ["TD", "ME", "PA", "SM", "舞監", "服管", "Crew", "助理"];
-  const titleOf = (r) => { const t = String((r && r["職稱"]) || "").trim(); if (t) return t; if (r && r["職位"] === "Crew") return "Crew"; const R = window.ROLE && window.ROLE(); return R && !/^(crew|助理)$/i.test(R) ? R : "TD"; };
+  const TITLE_SEEDS = ["TD", "ME", "PA", "SM", "舞監", "服管", "Crew"];
+  const titleOf = (r) => { const t = String((r && r["職稱"]) || "").trim(); if (t) return t; if (r && r["職位"] === "Crew") return "Crew"; const R = window.ROLE && window.ROLE(); return R && !/^crew$/i.test(R) ? R : "TD"; };
   const titleOpts = () => {
     const last = {}; (data.cases || []).forEach(c => { const t = String(c["職稱"] || "").trim(), d = (c["進場日期"] || {}).start || ""; if (t && d >= (last[t] || "")) last[t] = d; });
     const used = Object.keys(last).sort((a, b) => String(last[b]).localeCompare(String(last[a]))), R = (window.ROLE && window.ROLE()) || "";
@@ -572,7 +572,7 @@
     bind: (b) => { bindTitleCombo(b); setTimeout(() => { const q = b.querySelector(".cb-q"); if (q) q.focus(); }, 300); },
     auto: true,
     read: (b) => ({ __t: ((b.querySelector("#ie_tc") || {}).value || "").trim() }),
-    save: async (vals) => { const t = vals.__t, v = { "職稱": t }; if (t) v["職位"] = /^(crew|助理)$/i.test(t) ? "Crew" : "負責人"; await store().update("cases", id, v); },   // 填 Crew／助理＝被 Call 的一方；其他職稱只是文字
+    save: async (vals) => { const t = vals.__t, v = { "職稱": t }; if (t) v["職位"] = /^crew$/i.test(t) ? "Crew" : "負責人"; await store().update("cases", id, v); },   // 填 Crew＝被 Call 的一方；其他職稱只是文字
   });
   const BK = "Call Time 備份";
   const bksOf = (rec) => { try { const a = JSON.parse((rec && rec[BK]) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -979,7 +979,7 @@
     kbProxy();
     busy("建立新案子…");
     try {
-      const nid = await store().create("cases", { "案名": "", "職位": /^(crew|助理)$/i.test((T.cfg.role || "").trim()) ? "Crew" : "負責人", "職稱": (T.cfg.role || "").trim(), "Crew 狀態": ["尚未開始"] }, { notes: ["抬頭：", "統編："], table: [] });
+      const nid = await store().create("cases", { "案名": "", "職位": /^crew$/i.test((T.cfg.role || "").trim()) ? "Crew" : "負責人", "職稱": (T.cfg.role || "").trim(), "Crew 狀態": ["尚未開始"] }, { notes: ["抬頭：", "統編："], table: [] });
       dirty = true; await loadKind("cases", true);
       openIE = "name"; caseBoard(nid);
     } catch (x) { alert("建立失敗：" + ((x && x.message) || x)); list(); }
@@ -1269,7 +1269,7 @@
     // 只來某幾段：{ 名字: { 列（T.ctKey）: "早午" } }，全天的不記
     const slots = (() => { try { return JSON.parse(r["Crew 時段"] || "{}") || {}; } catch (e) { return {}; } })();
     const att = T.attOf(r), ME = (T.cfg.tdName || "").trim() || "我";
-    const isCrew = r["職位"] === "Crew", LT = (window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD");
+    const isCrew = r["職位"] === "Crew", LT = (window.ROLE && !/^crew$/i.test(window.ROLE()) ? window.ROLE() : "TD");
     const myseg = (() => { try { return (JSON.parse(r["我的出席"] || "{}") || {}).segs || {}; } catch (e) { return {}; } })();   // 2026-12-03：我只來部分時段（早午晚）
     const meChip = (a) => { const k = T.ctKey(a), s = T.subAt(att, k); return s ? (s.name ? `<span class="mg-nm me sub" data-me="1"><small>代班</small>${esc(s.name)}</span>` : s.tbd ? `<span class="mg-nm me sub tbd" data-me="1"><small>代班</small>還沒找到</span>` : `<span class="mg-nm me off" data-me="1">${esc(ME)}<small>不在</small></span>`) : `<span class="mg-nm me" data-me="1">${esc(ME)}${myseg[k] ? `<small>${esc(myseg[k])}</small>` : ""}</span>`; };
     const ttl = tr ? `${tr["劇團名稱"]}《${r["案名"]}》` : r["案名"] || "（未命名）";
@@ -1330,7 +1330,7 @@
     // 基本資料只留職位、案名、進場日期、進場地點；其他收在下面（標題列出已經填了什麼）
     const moreLbl = isCrew ? "提早裝車、Call你的人" : "提早裝車、劇團、抬頭統編";   // 2026-12-03：Crew 的案子不用劇團、抬頭統編   // 2026-12-03：巡演改到結案的時段表上面勾「合併」
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
-        ${ieRow("role", `職位${T.help("這一檔你的職稱，例如 TD、ME、PA、SM、舞監、燈光設計，想填什麼都可以，填過的下次會出現在選單裡。\n只是文字顯示：用在案子卡片上，不影響其他功能。設定裡的職稱只是預設，每一檔可以不一樣，以這裡填的為主。\n唯一的例外：填「Crew」或「助理」，代表你是被 Call 去幫忙的人，看板只留你自己的出席表，不會出現在「Call 人」，結案只有你自己的時段明細。")}`, esc(titleOf(r)), titleSpec(r, id))}
+        ${ieRow("role", `職位${T.help("這一檔你的職稱，例如 TD、ME、PA、SM、舞監、燈光設計，想填什麼都可以，填過的下次會出現在選單裡。\n只是文字顯示：用在案子卡片上，不影響其他功能。設定裡的職稱只是預設，每一檔可以不一樣，以這裡填的為主。\n唯一的例外：填「Crew」，代表你是被 Call 去幫忙的人，看板只留你自己的出席表，不會出現在「Call 人」，結案只有你自己的時段明細。")}`, esc(titleOf(r)), titleSpec(r, id))}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
         ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
         ${ieRow("venue", "進場地點", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "進場地點", id))}
