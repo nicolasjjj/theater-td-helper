@@ -73,7 +73,7 @@
     const row = (k) => rows.find(r => ctKey(r.a) === k);
     const extra = (r) => r ? names(r.b, r.a).filter(n => !W.has(n)).length : 0;
     const cnt = (r) => r ? names(r.b, r.a).length : 0;
-    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": row("裝車") ? cnt(row("裝車")) : (days.length ? full(days[0]).length : 0), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒排人：預設拆台那一批人去
+    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": row("裝車") ? cnt(row("裝車")) : (days.length ? full(days[0]).length : 0), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒Call 人：預設拆台那一批人去
     const skip = Array.isArray(need.skip) ? need.skip : [];   // 這一檔不用裝車／卸車
     const short = {}; NEED_AUTO.forEach(k => { short[k] = skip.includes(k) ? 0 : Math.max(0, (+need[k] || 0) - have[k]); });
     const linked = !cnt(row("卸車")) && (+need["卸車"] || 0) === (+need["全程"] || 0) + (+need["拆台"] || 0);
@@ -139,7 +139,7 @@
     short["演出"] = 0;
     if (base > 0) { ["裝台", "拆台"].forEach(k => { short[k] = 0; }); core.forEach(x => { if (x.kind !== "演出") short[x.kind] = Math.max(short[x.kind], x.short - base); }); short["全程"] = base;
       const un = per.find(x => x && x.kind === "卸車" && x.tot); if (un) short["卸車"] = Math.max(0, un.short - base); }   // 卸車通常是拆台那批人：全程的人也算
-    // 2026-12-03：裝台／拆台哪幾天、哪幾段還缺（複製找人訊息用）：扣掉全程缺的人數後還缺的
+    // 2026-12-03：裝台／拆台哪幾天、哪幾段還缺（複製Call 人訊息用）：扣掉全程缺的人數後還缺的
     const gap = per.filter(x => x && x.tot && (x.kind === "裝台" || x.kind === "拆台") && x.short - base > 0).map(x => {
       const sg = x.segs ? DAY_SEG.filter(s2 => x.segs[s2].short - base > 0) : null; return { a: x.a, kind: x.kind, segs: sg && sg.length < 3 ? sg : null }; });
     return { have, short, partial, gap, rows: per.map(x => x && x.tot ? x : null), dayRows: per, linked: false, day: true };

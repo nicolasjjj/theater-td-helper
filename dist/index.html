@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>劇場幫幫</title>
-<meta name="description" content="給劇場人的工作小幫手：找人、每日打卡、時段表一次搞定。時段表直接存到你的 Google 雲端硬碟。">
+<meta name="description" content="給劇場人的工作小幫手：Call 人、每日打卡、時段表一次搞定。時段表直接存到你的 Google 雲端硬碟。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="劇場幫幫">
-<meta property="og:title" content="劇場幫幫｜找人・打卡・時段表">
-<meta property="og:description" content="給劇場人的工作小幫手：找人、每日打卡、時段表一次搞定。">
+<meta property="og:title" content="劇場幫幫｜Call 人・打卡・時段表">
+<meta property="og:description" content="給劇場人的工作小幫手：Call 人、每日打卡、時段表一次搞定。">
 <meta property="og:url" content="https://theater-helper.j7897063.workers.dev/">
 <meta property="og:image" content="https://theater-helper.j7897063.workers.dev/og.png?v=3">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -509,9 +509,9 @@
     </style>
     <div class="hd"><img class="ic" src="/icon-192.png?v=3" alt=""><div class="nm">劇場幫幫<small>給劇場人的案子管理工具</small></div></div>
     <div class="ia-slogan">一個 App 搞定所有案子管理</div>
-    <div class="ia-slogan2">找人、排班、打卡、時段表、日曆，全部在同一個地方</div>
+    <div class="ia-slogan2">Call 人、排班、打卡、時段表、日曆，全部在同一個地方</div>
     <div class="peek" aria-label="App 畫面預覽">
-      <figure><img src="/peek/1.jpg?v=5" alt="找人" loading="lazy"><figcaption>找人：勾案子、複製訊息</figcaption></figure>
+      <figure><img src="/peek/1.jpg?v=5" alt="Call 人" loading="lazy"><figcaption>Call 人：勾案子、複製訊息</figcaption></figure>
       <figure><img src="/peek/2.jpg?v=5" alt="打卡" loading="lazy"><figcaption>每天打卡，段數自動算</figcaption></figure>
       <figure><img src="/peek/3.jpg?v=5" alt="時段表" loading="lazy"><figcaption>時段表一鍵變 Google 試算表</figcaption></figure>
     </div>
@@ -627,7 +627,7 @@
     const row = (k) => rows.find(r => ctKey(r.a) === k);
     const extra = (r) => r ? names(r.b, r.a).filter(n => !W.has(n)).length : 0;
     const cnt = (r) => r ? names(r.b, r.a).length : 0;
-    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": row("裝車") ? cnt(row("裝車")) : (days.length ? full(days[0]).length : 0), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒排人：預設拆台那一批人去
+    const have = { "全程": whole.length, "裝台": setDays.length ? Math.min(...setDays.map(r => full(r).filter(n => !W.has(n)).length)) : 0, "拆台": extra(row("拆台")), "裝車": row("裝車") ? cnt(row("裝車")) : (days.length ? full(days[0]).length : 0), "卸車": cnt(row("卸車")) || (W.size + extra(row("拆台"))) };   // 裝車、卸車各自獨立算總人數；卸車沒Call 人：預設拆台那一批人去
     const skip = Array.isArray(need.skip) ? need.skip : [];   // 這一檔不用裝車／卸車
     const short = {}; NEED_AUTO.forEach(k => { short[k] = skip.includes(k) ? 0 : Math.max(0, (+need[k] || 0) - have[k]); });
     const linked = !cnt(row("卸車")) && (+need["卸車"] || 0) === (+need["全程"] || 0) + (+need["拆台"] || 0);
@@ -693,7 +693,7 @@
     short["演出"] = 0;
     if (base > 0) { ["裝台", "拆台"].forEach(k => { short[k] = 0; }); core.forEach(x => { if (x.kind !== "演出") short[x.kind] = Math.max(short[x.kind], x.short - base); }); short["全程"] = base;
       const un = per.find(x => x && x.kind === "卸車" && x.tot); if (un) short["卸車"] = Math.max(0, un.short - base); }   // 卸車通常是拆台那批人：全程的人也算
-    // 2026-12-03：裝台／拆台哪幾天、哪幾段還缺（複製找人訊息用）：扣掉全程缺的人數後還缺的
+    // 2026-12-03：裝台／拆台哪幾天、哪幾段還缺（複製Call 人訊息用）：扣掉全程缺的人數後還缺的
     const gap = per.filter(x => x && x.tot && (x.kind === "裝台" || x.kind === "拆台") && x.short - base > 0).map(x => {
       const sg = x.segs ? DAY_SEG.filter(s2 => x.segs[s2].short - base > 0) : null; return { a: x.a, kind: x.kind, segs: sg && sg.length < 3 ? sg : null }; });
     return { have, short, partial, gap, rows: per.map(x => x && x.tot ? x : null), dayRows: per, linked: false, day: true };
@@ -1462,7 +1462,7 @@
     let rows = c[kind].rows.slice();
     if (kind === "cases") {
       const today = isoDay(new Date()), wa = new Date(); wa.setDate(wa.getDate() - 7); const weekAgo = isoDay(wa);
-      // 找人（NEED）只列我帶人的案子；打卡、結案連我當 Crew 的案子也列
+      // Call 人（NEED）只列我帶人的案子；打卡、結案連我當 Crew 的案子也列
       rows = rows.filter(r => { const v = raw(r); return !v["封存"] && (key !== "NEED" || !v["職位"] || T.LEAD.includes(v["職位"])) && v["進場日期"]; });
       if (key === "DONE") rows = rows.filter(r => raw(r)["進場日期"].start <= today).sort((a, b) => raw(b)["進場日期"].start.localeCompare(raw(a)["進場日期"].start));
       else rows = rows.filter(r => raw(r)["進場日期"].start >= weekAgo).sort((a, b) => raw(a)["進場日期"].start.localeCompare(raw(b)["進場日期"].start));
@@ -2211,9 +2211,9 @@
     catch (e) { return !!window.__tdhPeekSeen; }
   };
   const peekBlock = () => `<div class="tdh-peek-s">一個 App 搞定所有案子管理</div>
-      <div class="tdh-peek-s2">找人、排班、打卡、時段表、日曆，全部在同一個地方</div>
+      <div class="tdh-peek-s2">Call 人、排班、打卡、時段表、日曆，全部在同一個地方</div>
       <div class="tdh-peek" aria-label="App 畫面預覽">
-        <figure><img src="/peek/1.jpg?v=5" alt="找人"><figcaption>找人：勾案子、複製訊息</figcaption></figure>
+        <figure><img src="/peek/1.jpg?v=5" alt="Call 人"><figcaption>Call 人：勾案子、複製訊息</figcaption></figure>
         <figure><img src="/peek/2.jpg?v=5" alt="打卡"><figcaption>每天打卡，段數自動算</figcaption></figure>
         <figure><img src="/peek/3.jpg?v=5" alt="時段表"><figcaption>時段表一鍵變 Google 試算表</figcaption></figure>
       </div>`;
@@ -2228,11 +2228,11 @@
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        ${force ? `        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有找人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
+        ${force ? `        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有Call 人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
         <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "服管", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、服管、Crew、助理">` : `<label class="tdh-lab">你是哪一種？</label>
         <div class="tdh-who">
-          <button type="button" data-who="lead"><b>我是統籌</b><small>要找人、排班、打卡、出時段表</small></button>
+          <button type="button" data-who="lead"><b>我是統籌</b><small>要Call 人、排班、打卡、出時段表</small></button>
           <button type="button" data-who="crew"><b>我是 Crew</b><small>被找去上工，記自己的上下班和時段</small></button>
           <button type="button" data-who="other"><b>其他身分・先看看</b><small>先看看有哪些功能，之後隨時可以改</small></button>
         </div>
@@ -2288,7 +2288,7 @@
     const peek = !force && body.includes('id="tdhChoose"') && body.includes("用 Google 帳號開始") && !peekSeen();
     if (peek) { try { (T._phq = T._phq || []).push(["peek_shown", { where: "login" }]); } catch (e) {} }
     ov.innerHTML = `<div class="tdh-in">
-      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1><button type="button" class="st-info" id="tdhInfo" aria-label="關於劇場幫幫"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></button></div>` : `<h1>劇場幫幫</h1>${peek ? peekBlock() : `<div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}`}
+      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1><button type="button" class="st-info" id="tdhInfo" aria-label="關於劇場幫幫"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></button></div>` : `<h1>劇場幫幫</h1>${peek ? peekBlock() : `<div class="sub">一個 App 搞定所有案子管理：Call 人、排班、打卡、時段表</div>`}`}
       ${body}
       <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、IG 裡面的內建瀏覽器不會記住登入。</div>
     </div>`;
@@ -2660,7 +2660,7 @@
   .kv.ie.ie-inl .pen{display:none}.ie-w{display:block}
   .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
   .kv.ie.ie-inl>b{min-width:0}
-  .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:500;line-height:1.6;color:inherit;background:transparent;border:0;border-bottom:1.5px solid var(--accent);border-radius:0;padding:0 0 1px;margin:0;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden}
+  .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:500;line-height:1.5;color:var(--ink);background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:6px 10px;margin:-7px 0;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden;min-height:38px}
   .kv.ie.ie-inl>b select{padding-right:22px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px;background-repeat:no-repeat}
   .kv.ie .pen{position:absolute;right:8px;top:50%;width:14px;height:14px;transform:translateY(-50%);opacity:.45;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
   .kv.ie .ph{color:var(--muted);font-weight:400;font-style:normal;opacity:.7}
@@ -3015,7 +3015,7 @@
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {
         const need = recent.filter(r => r["職位"] !== "Crew" && !(r["Crew 狀態"] || []).includes("全部完成"));
-        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r, true)}<button type="button" class="mg-gofind" data-find="${r.id}">去找人<i></i></button></div>`).join("") : empty("太好了，接下來的案子全部找齊 🎉");
+        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r, true)}<button type="button" class="mg-gofind" data-find="${r.id}">去Call 人<i></i></button></div>`).join("") : empty("太好了，接下來的案子全部找齊 🎉");
       } else if (cv === "done") {
         h += past.length ? years.map((y, yi) => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q || !yi ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(r => item(r)).join("")}</div></details>`; }).join("") : empty("還沒有結束的案子");
       } else if (live.length) h += `<div class="mg-sec">進行中、還沒開始</div>` + live.map(r => item(r)).join("");
@@ -3047,6 +3047,16 @@
   // ---------- 案子卡片左滑刪除（2026-12-03，參考問人紀錄） ----------
   // 共用的滑動在 swipe.js（T.swipeRow），問人紀錄也用同一套
   const swClose = (sw) => sw && sw._sw && sw._sw.close();
+  // 2026-12-06：Call Time 表格的人是絕對不能輕易變動的資料。要拿掉有人的那一天之前，先列出誰、問清楚
+  const confirmCall = (rows) => new Promise((res) => {
+    const cf = document.createElement("div"); cf.className = "ak-cf";
+    const list = rows.map(q => `<span style="display:block;margin:3px 0;color:var(--ink)"><b style="display:inline;font-size:14px">${esc(q.a)}</b>　${esc(splitNames(q.b).join("、") || q.b)}</span>`).join("");
+    cf.innerHTML = `<div class="ak-cfc" role="dialog"><b>這天已經有 Call 人囉～</b><p>${list}<span style="display:block;margin-top:8px">改了之後，這${rows.length > 1 ? "幾天" : "天"}的人會從 Call Time 表格拿掉。確定要改嗎？</span></p><div class="ak-cfb"><button type="button" data-k="no">不改</button><button type="button" data-k="yes" class="red">確定要改</button></div></div>`;
+    document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
+    const close = (ok) => { cf.classList.remove("show"); setTimeout(() => cf.remove(), 200); res(ok); };
+    cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
+  });
+  const cancelErr = () => { const e = new Error("沒有改"); e.cancel = true; return e; };
   function swDelete(sw) {
     const id = sw.dataset.id, r = (data.cases || []).find(x => x.id === id), nm = (r && r["案名"]) || "（未命名）";
     if (T.haptic) T.haptic();
@@ -3309,7 +3319,7 @@
           dirty = true; await loadKind(kind, true);
           if (T.toast) T.toast("已儲存");
           keepScroll = true; reBoard && reBoard();
-        } catch (x) { ok.disabled = false; ok.textContent = "儲存"; er.textContent = "儲存失敗：" + ((x && x.message) || x); }
+        } catch (x) { ok.disabled = false; ok.textContent = "儲存"; if (!(x && x.cancel)) er.textContent = "儲存失敗：" + ((x && x.message) || x); }
       };
     });
   }
@@ -3489,10 +3499,10 @@
   // ---------- 還缺幾人：填需要幾人，照 Call Time 自動算 ----------
   const needOf = (r) => { try { const o = JSON.parse((r && r["需要人數"]) || ""); return o && typeof o === "object" ? o : null; } catch (e) { return null; } };
   const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
-  // 不算進人數的人：自己每一列都不算；代班只在他代班的那一列不算（2026-12-02：之前代班的人在所有列都被扣掉，裝車明明有排人還顯示缺人）
+  // 不算進人數的人：自己每一列都不算；代班只在他代班的那一列不算（2026-12-02：之前代班的人在所有列都被扣掉，裝車明明有Call 人還顯示缺人）
   const exclOf = (r) => { const att = T.attOf(r), byKey = {}; att.off.forEach(k => { const s = T.subAt(att, k); if (s && s.name) byKey[k] = [s.name]; }); return { all: [(T.cfg.tdName || "").trim()], byKey }; };
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
-  const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就取消勾選\n・排進 Call Time 後自動算還缺幾個，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
+  const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就取消勾選\n・排進 Call Time 後自動算還缺幾個，Call 人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
   // 「還缺」那一欄顯示的標籤（看板、人力需求加減時即時更新共用）
   const needTagsHtml = (stt) => stt.includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="tg nd c-${kd}">${esc(x)}</span>`; }).join(" ");   /* 2026-12-03：拿掉「人數尚未確認」 */
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
@@ -3500,7 +3510,7 @@
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
   const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・那天只有某幾段要人，或早午晚人數不同：切到「某幾段」，早、午、晚分開調，0 就是那段不用人\n・有人只來部分時段：每一段分開算，不同的人可以補不同的洞（實際出缺席照打卡）\n・第一天一定是裝台；之後人數比最少那天多的算裝台，最少的那天開始是彩排 / 演出\n・中間有不用去的日子：空檔前照上面判斷，空檔後都是彩排 / 演出；後面只剩最後一天就是只去拆台\n・每天都缺的算「全程缺」，裝台、拆台多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・裝車、卸車這一檔不用就取消勾選";
   // 2026-12-04：「還缺」那一欄的說明照模式換（按天設定的案子之前還在顯示全程＋額外的舊說明）
-  const NEED_LACK_DAY = "照每一天要幾個人（不含你自己），自動算還缺幾個：\n・每一列就是 Call Time 表格的一天，照那天排到的人算，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・每天都缺的算「全程缺」；裝台、拆台那幾天多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・只來部分時段（早、午、晚）的人每一段分開算，會提醒你那幾天確認\n・裝車、卸車這一檔不用就取消勾選\n・點右邊的筆改每一天的人數";
+  const NEED_LACK_DAY = "照每一天要幾個人（不含你自己），自動算還缺幾個：\n・每一列就是 Call Time 表格的一天，照那天排到的人算，Call 人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・每天都缺的算「全程缺」；裝台、拆台那幾天多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・只來部分時段（早、午、晚）的人每一段分開算，會提醒你那幾天確認\n・裝車、卸車這一檔不用就取消勾選\n・點右邊的筆改每一天的人數";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
   // 2026-12-03：「1帶N」點一下換成「留N人」＝那天你不在（只留 Crew），跟 Call Time 點自己那格的「不在」是同一件事
@@ -3629,11 +3639,11 @@
     const gap = (t) => (t || []).some(x => /缺\d+$/.test(x));
     const tot = Object.values(need || {}).reduce((a, b) => a + (+b || 0), 0);
     if (!gap(prev) || gap(next) || !tot || next.includes("全部完成")) return false;
-    if (!await askSure("人都排齊了", `「${r["案名"] || ""}」需要的人都排進 Call Time 了，要標成「全部找齊」嗎？標了之後找人頁就不會再出現這一檔。`, "標成找齊了")) return false;
+    if (!await askSure("人都排齊了", `「${r["案名"] || ""}」需要的人都排進 Call Time 了，要標成「全部找齊」嗎？標了之後Call 人頁就不會再出現這一檔。`, "標成找齊了")) return false;
     await store().update("cases", r.id, { "Crew 狀態": ["全部完成"].concat(next.filter(t => t !== "全部完成" && t !== "尚未開始")) }); dirty = true;
     return true;
   }
-  // Call Time 改了之後重算（看板、找人頁排人都會呼叫）
+  // Call Time 改了之後重算（看板、Call 人頁、Call 時都會呼叫）
   async function needSync(id) {
     try {
       await loadKind("cases", true);
@@ -3666,7 +3676,7 @@
         if (Object.keys(p2).length) { await store().update("cases", r.id, p2); Object.assign(r, p2); n++; }
       } catch (e) { console.warn("還缺標籤重算失敗", e); }
     }
-    if (n) { dirty = true; await loadKind("cases", true); if (T.refreshNow) T.refreshNow(); }   // 找人頁也跟著換成新標籤
+    if (n) { dirty = true; await loadKind("cases", true); if (T.refreshNow) T.refreshNow(); }   // Call 人頁也跟著換成新標籤
   }
   // 打開 App 就重算一次（不用先進「我的案子」）
   document.addEventListener("DOMContentLoaded", () => setTimeout(() => { if (T.cfg && T.cfg.named && T.cfg.mode === "google") healNeed().catch(() => {}); }, 4000));
@@ -3730,6 +3740,11 @@
     const offDays = T.offOf(r);
     const saveDates = async (x) => {
       const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"], "略過日期": r["略過日期"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
+      if (dd.start && !ct.err) {   // 改成「這幾天不去」：那幾天如果已經 Call 了人，先確認，沒同意就什麼都不動
+        const off0 = "略過日期" in nd ? T.offOf(nd) : T.offOf(r), offK0 = new Set(off0.map(o => T.ctKey(`${+o.slice(5, 7)}/${+o.slice(8, 10)}`)));
+        const hit = ct.rows.filter(q => q.b && offK0.has(T.ctKey(q.a)));
+        if (hit.length && !(await confirmCall(hit))) throw cancelErr();
+      }
       await store().update("cases", id, x);
       if (!dd.start || ct.err || (ct.mode !== "google" && T.cfg.mode !== "google")) return;
       const lab = T.ctKey, keep = {};
@@ -3758,9 +3773,9 @@
     // 基本資料只留職位、案名、進場日期、進場地點；其他收在下面（標題列出已經填了什麼）
     const moreLbl = isCrew ? "提早裝車、Call你的人" : "提早裝車、劇團、抬頭統編";   // 2026-12-03：Crew 的案子不用劇團、抬頭統編   // 2026-12-03：巡演改到結案的時段表上面勾「合併」
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
-        ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
+        ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「Call 人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
-        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
+        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { manual: true, editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
         ${ieRow("venue", "進場地點", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "進場地點", id))}
         <details class="mg-more" data-cid="${id}" ${moreOpenId === id ? "open" : ""}><summary>${moreLbl}<small>需要再打開</small></summary>
           ${loadRow}${loadRow2}
@@ -3777,7 +3792,9 @@
           : ieRow("need", `還缺${T.help(need0.mode === "day" ? NEED_LACK_DAY : NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt,
             att: () => T.attOf(r), setOff: async (keys, off) => { const att = T.attOf(r); let o = att.off.filter(k => !keys.includes(k)); if (off) o = o.concat(keys); const subs = Object.assign({}, att.subs || {}); keys.forEach(k => { if (!off) delete subs[k]; });
               const js = o.length || att.sub || Object.keys(att.segs || {}).length ? JSON.stringify(Object.assign({ off: o, sub: att.sub }, Object.keys(subs).length ? { subs } : {}, Object.keys(att.segs || {}).length ? { segs: att.segs } : {})) : ""; if (js === (r["我的出席"] || "")) return; await store().update("cases", id, { "我的出席": js }); r["我的出席"] = js; dirty = true; ndReboard = true;
-              if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, o, att.off).catch(() => {}); } }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
+              if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, o, att.off).catch(() => {}); } }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => {
+              { const b4 = need0.skip || [], af = JSON.parse(x["需要人數"]).skip || [], hit = ct.err ? [] : ct.rows.filter(q => q.b && af.filter(k => !b4.includes(k)).includes(T.ctKey(q.a))); if (hit.length && !(await confirmCall(hit))) throw cancelErr(); }
+              await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => { const sb = (T.subAt(T.attOf(r), T.ctKey(x.a)) || {}).name; return splitNames(x.b).filter(n => n !== ME && n !== sb); }, meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; }, isCrew || !Object.keys(need0).length || stt.includes("全部完成") ? null : (() => { const per = T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r)).rows; return (x, i) => { const g = per[i]; if (!g) return null; const k = T.ctKey(x.a), on = !att.off.includes(k) || att.sub ? 1 : 0; return { cur: g.cur + on, tot: g.tot + on, short: g.short }; }; })())}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
@@ -3805,7 +3822,7 @@
           if (JSON.stringify(nx[n] || null) !== JSON.stringify(slots[n] || null)) { await store().update("cases", id, { "Crew 時段": Object.keys(nx).length ? JSON.stringify(nx) : "" }); await loadKind("cases", true); }
         }
         if (mt !== null && mt !== undefined && (memo[n] || "") !== mt) { await T.gstore.setMemo(id, n, mt); await loadKind("cases", true); }
-        // 同步「摳的人」：排進表格的人加進來，整個移除的人拿掉（找人頁、Crew 合作紀錄都會跟著對）
+        // 同步「摳的人」：排進表格的人加進來，整個移除的人拿掉（Call 人頁、Crew 合作紀錄都會跟著對）
         const cr = (data.crew || []).find(x => x["姓名"] === n);
         if (cr) {
           const cur = new Set(r["摳的人"] || []);
@@ -3856,7 +3873,7 @@
       if (k === "crew" && name === "時段費紀錄") { rows += `<div class="kv"><span>時段費紀錄${T.help("系統自動記錄：在「結案 → 時段費」填了他的時段費，就會記下哪一檔、多少錢，下次會提示「上次」多少。這裡不能手動改。")}</span><b>${show || `<i class="ph">還沒有紀錄</i>`}</b></div>`; continue; }
       const long = /備註|說明|地址|資料/.test(name);
       if (k === "crew" && name === "找人圈") {   // 問人時依圈排列（測試中）
-        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個順序排。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
+        rows += ieRow("f" + rows.length, `Call 人圈${T.help("Call 人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個順序排。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
         continue;
       }
       const lab = k === "crew" && name === "備註" ? `備註${T.help("可以寫他哪一段時間不行、哪一段時間比較可以，或是只接裝拆的案子。例如：1 月要考試比較不行、只接裝拆。問人時會顯示在他名字下面。")}` : name;
@@ -3906,7 +3923,7 @@
       </div>
       <div class="mg-h mg-hrow"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err ? "" : `<button type="button" class="mg-addcrew" id="c_addCrew">＋ Crew</button>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到這個案子的 Call Time 表格：${esc(ct.err)}</div>` : `<div id="c_tblBox">${ctTable()}</div>
-      <div class="mg-note">${isNew ? "會照日期自動產生，改日期會跟著變。" : ""}按「＋ Crew」先選人、再勾哪幾天；點表格裡的名字可以改日期。虛線框是名單裡沒有的名字，可以檢查是不是打錯字。在「找人」排人也會寫進這張表。</div>
+      <div class="mg-note">${isNew ? "會照日期自動產生，改日期會跟著變。" : ""}按「＋ Crew」先選人、再勾哪幾天；點表格裡的名字可以改日期。虛線框是名單裡沒有的名字，可以檢查是不是打錯字。在「Call 人」頁 Call 人也會寫進這張表。</div>
       ${ct.mode === "google" ? `<div><button type="button" class="mg-chip" id="c_addRow">＋ 加一列</button><button type="button" class="mg-chip" id="c_fillDays">補上缺的日期</button></div>` : ""}`}`;
     return h;
   }
@@ -3953,7 +3970,7 @@
     const tb = $("c_tblBox"); if (!tb) return;
     tb.querySelectorAll("tr[data-i]").forEach(tr => { const x = ct.rows[+tr.dataset.i]; if (x) x.a = tr.querySelector(".ca").value.trim(); });
   }
-  // 加 Crew：跟「找人」的 +Crew 一樣，先選人，再勾哪幾天
+  // 加 Crew：跟「Call 人」的 +Crew 一樣，先選人，再勾哪幾天
   const isLoadRow = (a) => /裝車|卸車/.test(a || "");
   // ---------- 編輯 Call Time 表格的列：改標題、刪掉多的、加一列、拖曳排序 ----------
   function editTable(id, r) {
@@ -4022,7 +4039,7 @@
     };
     draw();
   }
-  // ---------- 我自己：預設每一列都在；可以拿掉某幾天，找人代班（全部拿掉＝整檔代班） ----------
+  // ---------- 我自己：預設每一列都在；可以拿掉某幾天，Call 人代班（全部拿掉＝整檔代班） ----------
   function pickMe(id, r) {
     const att = T.attOf(r), ME = (T.cfg.tdName || "").trim() || "我";
     const keys = ct.rows.map(x => T.ctKey(x.a));
@@ -4188,7 +4205,7 @@
         B.querySelectorAll(".cf-slot button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.key, cur = sl[key] || "早午晚", on = new Set(SLOT_OPTS.filter(o => cur.includes(o))); if (on.has(b.dataset.s)) { if (on.size === 1) return; on.delete(b.dataset.s); } else on.add(b.dataset.s); const v = SLOT_OPTS.filter(o => on.has(o)).join(""); if (v.length === 3) delete sl[key]; else sl[key] = v; draw(); });
         B.querySelector("#pkBack").onclick = step1;
         const apply = async (set) => {
-          // 名單外的新名字：順便建一筆 Crew，之後找人、排班都點得到
+          // 名單外的新名字：順便建一筆 Crew，之後Call 人、排班都點得到
           if (set.size && !crew.includes(n)) {
             const go = B.querySelector("#pkGo"); if (go) { go.disabled = true; go.textContent = "加入 Crew 名單中…"; }
             try { await store().create("crew", { "姓名": n }); dirty = true; await loadKind("crew", true); if (T.toast) T.toast(`已把「${n}」加進 Crew 名單`); } catch (e) { console.warn(e); }
@@ -4309,10 +4326,10 @@
 </script>
 <script>
 // 劇場幫幫｜整體框架（可以在設定切換，方便比較）
-//   C ：下方五個分頁（案子・找人・打卡・結案・名單）
-//   D1：下方只有三個主功能（找人・打卡・結案，純文字），其他收進左上角選單
+//   C ：下方五個分頁（案子・Call 人・打卡・結案・名單）
+//   D1：下方只有三個主功能（Call 人・打卡・結案，純文字），其他收進左上角選單
 //   D2：首頁就是手上的案子，每檔依階段給一個主要按鈕；其他收進左上角選單
-// 找人／打卡／結案 是原本的三個模式；案子、Crew、場館、劇團 是資料庫畫面（嵌在頁面裡）
+// Call 人／打卡／結案 是原本的三個模式；案子、Crew、場館、劇團 是資料庫畫面（嵌在頁面裡）
 (() => {
   const T = window.__tdh;
   const UIS = ["D1", "D2", "C"];
@@ -4506,7 +4523,7 @@
       setTimeout(() => later(pickTab), 150); return true;
     }), 60);
     else if (opt.ptab) setTimeout(() => later(pickTab), 60);
-    if (opt.caseId && m === "find") setTimeout(() => later(() => {   // 找人：捲到那個案子並閃一下
+    if (opt.caseId && m === "find") setTimeout(() => later(() => {   // Call 人：捲到那個案子並閃一下
       const cid = String(opt.caseId).replace(/-/g, "");
       const all = [...document.querySelectorAll("#list .card")];
       let cs = all.filter(x => (x.dataset.url || "").replace(/-/g, "").includes(cid));
@@ -4539,7 +4556,7 @@
   const DONATE_URL = "";   // 贊助連結：之後填上就會生效
   function buildDrawer() {
     drawer = document.createElement("div"); drawer.className = "tdh-drawer";
-    const main = UI === "D2" ? [["home", "首頁"], ["find", "找人"], ["live", "每日打卡"], ["close", "結案"]] : [];
+    const main = UI === "D2" ? [["home", "首頁"], ["find", "Call 人"], ["live", "每日打卡"], ["close", "結案"]] : [];
     drawer.innerHTML = `<div class="sh"></div><div class="pn"><h2>劇場幫幫</h2><div class="scr">
       <button class="new" data-new="1">＋ 新增案子</button>
       <div class="dv"></div>
@@ -4664,8 +4681,8 @@
           const tr = (c["劇團"] || []).map(id => nm(troupes, id, "劇團名稱")).filter(Boolean).join("、");
           const vn = (c["進場地點"] || []).map(id => nm(venues, id, "場館名稱")).filter(Boolean).join("、");
           const tags = c["Crew 狀態"] || [], done = tags.includes("全部完成"), need = tags.filter(x => /缺/.test(x));
-          const pill = stage === "find" ? (done ? `<span class="pill p-ok">全部找齊</span>` : `<span class="pill p-find">找人中</span>`) : stage === "live" ? `<span class="pill p-live">進場中</span>` : `<span class="pill p-close">等結案</span>`;
-          const btn = stage === "find" ? `${done ? "" : `<button class="pri" data-go="find">找人</button>`}<button data-go="case">排班表</button>`
+          const pill = stage === "find" ? (done ? `<span class="pill p-ok">全部找齊</span>` : `<span class="pill p-find">Call 人中</span>`) : stage === "live" ? `<span class="pill p-live">進場中</span>` : `<span class="pill p-close">等結案</span>`;
+          const btn = stage === "find" ? `${done ? "" : `<button class="pri" data-go="find">Call 人</button>`}<button data-go="case">排班表</button>`
             : stage === "live" ? `<button class="pri" data-go="live">今天收工，打卡</button><button data-go="case">排班表</button>`
             : `<button class="pri" data-go="sheet">時段表</button><button data-go="give">對帳卡</button>`;
           return `<div class="cd" data-id="${c.id}"><div class="t"><b>${esc(tr ? `${tr}《${c["案名"]}》` : c["案名"])}</b>${pill}</div>
@@ -4690,7 +4707,7 @@
   T.refreshNow = () => refreshNow();
   async function refreshNow() {
     try { const m = await window.claude.use("mcp"); await m.invalidate("Notion"); } catch (e) { if (T.gstore) T.gstore.invalidate(); }
-    // 找人、打卡在背景也要更新，切過去才不會是舊的
+    // Call 人、打卡在背景也要更新，切過去才不會是舊的
     const bgRefresh = () => { const b = document.getElementById("refresh"); if (b) b.click(); if (window.__punch && window.__punch.refresh) window.__punch.refresh(); };
     const mg = document.querySelector(".mg.embed");
     if (mg && mg.offsetParent !== null) {
@@ -4698,7 +4715,7 @@
       bgRefresh(); return;
     }
     if (home) { bgRefresh(); await openHome(); return; }
-    // 找人、打卡兩邊都重新讀（打卡在背景也要更新，切過去才不會是舊的）
+    // Call 人、打卡兩邊都重新讀（打卡在背景也要更新，切過去才不會是舊的）
     const b = document.getElementById("refresh"); if (b) b.click();
     if (window.__punch && window.__punch.refresh) window.__punch.refresh();
   }
@@ -4713,7 +4730,7 @@
     } catch (e) {}
   }
   T.haptic = haptic;
-  // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
+  // 2026-12-02：Call 人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
   { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar.has-sel #all{display:none!important}#findView .tabs{display:none!important}"
     + ".fnote{margin:10px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}"
@@ -4750,7 +4767,7 @@
     ".mg-tag", ".me-chips button",                // 選標籤（缺幾、不吃的）
     ".fm-go",                                      // 自動填寫、傳表單
     ".mg-tabs button", ".mg-sub button",          // 上方頁籤：案子、資料庫、篩選
-    ".tabs button", ".ptabs button", ".fsort button",              // 找人（全部／全程／裝拆）、時段費／時段表…
+    ".tabs button", ".ptabs button", ".fsort button",              // Call 人（全部／全程／裝拆）、時段費／時段表…
     ".tdh-chips button", ".tdh-seg button", "#tdhSave", ".tdh-st button",   // 設定：職稱／組別選項、外觀切換、儲存
     ".cf-slot button", ".ak-c", ".ak-st button", ".ak-done", ".ak-hd button", ".ak-row",  // 只來某幾段、問人
   ].join(",");
@@ -4826,13 +4843,13 @@
     }
     const TABS = UI === "C" ? [
       ["cases", "案子", I('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>')],
-      ["find", "找人", I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.1"/><path d="M18 14v6M15 17h6"/>')],
+      ["find", "Call 人", I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.1"/><path d="M18 14v6M15 17h6"/>')],
       ["live", "打卡", I('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>')],
       ["close", "結案", I('<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 9v11"/>')],
       ["lists", "名單", I('<path d="M16 19v-1.2a3.8 3.8 0 0 0-3.8-3.8H7.8A3.8 3.8 0 0 0 4 17.8V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.2a3.8 3.8 0 0 0-2.8-3.6M15.5 4.2a3.6 3.6 0 0 1 0 6.6"/>')],
     ] : UI === "D1" ? (() => {
       const CASE = ["cases", "我的案子", I('<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r=".9"/><circle cx="4.75" cy="12" r=".9"/><circle cx="4.75" cy="17.5" r=".9"/>')];
-      const FIND = ["find", "找人", I('<rect x="9.5" y="7" width="9" height="14" rx="2"/><path d="M14.5 7V5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>')];
+      const FIND = ["find", "Call 人", I('<rect x="9.5" y="7" width="9" height="14" rx="2"/><path d="M14.5 7V5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>')];
       const LIVE = ["live", "打卡", I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')];
       const CLOSE = ["close", SOLO ? "我的明細" : "結案", SOLO ? I('<path d="M6.5 3.5h11v17l-2.2-1.4-1.9 1.4-1.4-1.1-1.4 1.1-1.9-1.4-2.2 1.4z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/>') : I('<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M9 14.2l2.1 2.1 4-4.2"/>')];
       return SOLO ? [CASE, LIVE, CLOSE] : [CASE, FIND, LIVE, CLOSE];
@@ -4914,7 +4931,7 @@
     const needOf = (rows) => { const days = {}; rows.forEach(([a], i) => { const k = T.ctKey(a), isSet = i <= 2 && !/裝車/.test(a); days[k] = /裝車|卸車|拆台/.test(a) || isSet ? 3 : 2; }); return { mode: "day", days, skip: [] }; };
     const mk = async (title, s0, e0, l0, troupe, _stat, fill, part, offD) => {
       const big = (a, i, arr) => i === 0 || i === arr.length - 1 || i <= 2 || /拆台/.test(a);
-      const rows = T.callRows(s0, e0, l0, [], offD || []).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
+      const rows = T.callRows(s0, e0, l0, [], offD || []).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在Call 人的那檔：先排了一個人
       const need = needOf(rows);
       // 示範「某幾段」：裝台第二天早午 3 人、晚上 2 人，林大偉那天只來早午
       let slots = {}; if (part && !solo()) { const k = T.ctKey(rows[2][0]); need.days[k] = { "早": 3, "午": 3, "晚": 2 }; slots = { [N[2]]: { [k]: "早午" } }; }
@@ -4927,7 +4944,7 @@
     // 過去的戲：兩週，第一週每天進場，第二週只去週四到週日（週日拆台）
     await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
     await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
-    if (!solo()) await mk("下個月的戲（還在找人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
+    if (!solo()) await mk("下個月的戲（還在Call 人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     // 2026-12-04：一檔別人 Call 我的 Crew 案子：週一進場到隔週週日，第二週週一到週三不 Call（未來的戲，沒有打卡）
     { const cs0 = day(mon + 42), ce0 = day(mon + 55), cOff = [day(mon + 49), day(mon + 50), day(mon + 51)];
       await st.create("cases", { "案名": TAG + "別人Call我的戲（Crew）", "職位": "Crew", "找我的人": TAG + "李技術", "劇團": [t2], "進場日期": { start: cs0, end: ce0 }, "裝車時間": null, "裝車地點": "", "進場地點": vid,
@@ -4959,9 +4976,9 @@
       [".tdh-gearh, #mgGear", "右上角齒輪是設定", "你的名字、職稱、外觀，還有重看教學、刪掉【測試】資料，都在這裡。"],
       [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
-      [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
+      [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：Call 人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的資料和 Call Time，點一下就到。"],
-      ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
+      ['.tdh-tabbar [data-t="find"]', "Call 人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「資料庫」：劇團、Crew、場館。"],
@@ -4982,8 +4999,8 @@
       [".mg.embed #mgBody .mg-card.mg-kvs", "基本資料", "職位、案名、進場日期、進場地點。每一列點一下就能直接改，改了就自動存好，也會同步到 Google 日曆。進場日期是日曆：點第一天、再點最後一天；只去裝拆、中間不用去的日子，打開「自訂哪幾天」點掉就好。"],
       [".mg.embed .mg-more", "更多資料", "劇團、抬頭統編收在這裡，需要時再打開。"],
       ['.mg.embed [data-ie="plan"]', "人力分配筆記", "用「1 帶幾」記每天要幾個人，例如「全程1帶2，裝2天+拆台1帶6」，一眼就知道。"],
-      ['.mg.embed [data-ie="need"]', "還缺", "填這一檔需要幾個人，排進 Call Time 後會自動算還缺幾個。還缺人的案子會出現在「找人」，勾選就能複製邀請訊息。"],
-      ['.mg.embed .kv.ie[data-ie="need"]', "人力需求", "點開照 Call Time 每一天設定要幾個人；早午晚人數不同的那天切到「某幾段」。排進表格後會自動算還缺幾個，標籤和找人頁跟著變。"],
+      ['.mg.embed [data-ie="need"]', "還缺", "填這一檔需要幾個人，排進 Call Time 後會自動算還缺幾個。還缺人的案子會出現在「Call 人」，勾選就能複製邀請訊息。"],
+      ['.mg.embed .kv.ie[data-ie="need"]', "人力需求", "點開照 Call Time 每一天設定要幾個人；早午晚人數不同的那天切到「某幾段」。排進表格後會自動算還缺幾個，標籤和Call 人頁跟著變。"],
       [".mg.embed #ctSec", "Call Time 表格", "每天排了誰都在這裡。「＋ Crew」把答應的人排進來；「編輯列」可以改日期、加減列。人多的時候表格可以左右滑，日期那欄會固定。"],
       [".mg.embed .mg-shots", "截圖給製作", "點開變成全螢幕卡片：人員名單（每天的便當數）、抬頭統編，直接用手機截圖傳出去。"],
       [".mg.embed #mgGoClose", "去結案", "演出結束後，從這裡直接到結案，算時段費、產生時段表。"],
@@ -5009,9 +5026,9 @@
       ["#list .card .tblBtn", "看排班", "案名旁邊的 › 會跳到這個案子的看板，看 Call Time 排了誰。"],
       [null, "貼給要問的人", "按下面「複製」之後，打開 LINE 或 Messenger，在要問的人（或群組）的對話框長按 →「貼上」送出，就是這個樣子。", "chat"],
       ["#list .card .ak-row", "問人紀錄", "傳出去之後，回來點這裡記錄問了誰。這裡會一直顯示「已問幾人　未回幾人」。"],
-      [null, "記錄問了誰", "打開後按「記錄問了誰」，點名字就算問過；再點一次取消。名單照你的找人圈順序排。", "akpick"],
+      [null, "記錄問了誰", "打開後按「記錄問了誰」，點名字就算問過；再點一次取消。名單照你的Call 人圈順序排。", "akpick"],
       [null, "誰回了、誰還沒回", "對方回了就點「可以」或「不行」；排進 Call Time 的人會自動算「可以」。超過 2 天沒回會標紅。點名字可以寫註記（例如只有 3/5 可以）。往右滑直接排進 Call Time，往左滑刪掉這筆紀錄。", "aktrack"],
-      ['.tdh-tabbar [data-t="find"]', "紅點提醒", "有人超過 2 天還沒回，下面「找人」的圖示右上角會出現紅點，提醒你回來看看要不要再問、或改問別人。"],
+      ['.tdh-tabbar [data-t="find"]', "紅點提醒", "有人超過 2 天還沒回，下面「Call 人」的圖示右上角會出現紅點，提醒你回來看看要不要再問、或改問別人。"],
     ],
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
@@ -5073,7 +5090,7 @@
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
       const dm = el.querySelector(".tt-demo"); if (dm) dm.remove();
-      // 2026-12-02：找人教學最後一頁：複製出來的訊息貼到聊天室的樣子（用畫面上第一張自己的案子；只有【測試】案子時才用測試的）
+      // 2026-12-02：Call 人教學最後一頁：複製出來的訊息貼到聊天室的樣子（用畫面上第一張自己的案子；只有【測試】案子時才用測試的）
       if (kind === "chat") {
         const pres = [...document.querySelectorAll("#list .card pre")], pre = pres.find(x => !/【測試】/.test(x.closest(".card").textContent)) || pres[0], msg = (pre && pre.textContent.trim()) || "《午後的信》\n3/1(一)裝台\n3/2(二)拆台\n@水源劇場";
         const e2 = (x) => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -5282,7 +5299,7 @@
       #tdhA2hs .no{background:transparent;color:var(--muted,#8a8378);font-weight:400;font-size:13.5px;padding:10px;margin-top:4px}
     </style><div class="sh" role="dialog" aria-label="加到主畫面">
       <h2>📱 加到主畫面，下次一點就開</h2>
-      <p>像 App 一樣全螢幕，打卡、找人都更快。</p>
+      <p>像 App 一樣全螢幕，打卡、Call 人都更快。</p>
       <ol><li>按 Safari 下方的分享按鈕 ${SHARE}</li><li>往下滑，選「加入主畫面」</li><li>從主畫面打開「劇場幫幫」，按一次「登入 Google」</li></ol>
       <div class="ok">✓ 你的設定和資料都存在雲端，從主畫面打開登入後會自動找回，不用重新設定。</div>
       <button type="button" class="y">知道了</button><button type="button" class="no">不要再提醒</button></div>`;
@@ -6784,8 +6801,8 @@
 </script>
 <script>
 // 劇場幫幫｜問人追蹤（先只開放測試帳號）
-// 複製訊息後點名字記「問過」；找人卡片顯示誰還沒回；Crew 依 4 圈排列。
-// 資料：案子的「問人紀錄」（JSON：{ crewId: { at: "YYYY-MM-DD", st: "ask" | "yes" | "no" } }）、Crew 的「找人圈」（1–4）、Crew 的「備註」。
+// 複製訊息後點名字記「問過」；Call 人卡片顯示誰還沒回；Crew 依 4 圈排列。
+// 資料：案子的「問人紀錄」（JSON：{ crewId: { at: "YYYY-MM-DD", st: "ask" | "yes" | "no" } }）、Crew 的「Call 人圈」（1–4）、Crew 的「備註」。
 (() => {
   const T = window.__tdh;
   const RINGS = [["1", "可以獨立作業"], ["2", "固定班底"], ["3", "合作過"], ["4", "朋友介紹"]];
@@ -6928,7 +6945,7 @@
     let q = "", editRing = false;
     // 先不記錄：剛剛點的都還原，直接關掉
     const snap = targets.map(c => JSON.stringify(c._asks));
-    // 2026-12-02：右上角原本的「分圈」拿掉（每個人的找人圈到資料庫改），改成「跳過」＝這次先不記錄
+    // 2026-12-02：右上角原本的「分圈」拿掉（每個人的Call 人圈到資料庫改），改成「跳過」＝這次先不記錄
     { const sk = document.createElement("button"); sk.type = "button"; sk.className = "ak-skip ak-skipt"; sk.textContent = "跳過"; s.act.appendChild(sk);
       sk.onclick = () => { if (T.haptic) T.haptic(); targets.forEach((c, i) => { if (JSON.stringify(c._asks) !== snap[i]) { c._asks = JSON.parse(snap[i]); saveCase(c); } }); s.close(); }; }
     s.top.innerHTML = `<input class="ak-q" placeholder="搜尋名字" autocomplete="off">`;
@@ -6961,7 +6978,7 @@
     draw();
   }
 
-  // 找人卡片：這一檔問了誰、誰還沒回
+  // Call 人卡片：這一檔問了誰、誰還沒回
   function track(caseId) {
     const c = caseOf(caseId); if (!c) return;
     const s = sheet(`問人紀錄・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。點名字可以註記他怎麼回，往右滑可以直接排進 Call Time，記錯了往左滑刪除。");
@@ -6983,7 +7000,7 @@
         a.st = b.dataset.s; saveCase(c); draw();
       });
       // 左滑：右邊出現刪除；右滑：左邊出現加入（2026-12-03 起滑到底不會自動執行，要按按鈕）
-      const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到找人頁再試一次"); }, 300); };
+      const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到Call 人頁再試一次"); }, 300); };
       // 刪除前先確認
       const del = (sw) => {
         const id = sw.dataset.id, nmEl = sw.querySelector(".nm b"), who = nmEl ? nmEl.textContent : ""; if (T.haptic) T.haptic();
@@ -7075,7 +7092,7 @@
     }
   }
 
-  // 找人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
+  // Call 人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
   document.addEventListener("click", (e) => {
     if (!on() || !e.target.closest || !e.target.closest("#copy")) return;
     const ids = [...document.querySelectorAll("#list .card.sel")].map(c => idOfUrl(c.dataset.url)).filter(Boolean);
@@ -7087,19 +7104,19 @@
     if (on()) decorate();   // 上次確認過有開放：馬上畫
   });
   document.addEventListener("tdh:exp", () => decorate());   // 剛確認有開放：馬上畫
-  // 打開找人頁時：有人超過 2 天沒回，一天提醒一次
+  // 打開Call 人頁時：有人超過 2 天沒回，一天提醒一次
   document.addEventListener("tdh:view", async (e) => {
     if (e.detail !== "find" || !on()) return;
     try { if (localStorage.getItem("tdh.akNag") === today()) return; await load(); } catch (x) { return; }
     const late = cases.reduce((a, c) => a + summary(c).late, 0);
     if (late) { try { localStorage.setItem("tdh.akNag", today()); } catch (x) {} T.toast && T.toast(`有 ${late} 人超過 2 天還沒回，看卡片上的紅字`); }
   });
-  // 2026-12-03：有人超過 2 天還沒回 → 下面「找人」icon 右上角出現紅點（只算還在找人、還沒結束的案子）
+  // 2026-12-03：有人超過 2 天還沒回 → 下面「Call 人」icon 右上角出現紅點（只算還在Call 人、還沒結束的案子）
   function badge() {
     const btn = document.querySelector('.tdh-tabbar [data-t="find"]'); if (!btn) return;
     const now = today(), late = cases.filter(c => !(c["Crew 狀態"] || []).includes("全部完成") && !c["封存"] && (((c["進場日期"] || {}).end || (c["進場日期"] || {}).start || "9999") >= now)).reduce((a, c) => a + summary(c).late, 0);
     let dot = btn.querySelector(".ak-dot"); if (!dot) { const svg = btn.querySelector("svg"); if (!svg) return; dot = document.createElement("i"); dot.className = "ak-dot"; svg.insertAdjacentElement("afterend", dot); }
-    dot.hidden = !late; btn.setAttribute("aria-label", late ? `找人（${late} 人超過 2 天還沒回）` : "找人");
+    dot.hidden = !late; btn.setAttribute("aria-label", late ? `Call 人（${late} 人超過 2 天還沒回）` : "Call 人");
   }
   (async () => { for (let i = 0; i < 40 && !document.querySelector(".tdh-tabbar"); i++) await new Promise(r => setTimeout(r, 500)); try { if (!loadedOnce) { await load(); loadedOnce = true; } } catch (e) { return; } badge(); })();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loadedOnce) load().then(badge).catch(() => {}); });
@@ -7279,7 +7296,7 @@
   const T = window.__tdh = window.__tdh || {};
   const SID = "01a22d96-e9cb-0000-53f2-6d7cf66222fa", QID = "41b381c9-4f49-4ad1-ba40-ff220d142f42";
   const QUESTION = "你最想用劇場幫幫做什麼？";
-  const CHOICES = ["打卡算時段", "時段表", "記錄案子跟人員", "找人", "同步行事曆", "其他（自己填）"];
+  const CHOICES = ["打卡算時段", "時段表", "記錄案子跟人員", "Call 人", "同步行事曆", "其他（自己填）"];
   const LS = "tdh.svy.punch";                       // done：回答過或關掉過，不再問
   const get = () => { try { return localStorage.getItem(LS); } catch (e) { return null; } };
   const set = (v) => { try { localStorage.setItem(LS, v); } catch (e) {} };
@@ -7337,7 +7354,7 @@
   <div class="modes"><button class="mode on" data-m="find">進場前</button><button class="mode" data-m="live">進場中</button><button class="mode" data-m="close">結案</button></div>
   <div id="findView">
   <header>
-    <h1>找人</h1>
+    <h1>Call 人</h1>
     <button class="icon-btn" id="refresh">重新整理</button>
   </header>
   <div class="sub" id="fresh">讀取中…</div>
@@ -7664,7 +7681,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   function noteMap() { try { return JSON.parse(localStorage.getItem(NOTE_K) || "{}") || {}; } catch (e) { return {}; } }
   function openNote(i) {
     const sheet = sheetFrame(i.title, false), body = sheet.querySelector(".sh-body");
-    const help = window.__tdh && window.__tdh.help ? window.__tdh.help("上面灰色的是自動產生的找人訊息，會跟著案子的日期、地點、缺人自動更新，所以這裡不能改。想補充的話（例如：代班TD是誰、要拆裝觀眾席）寫在下面，複製時會空一行接在主要訊息後面。只存在這支手機上，清空就會拿掉。") : "";
+    const help = window.__tdh && window.__tdh.help ? window.__tdh.help("上面灰色的是自動產生的Call 人訊息，會跟著案子的日期、地點、缺人自動更新，所以這裡不能改。想補充的話（例如：代班TD是誰、要拆裝觀眾席）寫在下面，複製時會空一行接在主要訊息後面。只存在這支手機上，清空就會拿掉。") : "";
     body.innerHTML = `<div class="nt-l">主要訊息（自動產生）${help}</div><pre class="nt-base"></pre>
       <div class="nt-l">加註</div><textarea id="ntIn" rows="4" placeholder="例如：代班TD是OO、拆裝觀眾席…"></textarea>
       <div class="nt-b"><button type="button" id="ntClr">清空</button><button type="button" id="ntOk" class="pri">好</button></div>`;
@@ -7834,7 +7851,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const isBooked = (booked[i.cid] || new Set()).has(person.id) || rows.some(r => r.names.includes(person.name));
     let opt = "all", picks = new Set(defaultRows(rows, i, "all"));
     const MEMO = window.__tdh.cfg.mode === "google" && window.__tdh.gstore;
-    const ns = async () => { if (window.__tdh.needSync) { await window.__tdh.needSync(i.cid); try { await mcpRef.invalidate(SERVER, TOOL); } catch (e) {} } };   // 排人之後：照需要人數重算還缺幾人
+    const ns = async () => { if (window.__tdh.needSync) { await window.__tdh.needSync(i.cid); try { await mcpRef.invalidate(SERVER, TOOL); } catch (e) {} } };   // Call 人之後：照需要人數重算還缺幾人
     let memoTxt = ""; if (MEMO) { try { memoTxt = (await window.__tdh.gstore.getMemo(i.cid))[person.name] || ""; } catch (e) {} }
     const draw = () => {
       const mi = body.querySelector("#cfMemo"); if (mi) memoTxt = mi.value;

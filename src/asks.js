@@ -1,6 +1,6 @@
 // 劇場幫幫｜問人追蹤（先只開放測試帳號）
-// 複製訊息後點名字記「問過」；找人卡片顯示誰還沒回；Crew 依 4 圈排列。
-// 資料：案子的「問人紀錄」（JSON：{ crewId: { at: "YYYY-MM-DD", st: "ask" | "yes" | "no" } }）、Crew 的「找人圈」（1–4）、Crew 的「備註」。
+// 複製訊息後點名字記「問過」；Call 人卡片顯示誰還沒回；Crew 依 4 圈排列。
+// 資料：案子的「問人紀錄」（JSON：{ crewId: { at: "YYYY-MM-DD", st: "ask" | "yes" | "no" } }）、Crew 的「Call 人圈」（1–4）、Crew 的「備註」。
 (() => {
   const T = window.__tdh;
   const RINGS = [["1", "可以獨立作業"], ["2", "固定班底"], ["3", "合作過"], ["4", "朋友介紹"]];
@@ -143,7 +143,7 @@
     let q = "", editRing = false;
     // 先不記錄：剛剛點的都還原，直接關掉
     const snap = targets.map(c => JSON.stringify(c._asks));
-    // 2026-12-02：右上角原本的「分圈」拿掉（每個人的找人圈到資料庫改），改成「跳過」＝這次先不記錄
+    // 2026-12-02：右上角原本的「分圈」拿掉（每個人的Call 人圈到資料庫改），改成「跳過」＝這次先不記錄
     { const sk = document.createElement("button"); sk.type = "button"; sk.className = "ak-skip ak-skipt"; sk.textContent = "跳過"; s.act.appendChild(sk);
       sk.onclick = () => { if (T.haptic) T.haptic(); targets.forEach((c, i) => { if (JSON.stringify(c._asks) !== snap[i]) { c._asks = JSON.parse(snap[i]); saveCase(c); } }); s.close(); }; }
     s.top.innerHTML = `<input class="ak-q" placeholder="搜尋名字" autocomplete="off">`;
@@ -176,7 +176,7 @@
     draw();
   }
 
-  // 找人卡片：這一檔問了誰、誰還沒回
+  // Call 人卡片：這一檔問了誰、誰還沒回
   function track(caseId) {
     const c = caseOf(caseId); if (!c) return;
     const s = sheet(`問人紀錄・${c["案名"] || ""}`, "對方回了，點「可以」或「不行」。排進 Call Time 表格的人會自動算「可以」。超過 2 天沒回的會標紅。點名字可以註記他怎麼回，往右滑可以直接排進 Call Time，記錯了往左滑刪除。");
@@ -198,7 +198,7 @@
         a.st = b.dataset.s; saveCase(c); draw();
       });
       // 左滑：右邊出現刪除；右滑：左邊出現加入（2026-12-03 起滑到底不會自動執行，要按按鈕）
-      const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到找人頁再試一次"); }, 300); };
+      const add = (sw) => { if (T.haptic) T.haptic(); const id = sw.dataset.id; s.close(); setTimeout(async () => { if (!(window.__findCrew && await window.__findCrew(idOfUrl(c.id) || c.id, id))) T.toast && T.toast("到Call 人頁再試一次"); }, 300); };
       // 刪除前先確認
       const del = (sw) => {
         const id = sw.dataset.id, nmEl = sw.querySelector(".nm b"), who = nmEl ? nmEl.textContent : ""; if (T.haptic) T.haptic();
@@ -290,7 +290,7 @@
     }
   }
 
-  // 找人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
+  // Call 人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
   document.addEventListener("click", (e) => {
     if (!on() || !e.target.closest || !e.target.closest("#copy")) return;
     const ids = [...document.querySelectorAll("#list .card.sel")].map(c => idOfUrl(c.dataset.url)).filter(Boolean);
@@ -302,19 +302,19 @@
     if (on()) decorate();   // 上次確認過有開放：馬上畫
   });
   document.addEventListener("tdh:exp", () => decorate());   // 剛確認有開放：馬上畫
-  // 打開找人頁時：有人超過 2 天沒回，一天提醒一次
+  // 打開Call 人頁時：有人超過 2 天沒回，一天提醒一次
   document.addEventListener("tdh:view", async (e) => {
     if (e.detail !== "find" || !on()) return;
     try { if (localStorage.getItem("tdh.akNag") === today()) return; await load(); } catch (x) { return; }
     const late = cases.reduce((a, c) => a + summary(c).late, 0);
     if (late) { try { localStorage.setItem("tdh.akNag", today()); } catch (x) {} T.toast && T.toast(`有 ${late} 人超過 2 天還沒回，看卡片上的紅字`); }
   });
-  // 2026-12-03：有人超過 2 天還沒回 → 下面「找人」icon 右上角出現紅點（只算還在找人、還沒結束的案子）
+  // 2026-12-03：有人超過 2 天還沒回 → 下面「Call 人」icon 右上角出現紅點（只算還在Call 人、還沒結束的案子）
   function badge() {
     const btn = document.querySelector('.tdh-tabbar [data-t="find"]'); if (!btn) return;
     const now = today(), late = cases.filter(c => !(c["Crew 狀態"] || []).includes("全部完成") && !c["封存"] && (((c["進場日期"] || {}).end || (c["進場日期"] || {}).start || "9999") >= now)).reduce((a, c) => a + summary(c).late, 0);
     let dot = btn.querySelector(".ak-dot"); if (!dot) { const svg = btn.querySelector("svg"); if (!svg) return; dot = document.createElement("i"); dot.className = "ak-dot"; svg.insertAdjacentElement("afterend", dot); }
-    dot.hidden = !late; btn.setAttribute("aria-label", late ? `找人（${late} 人超過 2 天還沒回）` : "找人");
+    dot.hidden = !late; btn.setAttribute("aria-label", late ? `Call 人（${late} 人超過 2 天還沒回）` : "Call 人");
   }
   (async () => { for (let i = 0; i < 40 && !document.querySelector(".tdh-tabbar"); i++) await new Promise(r => setTimeout(r, 500)); try { if (!loadedOnce) { await load(); loadedOnce = true; } } catch (e) { return; } badge(); })();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && loadedOnce) load().then(badge).catch(() => {}); });

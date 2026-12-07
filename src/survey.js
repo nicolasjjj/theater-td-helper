@@ -7,7 +7,7 @@
   const T = window.__tdh = window.__tdh || {};
   const SID = "01a22d96-e9cb-0000-53f2-6d7cf66222fa", QID = "41b381c9-4f49-4ad1-ba40-ff220d142f42";
   const QUESTION = "你最想用劇場幫幫做什麼？";
-  const CHOICES = ["打卡算時段", "時段表", "記錄案子跟人員", "找人", "同步行事曆", "其他（自己填）"];
+  const CHOICES = ["打卡算時段", "時段表", "記錄案子跟人員", "Call 人", "同步行事曆", "其他（自己填）"];
   const LS = "tdh.svy.punch";                       // done：回答過或關掉過，不再問
   const get = () => { try { return localStorage.getItem(LS); } catch (e) { return null; } };
   const set = (v) => { try { localStorage.setItem(LS, v); } catch (e) {} };

@@ -1,8 +1,8 @@
 // 劇場幫幫｜整體框架（可以在設定切換，方便比較）
-//   C ：下方五個分頁（案子・找人・打卡・結案・名單）
-//   D1：下方只有三個主功能（找人・打卡・結案，純文字），其他收進左上角選單
+//   C ：下方五個分頁（案子・Call 人・打卡・結案・名單）
+//   D1：下方只有三個主功能（Call 人・打卡・結案，純文字），其他收進左上角選單
 //   D2：首頁就是手上的案子，每檔依階段給一個主要按鈕；其他收進左上角選單
-// 找人／打卡／結案 是原本的三個模式；案子、Crew、場館、劇團 是資料庫畫面（嵌在頁面裡）
+// Call 人／打卡／結案 是原本的三個模式；案子、Crew、場館、劇團 是資料庫畫面（嵌在頁面裡）
 (() => {
   const T = window.__tdh;
   const UIS = ["D1", "D2", "C"];
@@ -196,7 +196,7 @@
       setTimeout(() => later(pickTab), 150); return true;
     }), 60);
     else if (opt.ptab) setTimeout(() => later(pickTab), 60);
-    if (opt.caseId && m === "find") setTimeout(() => later(() => {   // 找人：捲到那個案子並閃一下
+    if (opt.caseId && m === "find") setTimeout(() => later(() => {   // Call 人：捲到那個案子並閃一下
       const cid = String(opt.caseId).replace(/-/g, "");
       const all = [...document.querySelectorAll("#list .card")];
       let cs = all.filter(x => (x.dataset.url || "").replace(/-/g, "").includes(cid));
@@ -229,7 +229,7 @@
   const DONATE_URL = "";   // 贊助連結：之後填上就會生效
   function buildDrawer() {
     drawer = document.createElement("div"); drawer.className = "tdh-drawer";
-    const main = UI === "D2" ? [["home", "首頁"], ["find", "找人"], ["live", "每日打卡"], ["close", "結案"]] : [];
+    const main = UI === "D2" ? [["home", "首頁"], ["find", "Call 人"], ["live", "每日打卡"], ["close", "結案"]] : [];
     drawer.innerHTML = `<div class="sh"></div><div class="pn"><h2>劇場幫幫</h2><div class="scr">
       <button class="new" data-new="1">＋ 新增案子</button>
       <div class="dv"></div>
@@ -354,8 +354,8 @@
           const tr = (c["劇團"] || []).map(id => nm(troupes, id, "劇團名稱")).filter(Boolean).join("、");
           const vn = (c["進場地點"] || []).map(id => nm(venues, id, "場館名稱")).filter(Boolean).join("、");
           const tags = c["Crew 狀態"] || [], done = tags.includes("全部完成"), need = tags.filter(x => /缺/.test(x));
-          const pill = stage === "find" ? (done ? `<span class="pill p-ok">全部找齊</span>` : `<span class="pill p-find">找人中</span>`) : stage === "live" ? `<span class="pill p-live">進場中</span>` : `<span class="pill p-close">等結案</span>`;
-          const btn = stage === "find" ? `${done ? "" : `<button class="pri" data-go="find">找人</button>`}<button data-go="case">排班表</button>`
+          const pill = stage === "find" ? (done ? `<span class="pill p-ok">全部找齊</span>` : `<span class="pill p-find">Call 人中</span>`) : stage === "live" ? `<span class="pill p-live">進場中</span>` : `<span class="pill p-close">等結案</span>`;
+          const btn = stage === "find" ? `${done ? "" : `<button class="pri" data-go="find">Call 人</button>`}<button data-go="case">排班表</button>`
             : stage === "live" ? `<button class="pri" data-go="live">今天收工，打卡</button><button data-go="case">排班表</button>`
             : `<button class="pri" data-go="sheet">時段表</button><button data-go="give">對帳卡</button>`;
           return `<div class="cd" data-id="${c.id}"><div class="t"><b>${esc(tr ? `${tr}《${c["案名"]}》` : c["案名"])}</b>${pill}</div>
@@ -380,7 +380,7 @@
   T.refreshNow = () => refreshNow();
   async function refreshNow() {
     try { const m = await window.claude.use("mcp"); await m.invalidate("Notion"); } catch (e) { if (T.gstore) T.gstore.invalidate(); }
-    // 找人、打卡在背景也要更新，切過去才不會是舊的
+    // Call 人、打卡在背景也要更新，切過去才不會是舊的
     const bgRefresh = () => { const b = document.getElementById("refresh"); if (b) b.click(); if (window.__punch && window.__punch.refresh) window.__punch.refresh(); };
     const mg = document.querySelector(".mg.embed");
     if (mg && mg.offsetParent !== null) {
@@ -388,7 +388,7 @@
       bgRefresh(); return;
     }
     if (home) { bgRefresh(); await openHome(); return; }
-    // 找人、打卡兩邊都重新讀（打卡在背景也要更新，切過去才不會是舊的）
+    // Call 人、打卡兩邊都重新讀（打卡在背景也要更新，切過去才不會是舊的）
     const b = document.getElementById("refresh"); if (b) b.click();
     if (window.__punch && window.__punch.refresh) window.__punch.refresh();
   }
@@ -403,7 +403,7 @@
     } catch (e) {}
   }
   T.haptic = haptic;
-  // 2026-12-02：找人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
+  // 2026-12-02：Call 人頁拿掉「資料更新於…來自劇場幫幫雲端」那行和「排序」，固定照日期排
   try { localStorage.removeItem("tdh.findSort"); } catch (e) {}
   { const st = document.createElement("style"); st.textContent = "#fresh{display:none!important}.fsort{display:none!important}#findBar.has-sel #all{display:none!important}#findView .tabs{display:none!important}"
     + ".fnote{margin:10px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}"
@@ -440,7 +440,7 @@
     ".mg-tag", ".me-chips button",                // 選標籤（缺幾、不吃的）
     ".fm-go",                                      // 自動填寫、傳表單
     ".mg-tabs button", ".mg-sub button",          // 上方頁籤：案子、資料庫、篩選
-    ".tabs button", ".ptabs button", ".fsort button",              // 找人（全部／全程／裝拆）、時段費／時段表…
+    ".tabs button", ".ptabs button", ".fsort button",              // Call 人（全部／全程／裝拆）、時段費／時段表…
     ".tdh-chips button", ".tdh-seg button", "#tdhSave", ".tdh-st button",   // 設定：職稱／組別選項、外觀切換、儲存
     ".cf-slot button", ".ak-c", ".ak-st button", ".ak-done", ".ak-hd button", ".ak-row",  // 只來某幾段、問人
   ].join(",");
@@ -516,13 +516,13 @@
     }
     const TABS = UI === "C" ? [
       ["cases", "案子", I('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>')],
-      ["find", "找人", I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.1"/><path d="M18 14v6M15 17h6"/>')],
+      ["find", "Call 人", I('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 19c.8-3.4 3.4-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.1"/><path d="M18 14v6M15 17h6"/>')],
       ["live", "打卡", I('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/>')],
       ["close", "結案", I('<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 9v11"/>')],
       ["lists", "名單", I('<path d="M16 19v-1.2a3.8 3.8 0 0 0-3.8-3.8H7.8A3.8 3.8 0 0 0 4 17.8V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.2a3.8 3.8 0 0 0-2.8-3.6M15.5 4.2a3.6 3.6 0 0 1 0 6.6"/>')],
     ] : UI === "D1" ? (() => {
       const CASE = ["cases", "我的案子", I('<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.75" cy="6.5" r=".9"/><circle cx="4.75" cy="12" r=".9"/><circle cx="4.75" cy="17.5" r=".9"/>')];
-      const FIND = ["find", "找人", I('<rect x="9.5" y="7" width="9" height="14" rx="2"/><path d="M14.5 7V5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>')];
+      const FIND = ["find", "Call 人", I('<rect x="9.5" y="7" width="9" height="14" rx="2"/><path d="M14.5 7V5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>')];
       const LIVE = ["live", "打卡", I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')];
       const CLOSE = ["close", SOLO ? "我的明細" : "結案", SOLO ? I('<path d="M6.5 3.5h11v17l-2.2-1.4-1.9 1.4-1.4-1.1-1.4 1.1-1.9-1.4-2.2 1.4z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/>') : I('<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5"/><path d="M9 14.2l2.1 2.1 4-4.2"/>')];
       return SOLO ? [CASE, LIVE, CLOSE] : [CASE, FIND, LIVE, CLOSE];

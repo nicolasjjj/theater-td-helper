@@ -41,7 +41,7 @@
     const needOf = (rows) => { const days = {}; rows.forEach(([a], i) => { const k = T.ctKey(a), isSet = i <= 2 && !/裝車/.test(a); days[k] = /裝車|卸車|拆台/.test(a) || isSet ? 3 : 2; }); return { mode: "day", days, skip: [] }; };
     const mk = async (title, s0, e0, l0, troupe, _stat, fill, part, offD) => {
       const big = (a, i, arr) => i === 0 || i === arr.length - 1 || i <= 2 || /拆台/.test(a);
-      const rows = T.callRows(s0, e0, l0, [], offD || []).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在找人的那檔：先排了一個人
+      const rows = T.callRows(s0, e0, l0, [], offD || []).map(([a], i, arr) => [a, solo() ? "" : fill ? (big(a, i, arr) ? all3 : two) : N[0]]);   // 還在Call 人的那檔：先排了一個人
       const need = needOf(rows);
       // 示範「某幾段」：裝台第二天早午 3 人、晚上 2 人，林大偉那天只來早午
       let slots = {}; if (part && !solo()) { const k = T.ctKey(rows[2][0]); need.days[k] = { "早": 3, "午": 3, "晚": 2 }; slots = { [N[2]]: { [k]: "早午" } }; }
@@ -54,7 +54,7 @@
     // 過去的戲：兩週，第一週每天進場，第二週只去週四到週日（週日拆台）
     await mk("上個月的戲（已結束）", day(mon - 35), day(mon - 22), day(mon - 36), t1, ["全部完成"], true, false, [day(mon - 28), day(mon - 27), day(mon - 26)]);
     await mk("這週的戲（進場中）", day(mon), day(mon + 6), day(mon - 1), t1, ["全部完成"], true, true);
-    if (!solo()) await mk("下個月的戲（還在找人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
+    if (!solo()) await mk("下個月的戲（還在Call 人）", day(mon + 28), day(mon + 34), day(mon + 27), t2, ["全程缺1", "裝拆缺2"], false);
     // 2026-12-04：一檔別人 Call 我的 Crew 案子：週一進場到隔週週日，第二週週一到週三不 Call（未來的戲，沒有打卡）
     { const cs0 = day(mon + 42), ce0 = day(mon + 55), cOff = [day(mon + 49), day(mon + 50), day(mon + 51)];
       await st.create("cases", { "案名": TAG + "別人Call我的戲（Crew）", "職位": "Crew", "找我的人": TAG + "李技術", "劇團": [t2], "進場日期": { start: cs0, end: ce0 }, "裝車時間": null, "裝車地點": "", "進場地點": vid,
@@ -86,9 +86,9 @@
       [".tdh-gearh, #mgGear", "右上角齒輪是設定", "你的名字、職稱、外觀，還有重看教學、刪掉【測試】資料，都在這裡。"],
       [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
     ] : [
-      [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：找人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
+      [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：Call 人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的資料和 Call Time，點一下就到。"],
-      ['.tdh-tabbar [data-t="find"]', "找人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
+      ['.tdh-tabbar [data-t="find"]', "Call 人", "還缺人的案子都在這裡。勾選案子、複製邀請訊息，直接貼到 LINE 問人。"],
       ['.tdh-tabbar [data-t="live"]', "打卡", "進場時每天記上下班時間，段數自動算；誤餐、沒上班也能記。"],
       ['.tdh-tabbar [data-t="close"]', "結案", "算好每個人的段數和費用，一鍵產生時段表，存到你的 Google 雲端硬碟。"],
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「資料庫」：劇團、Crew、場館。"],
@@ -109,8 +109,8 @@
       [".mg.embed #mgBody .mg-card.mg-kvs", "基本資料", "職位、案名、進場日期、進場地點。每一列點一下就能直接改，改了就自動存好，也會同步到 Google 日曆。進場日期是日曆：點第一天、再點最後一天；只去裝拆、中間不用去的日子，打開「自訂哪幾天」點掉就好。"],
       [".mg.embed .mg-more", "更多資料", "劇團、抬頭統編收在這裡，需要時再打開。"],
       ['.mg.embed [data-ie="plan"]', "人力分配筆記", "用「1 帶幾」記每天要幾個人，例如「全程1帶2，裝2天+拆台1帶6」，一眼就知道。"],
-      ['.mg.embed [data-ie="need"]', "還缺", "填這一檔需要幾個人，排進 Call Time 後會自動算還缺幾個。還缺人的案子會出現在「找人」，勾選就能複製邀請訊息。"],
-      ['.mg.embed .kv.ie[data-ie="need"]', "人力需求", "點開照 Call Time 每一天設定要幾個人；早午晚人數不同的那天切到「某幾段」。排進表格後會自動算還缺幾個，標籤和找人頁跟著變。"],
+      ['.mg.embed [data-ie="need"]', "還缺", "填這一檔需要幾個人，排進 Call Time 後會自動算還缺幾個。還缺人的案子會出現在「Call 人」，勾選就能複製邀請訊息。"],
+      ['.mg.embed .kv.ie[data-ie="need"]', "人力需求", "點開照 Call Time 每一天設定要幾個人；早午晚人數不同的那天切到「某幾段」。排進表格後會自動算還缺幾個，標籤和Call 人頁跟著變。"],
       [".mg.embed #ctSec", "Call Time 表格", "每天排了誰都在這裡。「＋ Crew」把答應的人排進來；「編輯列」可以改日期、加減列。人多的時候表格可以左右滑，日期那欄會固定。"],
       [".mg.embed .mg-shots", "截圖給製作", "點開變成全螢幕卡片：人員名單（每天的便當數）、抬頭統編，直接用手機截圖傳出去。"],
       [".mg.embed #mgGoClose", "去結案", "演出結束後，從這裡直接到結案，算時段費、產生時段表。"],
@@ -136,9 +136,9 @@
       ["#list .card .tblBtn", "看排班", "案名旁邊的 › 會跳到這個案子的看板，看 Call Time 排了誰。"],
       [null, "貼給要問的人", "按下面「複製」之後，打開 LINE 或 Messenger，在要問的人（或群組）的對話框長按 →「貼上」送出，就是這個樣子。", "chat"],
       ["#list .card .ak-row", "問人紀錄", "傳出去之後，回來點這裡記錄問了誰。這裡會一直顯示「已問幾人　未回幾人」。"],
-      [null, "記錄問了誰", "打開後按「記錄問了誰」，點名字就算問過；再點一次取消。名單照你的找人圈順序排。", "akpick"],
+      [null, "記錄問了誰", "打開後按「記錄問了誰」，點名字就算問過；再點一次取消。名單照你的Call 人圈順序排。", "akpick"],
       [null, "誰回了、誰還沒回", "對方回了就點「可以」或「不行」；排進 Call Time 的人會自動算「可以」。超過 2 天沒回會標紅。點名字可以寫註記（例如只有 3/5 可以）。往右滑直接排進 Call Time，往左滑刪掉這筆紀錄。", "aktrack"],
-      ['.tdh-tabbar [data-t="find"]', "紅點提醒", "有人超過 2 天還沒回，下面「找人」的圖示右上角會出現紅點，提醒你回來看看要不要再問、或改問別人。"],
+      ['.tdh-tabbar [data-t="find"]', "紅點提醒", "有人超過 2 天還沒回，下面「Call 人」的圖示右上角會出現紅點，提醒你回來看看要不要再問、或改問別人。"],
     ],
     live: () => [
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
@@ -200,7 +200,7 @@
       el.querySelector("h2").textContent = h; el.querySelector("p").textContent = p;
       let td = el.querySelector(".tt-todo"); if (td) td.remove();
       const dm = el.querySelector(".tt-demo"); if (dm) dm.remove();
-      // 2026-12-02：找人教學最後一頁：複製出來的訊息貼到聊天室的樣子（用畫面上第一張自己的案子；只有【測試】案子時才用測試的）
+      // 2026-12-02：Call 人教學最後一頁：複製出來的訊息貼到聊天室的樣子（用畫面上第一張自己的案子；只有【測試】案子時才用測試的）
       if (kind === "chat") {
         const pres = [...document.querySelectorAll("#list .card pre")], pre = pres.find(x => !/【測試】/.test(x.closest(".card").textContent)) || pres[0], msg = (pre && pre.textContent.trim()) || "《午後的信》\n3/1(一)裝台\n3/2(二)拆台\n@水源劇場";
         const e2 = (x) => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -409,7 +409,7 @@
       #tdhA2hs .no{background:transparent;color:var(--muted,#8a8378);font-weight:400;font-size:13.5px;padding:10px;margin-top:4px}
     </style><div class="sh" role="dialog" aria-label="加到主畫面">
       <h2>📱 加到主畫面，下次一點就開</h2>
-      <p>像 App 一樣全螢幕，打卡、找人都更快。</p>
+      <p>像 App 一樣全螢幕，打卡、Call 人都更快。</p>
       <ol><li>按 Safari 下方的分享按鈕 ${SHARE}</li><li>往下滑，選「加入主畫面」</li><li>從主畫面打開「劇場幫幫」，按一次「登入 Google」</li></ol>
       <div class="ok">✓ 你的設定和資料都存在雲端，從主畫面打開登入後會自動找回，不用重新設定。</div>
       <button type="button" class="y">知道了</button><button type="button" class="no">不要再提醒</button></div>`;

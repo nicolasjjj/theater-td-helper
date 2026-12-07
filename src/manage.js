@@ -136,7 +136,7 @@
   .kv.ie.ie-inl .pen{display:none}.ie-w{display:block}
   .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
   .kv.ie.ie-inl>b{min-width:0}
-  .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:500;line-height:1.6;color:inherit;background:transparent;border:0;border-bottom:1.5px solid var(--accent);border-radius:0;padding:0 0 1px;margin:0;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden}
+  .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:500;line-height:1.5;color:var(--ink);background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:6px 10px;margin:-7px 0;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden;min-height:38px}
   .kv.ie.ie-inl>b select{padding-right:22px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px;background-repeat:no-repeat}
   .kv.ie .pen{position:absolute;right:8px;top:50%;width:14px;height:14px;transform:translateY(-50%);opacity:.45;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
   .kv.ie .ph{color:var(--muted);font-weight:400;font-style:normal;opacity:.7}
@@ -491,7 +491,7 @@
         h += ms.length ? `<div class="mg-board">${ms.map(m => { const its = recent.filter(r => mk(r) === m); return `<div class="mg-col"><div class="mg-colh">${m === "9999" ? "還沒填日期" : `${+m.slice(0, 4)}年${+m.slice(5)}月`}<i>${its.length}</i></div>${its.map(card).join("")}</div>`; }).join("")}</div><div class="mg-hint">左右滑動看其他月份</div>` : empty("接下來沒有案子");
       } else if (cv === "need") {
         const need = recent.filter(r => r["職位"] !== "Crew" && !(r["Crew 狀態"] || []).includes("全部完成"));
-        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r, true)}<button type="button" class="mg-gofind" data-find="${r.id}">去找人<i></i></button></div>`).join("") : empty("太好了，接下來的案子全部找齊 🎉");
+        h += need.length ? `<div class="mg-sec">還沒找齊人（${need.length}）</div>` + need.map(r => `<div class="mg-needw">${item(r, true)}<button type="button" class="mg-gofind" data-find="${r.id}">去Call 人<i></i></button></div>`).join("") : empty("太好了，接下來的案子全部找齊 🎉");
       } else if (cv === "done") {
         h += past.length ? years.map((y, yi) => { const ys = past.filter(r => st(r).startsWith(y)); return `<details class="mg-yr" ${q || !yi ? "open" : ""}><summary>${y} 年<i>${ys.length} 檔</i></summary><div class="mg-yrb">${ys.map(r => item(r)).join("")}</div></details>`; }).join("") : empty("還沒有結束的案子");
       } else if (live.length) h += `<div class="mg-sec">進行中、還沒開始</div>` + live.map(r => item(r)).join("");
@@ -523,6 +523,16 @@
   // ---------- 案子卡片左滑刪除（2026-12-03，參考問人紀錄） ----------
   // 共用的滑動在 swipe.js（T.swipeRow），問人紀錄也用同一套
   const swClose = (sw) => sw && sw._sw && sw._sw.close();
+  // 2026-12-06：Call Time 表格的人是絕對不能輕易變動的資料。要拿掉有人的那一天之前，先列出誰、問清楚
+  const confirmCall = (rows) => new Promise((res) => {
+    const cf = document.createElement("div"); cf.className = "ak-cf";
+    const list = rows.map(q => `<span style="display:block;margin:3px 0;color:var(--ink)"><b style="display:inline;font-size:14px">${esc(q.a)}</b>　${esc(splitNames(q.b).join("、") || q.b)}</span>`).join("");
+    cf.innerHTML = `<div class="ak-cfc" role="dialog"><b>這天已經有 Call 人囉～</b><p>${list}<span style="display:block;margin-top:8px">改了之後，這${rows.length > 1 ? "幾天" : "天"}的人會從 Call Time 表格拿掉。確定要改嗎？</span></p><div class="ak-cfb"><button type="button" data-k="no">不改</button><button type="button" data-k="yes" class="red">確定要改</button></div></div>`;
+    document.body.appendChild(cf); requestAnimationFrame(() => cf.classList.add("show"));
+    const close = (ok) => { cf.classList.remove("show"); setTimeout(() => cf.remove(), 200); res(ok); };
+    cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
+  });
+  const cancelErr = () => { const e = new Error("沒有改"); e.cancel = true; return e; };
   function swDelete(sw) {
     const id = sw.dataset.id, r = (data.cases || []).find(x => x.id === id), nm = (r && r["案名"]) || "（未命名）";
     if (T.haptic) T.haptic();
@@ -785,7 +795,7 @@
           dirty = true; await loadKind(kind, true);
           if (T.toast) T.toast("已儲存");
           keepScroll = true; reBoard && reBoard();
-        } catch (x) { ok.disabled = false; ok.textContent = "儲存"; er.textContent = "儲存失敗：" + ((x && x.message) || x); }
+        } catch (x) { ok.disabled = false; ok.textContent = "儲存"; if (!(x && x.cancel)) er.textContent = "儲存失敗：" + ((x && x.message) || x); }
       };
     });
   }
@@ -965,10 +975,10 @@
   // ---------- 還缺幾人：填需要幾人，照 Call Time 自動算 ----------
   const needOf = (r) => { try { const o = JSON.parse((r && r["需要人數"]) || ""); return o && typeof o === "object" ? o : null; } catch (e) { return null; } };
   const slotsOf = (r) => { try { return JSON.parse((r && r["Crew 時段"]) || "{}") || {}; } catch (e) { return {}; } };
-  // 不算進人數的人：自己每一列都不算；代班只在他代班的那一列不算（2026-12-02：之前代班的人在所有列都被扣掉，裝車明明有排人還顯示缺人）
+  // 不算進人數的人：自己每一列都不算；代班只在他代班的那一列不算（2026-12-02：之前代班的人在所有列都被扣掉，裝車明明有Call 人還顯示缺人）
   const exclOf = (r) => { const att = T.attOf(r), byKey = {}; att.off.forEach(k => { const s = T.subAt(att, k); if (s && s.name) byKey[k] = [s.name]; }); return { all: [(T.cfg.tdName || "").trim()], byKey }; };
   const NCOL = (k) => (T.NEED_KINDS.find(x => x[0] === k) || [0, 0, "gray"])[2];
-  const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就取消勾選\n・排進 Call Time 後自動算還缺幾個，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
+  const NEED_HELP = "填這一檔除了你自己以外要幾個人：\n・全程：進場每一天都要在的人\n・裝台、拆台：全程以外另外要找的人（「1帶幾」＝全程＋額外）\n・裝車、卸車：各自算那天總共幾人；這一檔不用就取消勾選\n・排進 Call Time 後自動算還缺幾個，Call 人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・只來部分時段（早、午、晚）的人算 1 人，會提醒你那幾天確認\n・卸車預設跟拆台同一批人；外縣市不同批，再自己改卸車人數";
   // 「還缺」那一欄顯示的標籤（看板、人力需求加減時即時更新共用）
   const needTagsHtml = (stt) => stt.includes("全部完成") ? `<span class="tg nd c-done">全部找齊</span>` : stt.filter(x => /缺/.test(x)).map(x => { const kd = (T.NEED_KINDS.find(n => x.startsWith(n[0])) || [0, 0, "gray"])[2]; return `<span class="tg nd c-${kd}">${esc(x)}</span>`; }).join(" ");   /* 2026-12-03：拿掉「人數尚未確認」 */
   // 部分時段提醒：日期後面加「這天／這幾天」，免得看成人數
@@ -976,7 +986,7 @@
   const partSmall = (p) => p.length ? `<small class="nd-ptx">${esc(partDays(p))}有部分時段，請確認</small>` : "";
   const NEED_HELP_DAY = "每一天要幾個人（不含你自己）：\n・每一列就是 Call Time 表格的一天，人數照那天排到的人算\n・那天只有某幾段要人，或早午晚人數不同：切到「某幾段」，早、午、晚分開調，0 就是那段不用人\n・有人只來部分時段：每一段分開算，不同的人可以補不同的洞（實際出缺席照打卡）\n・第一天一定是裝台；之後人數比最少那天多的算裝台，最少的那天開始是彩排 / 演出\n・中間有不用去的日子：空檔前照上面判斷，空檔後都是彩排 / 演出；後面只剩最後一天就是只去拆台\n・每天都缺的算「全程缺」，裝台、拆台多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・裝車、卸車這一檔不用就取消勾選";
   // 2026-12-04：「還缺」那一欄的說明照模式換（按天設定的案子之前還在顯示全程＋額外的舊說明）
-  const NEED_LACK_DAY = "照每一天要幾個人（不含你自己），自動算還缺幾個：\n・每一列就是 Call Time 表格的一天，照那天排到的人算，找人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・每天都缺的算「全程缺」；裝台、拆台那幾天多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・只來部分時段（早、午、晚）的人每一段分開算，會提醒你那幾天確認\n・裝車、卸車這一檔不用就取消勾選\n・點右邊的筆改每一天的人數";
+  const NEED_LACK_DAY = "照每一天要幾個人（不含你自己），自動算還缺幾個：\n・每一列就是 Call Time 表格的一天，照那天排到的人算，Call 人頁標籤跟著變\n・表格裡還缺的人用紅框 O 補在後面\n・每天都缺的算「全程缺」；裝台、拆台那幾天多缺的才算裝台缺、拆台缺（一樣多就合成裝拆缺）\n・只來部分時段（早、午、晚）的人每一段分開算，會提醒你那幾天確認\n・裝車、卸車這一檔不用就取消勾選\n・點右邊的筆改每一天的人數";
   const NDK_COL = { "裝台": "red", "演出": "blue", "拆台": "yellow", "裝車": "olive", "卸車": "tea" };
   const ndStat = (cur, tot, sh, kind) => !tot ? "" : sh ? `<span class="tg nd c-${NDK_COL[kind] || "gray"}">缺 ${sh} 人</span>` : cur > tot ? `<em class="nd-ov">超過</em>` : `<em>找齊</em>`;
   // 2026-12-03：「1帶N」點一下換成「留N人」＝那天你不在（只留 Crew），跟 Call Time 點自己那格的「不在」是同一件事
@@ -1105,11 +1115,11 @@
     const gap = (t) => (t || []).some(x => /缺\d+$/.test(x));
     const tot = Object.values(need || {}).reduce((a, b) => a + (+b || 0), 0);
     if (!gap(prev) || gap(next) || !tot || next.includes("全部完成")) return false;
-    if (!await askSure("人都排齊了", `「${r["案名"] || ""}」需要的人都排進 Call Time 了，要標成「全部找齊」嗎？標了之後找人頁就不會再出現這一檔。`, "標成找齊了")) return false;
+    if (!await askSure("人都排齊了", `「${r["案名"] || ""}」需要的人都排進 Call Time 了，要標成「全部找齊」嗎？標了之後Call 人頁就不會再出現這一檔。`, "標成找齊了")) return false;
     await store().update("cases", r.id, { "Crew 狀態": ["全部完成"].concat(next.filter(t => t !== "全部完成" && t !== "尚未開始")) }); dirty = true;
     return true;
   }
-  // Call Time 改了之後重算（看板、找人頁排人都會呼叫）
+  // Call Time 改了之後重算（看板、Call 人頁、Call 時都會呼叫）
   async function needSync(id) {
     try {
       await loadKind("cases", true);
@@ -1142,7 +1152,7 @@
         if (Object.keys(p2).length) { await store().update("cases", r.id, p2); Object.assign(r, p2); n++; }
       } catch (e) { console.warn("還缺標籤重算失敗", e); }
     }
-    if (n) { dirty = true; await loadKind("cases", true); if (T.refreshNow) T.refreshNow(); }   // 找人頁也跟著換成新標籤
+    if (n) { dirty = true; await loadKind("cases", true); if (T.refreshNow) T.refreshNow(); }   // Call 人頁也跟著換成新標籤
   }
   // 打開 App 就重算一次（不用先進「我的案子」）
   document.addEventListener("DOMContentLoaded", () => setTimeout(() => { if (T.cfg && T.cfg.named && T.cfg.mode === "google") healNeed().catch(() => {}); }, 4000));
@@ -1206,6 +1216,11 @@
     const offDays = T.offOf(r);
     const saveDates = async (x) => {
       const nd = Object.assign({ "進場日期": r["進場日期"], "裝車時間": r["裝車時間"], "略過日期": r["略過日期"] }, x), dd = nd["進場日期"] || {}, ll = nd["裝車時間"] || {};
+      if (dd.start && !ct.err) {   // 改成「這幾天不去」：那幾天如果已經 Call 了人，先確認，沒同意就什麼都不動
+        const off0 = "略過日期" in nd ? T.offOf(nd) : T.offOf(r), offK0 = new Set(off0.map(o => T.ctKey(`${+o.slice(5, 7)}/${+o.slice(8, 10)}`)));
+        const hit = ct.rows.filter(q => q.b && offK0.has(T.ctKey(q.a)));
+        if (hit.length && !(await confirmCall(hit))) throw cancelErr();
+      }
       await store().update("cases", id, x);
       if (!dd.start || ct.err || (ct.mode !== "google" && T.cfg.mode !== "google")) return;
       const lab = T.ctKey, keep = {};
@@ -1234,9 +1249,9 @@
     // 基本資料只留職位、案名、進場日期、進場地點；其他收在下面（標題列出已經填了什麼）
     const moreLbl = isCrew ? "提早裝車、Call你的人" : "提早裝車、劇團、抬頭統編";   // 2026-12-03：Crew 的案子不用劇團、抬頭統編   // 2026-12-03：巡演改到結案的時段表上面勾「合併」
     let h = `<div class="mg-h" style="margin-top:4px">基本資料<small class="mg-tip">點一下就能改</small></div><div class="mg-card mg-kvs">
-        ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「找人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
+        ${ieRow("role", `職位${T.help("你在這一檔的職位。選 Crew 的話，看板只留你自己的出席表，不會出現在「Call 人」，結案只有你自己的時段明細。兩種都會同步到 Google 日曆。")}`, isCrew ? "Crew" : esc(LT), { editor: () => ieSel("ie_v", [["負責人", LT], ["Crew", "Crew"]], isCrew ? "Crew" : "負責人", LT), read: (b) => ({ "職位": b.querySelector("#ie_v").value || "負責人" }) })}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
-        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
+        ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { manual: true, editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
         ${ieRow("venue", "進場地點", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "進場地點", id))}
         <details class="mg-more" data-cid="${id}" ${moreOpenId === id ? "open" : ""}><summary>${moreLbl}<small>需要再打開</small></summary>
           ${loadRow}${loadRow2}
@@ -1253,7 +1268,9 @@
           : ieRow("need", `還缺${T.help(need0.mode === "day" ? NEED_LACK_DAY : NEED_HELP)}`, needShow + (!stt.includes("全部完成") ? partSmall(needCalc0.partial) : ""), { auto: true, editor: () => `<div class="ie-need nd-auto"></div>`, bind: (b) => bindNeedAuto(b.querySelector(".nd-auto"), { need: need0, rows: () => ct.rows, extra: (k) => { const ld = (r["裝車時間"] || {}).start, d = r["進場日期"] || {}; if (!ld) return null; if (k === "卸車") return { key: "", a: "卸車", b: "" }; const lab = T.callRows(d.start, d.end || d.start, ld, [])[0]; return lab && T.ctKey(lab[0]) === "裝車" ? { key: "", a: lab[0], b: "" } : null; }, slots, plan: () => r["人力分配"], excl: exclOf(r), stt,
             att: () => T.attOf(r), setOff: async (keys, off) => { const att = T.attOf(r); let o = att.off.filter(k => !keys.includes(k)); if (off) o = o.concat(keys); const subs = Object.assign({}, att.subs || {}); keys.forEach(k => { if (!off) delete subs[k]; });
               const js = o.length || att.sub || Object.keys(att.segs || {}).length ? JSON.stringify(Object.assign({ off: o, sub: att.sub }, Object.keys(subs).length ? { subs } : {}, Object.keys(att.segs || {}).length ? { segs: att.segs } : {})) : ""; if (js === (r["我的出席"] || "")) return; await store().update("cases", id, { "我的出席": js }); r["我的出席"] = js; dirty = true; ndReboard = true;
-              if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, o, att.off).catch(() => {}); } }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => { await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
+              if (window.__punch && window.__punch.markOff) window.__punch.markOff(id, o, att.off).catch(() => {}); } }), read: (b) => b.querySelector(".nd-auto")._read(), save: async (x) => {
+              { const b4 = need0.skip || [], af = JSON.parse(x["需要人數"]).skip || [], hit = ct.err ? [] : ct.rows.filter(q => q.b && af.filter(k => !b4.includes(k)).includes(T.ctKey(q.a))); if (hit.length && !(await confirmCall(hit))) throw cancelErr(); }
+              await store().update("cases", id, x); await applySkip(id, r, (need0.skip || []), (JSON.parse(x["需要人數"]).skip || [])); need0.skip = (JSON.parse(x["需要人數"]).skip || []).slice();   /* 自動儲存會存好幾次：記住這次套用到哪 */ await maybeDone(r, stt, x["Crew 狀態"], JSON.parse(x["需要人數"])); } })}
       </div>`}
       <div class="mg-h mg-hrow" id="ctSec"><span>${isCrew ? "我的出席" : esc(window.TEAM()) + "人員 Call Time"}</span>${ct.err ? "" : `<span class="mg-hbtns">${ct.rows.length || d.start ? `<button type="button" class="mg-edtbl" id="bdEdTbl">編輯列</button>` : ""}${ct.rows.length && !isCrew ? `<button type="button" class="mg-addcrew" id="bdAddCrew">＋ Crew</button>` : ""}</span>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到 Call Time 表格：${esc(ct.err)}</div>` : ct.rows.length ? `${ctGrid(ct.rows, isCrew ? () => [] : (x) => { const sb = (T.subAt(T.attOf(r), T.ctKey(x.a)) || {}).name; return splitNames(x.b).filter(n => n !== ME && n !== sb); }, meChip, (n, x) => { const sl = (slots[n] || {})[T.ctKey(x.a)]; return `<span class="mg-nm${known.size && !known.has(n) ? " unk" : ""}${memo[n] ? " memo" : ""}" data-who="${esc(n)}">${esc(n)}${sl ? `<small class="mg-sl">${esc(sl)}</small>` : ""}</span>`; }, isCrew || !Object.keys(need0).length || stt.includes("全部完成") ? null : (() => { const per = T.needCalc(need0, ct.rows, slots, r["人力分配"], exclOf(r)).rows; return (x, i) => { const g = per[i]; if (!g) return null; const k = T.ctKey(x.a), on = !att.off.includes(k) || att.sub ? 1 : 0; return { cur: g.cur + on, tot: g.tot + on, short: g.short }; }; })())}<div class="mg-note">${isCrew ? "點自己的名字，可以改你哪幾天會到" : "點名字可以改他排哪幾天、只來哪幾段、寫備註；點自己的名字可以改你哪幾天在、找誰代班"}</div>${Object.keys(memo).length && !isCrew ? `<div class="mg-h" style="margin-top:18px">Crew 備註</div><div class="mg-card mg-memos">${Object.entries(memo).map(([n, t]) => `<button type="button" class="mg-mm" data-who="${esc(n)}"><b>${esc(n)}</b><span>${esc(t).replace(/\n/g, "<br>")}</span></button>`).join("")}</div>` : ""}` : `<div class="mg-empty" style="margin:0">${d.start ? "還沒有 Call Time 表格" : "填好進場日期，就會自動排出每一天"}</div>`}`;
@@ -1281,7 +1298,7 @@
           if (JSON.stringify(nx[n] || null) !== JSON.stringify(slots[n] || null)) { await store().update("cases", id, { "Crew 時段": Object.keys(nx).length ? JSON.stringify(nx) : "" }); await loadKind("cases", true); }
         }
         if (mt !== null && mt !== undefined && (memo[n] || "") !== mt) { await T.gstore.setMemo(id, n, mt); await loadKind("cases", true); }
-        // 同步「摳的人」：排進表格的人加進來，整個移除的人拿掉（找人頁、Crew 合作紀錄都會跟著對）
+        // 同步「摳的人」：排進表格的人加進來，整個移除的人拿掉（Call 人頁、Crew 合作紀錄都會跟著對）
         const cr = (data.crew || []).find(x => x["姓名"] === n);
         if (cr) {
           const cur = new Set(r["摳的人"] || []);
@@ -1332,7 +1349,7 @@
       if (k === "crew" && name === "時段費紀錄") { rows += `<div class="kv"><span>時段費紀錄${T.help("系統自動記錄：在「結案 → 時段費」填了他的時段費，就會記下哪一檔、多少錢，下次會提示「上次」多少。這裡不能手動改。")}</span><b>${show || `<i class="ph">還沒有紀錄</i>`}</b></div>`; continue; }
       const long = /備註|說明|地址|資料/.test(name);
       if (k === "crew" && name === "找人圈") {   // 問人時依圈排列（測試中）
-        rows += ieRow("f" + rows.length, `找人圈${T.help("找人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個順序排。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
+        rows += ieRow("f" + rows.length, `Call 人圈${T.help("Call 人時先問哪一圈：① 可以獨立作業、② 固定班底、③ 合作過、④ 朋友介紹。問人名單會照這個順序排。選「沒在做劇場了」的人，之後不會出現在任何名單裡，搜尋名字才找得到。")}`, empty ? "" : esc(RING_LB[val] || val), { editor: () => ieSel("ie_v", Object.entries(RING_LB), val, "（不分圈）"), read: (b) => ({ "找人圈": b.querySelector("#ie_v").value }) });
         continue;
       }
       const lab = k === "crew" && name === "備註" ? `備註${T.help("可以寫他哪一段時間不行、哪一段時間比較可以，或是只接裝拆的案子。例如：1 月要考試比較不行、只接裝拆。問人時會顯示在他名字下面。")}` : name;
@@ -1382,7 +1399,7 @@
       </div>
       <div class="mg-h mg-hrow"><span>${esc(window.TEAM())}人員 Call Time</span>${ct.err ? "" : `<button type="button" class="mg-addcrew" id="c_addCrew">＋ Crew</button>`}</div>
       ${ct.err ? `<div class="mg-note">讀不到這個案子的 Call Time 表格：${esc(ct.err)}</div>` : `<div id="c_tblBox">${ctTable()}</div>
-      <div class="mg-note">${isNew ? "會照日期自動產生，改日期會跟著變。" : ""}按「＋ Crew」先選人、再勾哪幾天；點表格裡的名字可以改日期。虛線框是名單裡沒有的名字，可以檢查是不是打錯字。在「找人」排人也會寫進這張表。</div>
+      <div class="mg-note">${isNew ? "會照日期自動產生，改日期會跟著變。" : ""}按「＋ Crew」先選人、再勾哪幾天；點表格裡的名字可以改日期。虛線框是名單裡沒有的名字，可以檢查是不是打錯字。在「Call 人」頁 Call 人也會寫進這張表。</div>
       ${ct.mode === "google" ? `<div><button type="button" class="mg-chip" id="c_addRow">＋ 加一列</button><button type="button" class="mg-chip" id="c_fillDays">補上缺的日期</button></div>` : ""}`}`;
     return h;
   }
@@ -1429,7 +1446,7 @@
     const tb = $("c_tblBox"); if (!tb) return;
     tb.querySelectorAll("tr[data-i]").forEach(tr => { const x = ct.rows[+tr.dataset.i]; if (x) x.a = tr.querySelector(".ca").value.trim(); });
   }
-  // 加 Crew：跟「找人」的 +Crew 一樣，先選人，再勾哪幾天
+  // 加 Crew：跟「Call 人」的 +Crew 一樣，先選人，再勾哪幾天
   const isLoadRow = (a) => /裝車|卸車/.test(a || "");
   // ---------- 編輯 Call Time 表格的列：改標題、刪掉多的、加一列、拖曳排序 ----------
   function editTable(id, r) {
@@ -1498,7 +1515,7 @@
     };
     draw();
   }
-  // ---------- 我自己：預設每一列都在；可以拿掉某幾天，找人代班（全部拿掉＝整檔代班） ----------
+  // ---------- 我自己：預設每一列都在；可以拿掉某幾天，Call 人代班（全部拿掉＝整檔代班） ----------
   function pickMe(id, r) {
     const att = T.attOf(r), ME = (T.cfg.tdName || "").trim() || "我";
     const keys = ct.rows.map(x => T.ctKey(x.a));
@@ -1664,7 +1681,7 @@
         B.querySelectorAll(".cf-slot button").forEach(b => b.onclick = () => { const key = b.parentElement.dataset.key, cur = sl[key] || "早午晚", on = new Set(SLOT_OPTS.filter(o => cur.includes(o))); if (on.has(b.dataset.s)) { if (on.size === 1) return; on.delete(b.dataset.s); } else on.add(b.dataset.s); const v = SLOT_OPTS.filter(o => on.has(o)).join(""); if (v.length === 3) delete sl[key]; else sl[key] = v; draw(); });
         B.querySelector("#pkBack").onclick = step1;
         const apply = async (set) => {
-          // 名單外的新名字：順便建一筆 Crew，之後找人、排班都點得到
+          // 名單外的新名字：順便建一筆 Crew，之後Call 人、排班都點得到
           if (set.size && !crew.includes(n)) {
             const go = B.querySelector("#pkGo"); if (go) { go.disabled = true; go.textContent = "加入 Crew 名單中…"; }
             try { await store().create("crew", { "姓名": n }); dirty = true; await loadKind("crew", true); if (T.toast) T.toast(`已把「${n}」加進 Crew 名單`); } catch (e) { console.warn(e); }

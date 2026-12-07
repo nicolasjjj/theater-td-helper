@@ -51,9 +51,9 @@
     </style>
     <div class="hd"><img class="ic" src="/icon-192.png?v=3" alt=""><div class="nm">劇場幫幫<small>給劇場人的案子管理工具</small></div></div>
     <div class="ia-slogan">一個 App 搞定所有案子管理</div>
-    <div class="ia-slogan2">找人、排班、打卡、時段表、日曆，全部在同一個地方</div>
+    <div class="ia-slogan2">Call 人、排班、打卡、時段表、日曆，全部在同一個地方</div>
     <div class="peek" aria-label="App 畫面預覽">
-      <figure><img src="/peek/1.jpg?v=5" alt="找人" loading="lazy"><figcaption>找人：勾案子、複製訊息</figcaption></figure>
+      <figure><img src="/peek/1.jpg?v=5" alt="Call 人" loading="lazy"><figcaption>Call 人：勾案子、複製訊息</figcaption></figure>
       <figure><img src="/peek/2.jpg?v=5" alt="打卡" loading="lazy"><figcaption>每天打卡，段數自動算</figcaption></figure>
       <figure><img src="/peek/3.jpg?v=5" alt="時段表" loading="lazy"><figcaption>時段表一鍵變 Google 試算表</figcaption></figure>
     </div>

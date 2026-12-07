@@ -175,9 +175,9 @@
     catch (e) { return !!window.__tdhPeekSeen; }
   };
   const peekBlock = () => `<div class="tdh-peek-s">一個 App 搞定所有案子管理</div>
-      <div class="tdh-peek-s2">找人、排班、打卡、時段表、日曆，全部在同一個地方</div>
+      <div class="tdh-peek-s2">Call 人、排班、打卡、時段表、日曆，全部在同一個地方</div>
       <div class="tdh-peek" aria-label="App 畫面預覽">
-        <figure><img src="/peek/1.jpg?v=5" alt="找人"><figcaption>找人：勾案子、複製訊息</figcaption></figure>
+        <figure><img src="/peek/1.jpg?v=5" alt="Call 人"><figcaption>Call 人：勾案子、複製訊息</figcaption></figure>
         <figure><img src="/peek/2.jpg?v=5" alt="打卡"><figcaption>每天打卡，段數自動算</figcaption></figure>
         <figure><img src="/peek/3.jpg?v=5" alt="時段表"><figcaption>時段表一鍵變 Google 試算表</figcaption></figure>
       </div>`;
@@ -192,11 +192,11 @@
   const whoCard = (c, force) => `<div class="tdh-st" id="tdhWho">${force ? "" : "<h2><b>2</b>你是誰</h2>"}
         <label class="tdh-lab" for="tdhTd">你的名字${T.help("會用在打卡和時段表上，代表「你自己」那一列。")}</label>
         <input id="tdhTd" value="${esc(c.tdName || "")}" placeholder="例如：王小明">
-        ${force ? `        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有找人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
+        ${force ? `        <label class="tdh-lab">你的職稱（也可以手動填寫）${T.help("填你最常當的職稱。TD、ME、PA、SM、服管是各組的負責人：會有Call 人、打卡、結案和資料庫。選 Crew 或助理，畫面會精簡成只有打卡和你自己的時段明細。偶爾去當 Crew 或帶人，在那個案子裡把「職位」改掉就好，不用改這裡。之後隨時可以改。")}</label>
         <div class="tdh-chips" data-for="tdhRole">${["TD", "ME", "PA", "SM", "服管", "Crew", "助理"].map(x => `<button type="button" class="ghost">${x}</button>`).join("")}</div>
         <input id="tdhRole" value="${esc(c.role || "")}" placeholder="例如：TD、ME、PA、SM、服管、Crew、助理">` : `<label class="tdh-lab">你是哪一種？</label>
         <div class="tdh-who">
-          <button type="button" data-who="lead"><b>我是統籌</b><small>要找人、排班、打卡、出時段表</small></button>
+          <button type="button" data-who="lead"><b>我是統籌</b><small>要Call 人、排班、打卡、出時段表</small></button>
           <button type="button" data-who="crew"><b>我是 Crew</b><small>被找去上工，記自己的上下班和時段</small></button>
           <button type="button" data-who="other"><b>其他身分・先看看</b><small>先看看有哪些功能，之後隨時可以改</small></button>
         </div>
@@ -252,7 +252,7 @@
     const peek = !force && body.includes('id="tdhChoose"') && body.includes("用 Google 帳號開始") && !peekSeen();
     if (peek) { try { (T._phq = T._phq || []).push(["peek_shown", { where: "login" }]); } catch (e) {} }
     ov.innerHTML = `<div class="tdh-in">
-      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1><button type="button" class="st-info" id="tdhInfo" aria-label="關於劇場幫幫"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></button></div>` : `<h1>劇場幫幫</h1>${peek ? peekBlock() : `<div class="sub">一個 App 搞定所有案子管理：找人、排班、打卡、時段表</div>`}`}
+      ${force ? `<div class="tdh-head"><button class="tdh-back" id="tdhDone" aria-label="返回"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>設定</h1><button type="button" class="st-info" id="tdhInfo" aria-label="關於劇場幫幫"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></button></div>` : `<h1>劇場幫幫</h1>${peek ? peekBlock() : `<div class="sub">一個 App 搞定所有案子管理：Call 人、排班、打卡、時段表</div>`}`}
       ${body}
       <div class="tdh-foot">資料存在劇場幫幫雲端，只有登入同一個 Google 帳號的你看得到。請用 Safari 或 Chrome 打開，LINE、IG 裡面的內建瀏覽器不會記住登入。</div>
     </div>`;
