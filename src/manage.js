@@ -311,7 +311,7 @@
   .mg-btitle{font-size:20px;font-weight:700;margin:6px 2px 4px;line-height:1.4}
   .mg-kvs{padding:4px 14px}
   .mg-kvs .kv{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:baseline}.mg-kvs .kv:last-child{border-bottom:0}.mg-kvs .kv:not(:has(~ .kv)){border-bottom:0}
-  .mg-kvs .kv>span{flex:0 0 92px;color:var(--muted);font-size:13px;white-space:nowrap}.mg-kvs .kv>span .tdh-q{margin-left:4px;vertical-align:-3px}.mg-kvs .kv>b{flex:1;font-weight:500;line-height:1.6}.mg-kvs .kv i{color:var(--muted);font-style:normal}
+  .mg-kvs .kv>span{flex:0 0 92px;color:var(--muted);font-size:13px;white-space:nowrap}.mg-kvs .kv>span .tdh-q{margin-left:4px;vertical-align:2px}.mg-kvs .kv>b{flex:1;font-weight:500;line-height:1.6}.mg-kvs .kv i{color:var(--muted);font-style:normal}
   .mg-kvs .mg-tag{cursor:default;font-size:12px;padding:2px 8px;margin:2px 4px 2px 0}
   .mg-ct.ro td{padding:0}.mg-ct.ro td:first-child{padding:9px 10px;font-weight:700;font-size:14px}
   .mg-ctw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--card);overscroll-behavior-x:contain}
