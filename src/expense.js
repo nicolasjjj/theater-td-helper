@@ -257,10 +257,18 @@
   }
   function bindRows(el, x) {
     const closeAll = () => el.querySelectorAll(".ie-ed.open").forEach(b => { b.classList.remove("open"); b.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!b.classList.contains("open")) b.firstElementChild.innerHTML = ""; }, 300); });
-    el.querySelectorAll(".kv.ie").forEach(row => row.onclick = () => {
+    el.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
+      if (T.inl.handled(row, e)) return;
       const k = row.dataset.ie, box = el.querySelector(`[data-ied="${k}"]`);
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
+      T.inl.open(row, editorOf(k, x[k] ?? ""), (raw) => {   // 2026-12-07：直接在原位輸入
+        let v = raw.trim();
+        if (k === "amount" && v !== "") { v = +v.replace(/[^\d.]/g, ""); if (isNaN(v)) { if (T.toast) T.toast("金額請填數字"); return; } }
+        if (k === "number") v = v.toUpperCase();
+        x[k] = v; row.querySelector("b").innerHTML = showOf(k, v);
+      });
+      return;
       box.firstElementChild.innerHTML = `<div class="ie-in">${editorOf(k, x[k] ?? "")}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" data-x>取消</button><button type="button" class="pri" data-ok>好</button></div>`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const f = box.querySelector("[data-v]"); if (f.tagName === "INPUT" && f.type !== "date") setTimeout(() => { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} }, 280);

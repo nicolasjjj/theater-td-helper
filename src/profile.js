@@ -222,9 +222,24 @@
     const closeAll = () => body.querySelectorAll(".ie-ed.open").forEach(b => { b.classList.remove("open"); b.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!b.classList.contains("open")) b.firstElementChild.innerHTML = ""; }, 300); });
     body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
       if (e.target.closest(".tdh-q")) return;
+      if (T.inl.handled(row, e)) return;
       const k = row.dataset.ie, f = ALL.find(x => x[0] === k), box = body.querySelector(`[data-ied="${k}"]`), me = load() || {};
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
+      if (f[2] !== "chips") {   // 2026-12-07：單一欄位直接在原位輸入（多選的還是展開）
+        const e0 = editorOf(f, me[k]);
+        T.inl.open(row, e0, (raw) => {
+          const m = load() || {}; let v = raw.trim(); if (f[2] === "secret" || k === "enName") v = v.toUpperCase();
+          if (k === "idNo" && v && !/^[A-Z][0-9]{9}$|^[A-Z][A-D8-9][0-9]{8}$/.test(v)) { if (T.toast) T.toast("身分證字號格式看起來不對（1 個英文字母＋9 碼數字）"); return; }
+          if (v === String(m[k] ?? "")) return;
+          m[k] = v; save(m); backupSoon(m);
+          const reveal = body.dataset.reveal === row.closest(".me-sec").querySelector("h2").firstChild.textContent;
+          row.querySelector("b").innerHTML = showOf(f, v, reveal);
+          const n = ALL.filter(x => { const y = m[x[0]]; return !(y === undefined || y === "" || (Array.isArray(y) && !y.length)); }).length;
+          const pg = body.querySelector(".me-prog"); if (pg) pg.textContent = `已填 ${n} / ${ALL.length} 項・點一下欄位就能修改`;
+        });
+        return;
+      }
       box.firstElementChild.innerHTML = `<div class="ie-in">${editorOf(f, me[k])}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" data-x>取消</button><button type="button" class="pri" data-ok>好</button></div>`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const chips = box.querySelector("[data-chips]");

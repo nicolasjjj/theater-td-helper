@@ -6035,10 +6035,18 @@
   }
   function bindRows(el, x) {
     const closeAll = () => el.querySelectorAll(".ie-ed.open").forEach(b => { b.classList.remove("open"); b.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!b.classList.contains("open")) b.firstElementChild.innerHTML = ""; }, 300); });
-    el.querySelectorAll(".kv.ie").forEach(row => row.onclick = () => {
+    el.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
+      if (T.inl.handled(row, e)) return;
       const k = row.dataset.ie, box = el.querySelector(`[data-ied="${k}"]`);
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
+      T.inl.open(row, editorOf(k, x[k] ?? ""), (raw) => {   // 2026-12-07：直接在原位輸入
+        let v = raw.trim();
+        if (k === "amount" && v !== "") { v = +v.replace(/[^\d.]/g, ""); if (isNaN(v)) { if (T.toast) T.toast("金額請填數字"); return; } }
+        if (k === "number") v = v.toUpperCase();
+        x[k] = v; row.querySelector("b").innerHTML = showOf(k, v);
+      });
+      return;
       box.firstElementChild.innerHTML = `<div class="ie-in">${editorOf(k, x[k] ?? "")}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" data-x>取消</button><button type="button" class="pri" data-ok>好</button></div>`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const f = box.querySelector("[data-v]"); if (f.tagName === "INPUT" && f.type !== "date") setTimeout(() => { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {} }, 280);
@@ -6365,9 +6373,24 @@
     const closeAll = () => body.querySelectorAll(".ie-ed.open").forEach(b => { b.classList.remove("open"); b.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!b.classList.contains("open")) b.firstElementChild.innerHTML = ""; }, 300); });
     body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
       if (e.target.closest(".tdh-q")) return;
+      if (T.inl.handled(row, e)) return;
       const k = row.dataset.ie, f = ALL.find(x => x[0] === k), box = body.querySelector(`[data-ied="${k}"]`), me = load() || {};
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
+      if (f[2] !== "chips") {   // 2026-12-07：單一欄位直接在原位輸入（多選的還是展開）
+        const e0 = editorOf(f, me[k]);
+        T.inl.open(row, e0, (raw) => {
+          const m = load() || {}; let v = raw.trim(); if (f[2] === "secret" || k === "enName") v = v.toUpperCase();
+          if (k === "idNo" && v && !/^[A-Z][0-9]{9}$|^[A-Z][A-D8-9][0-9]{8}$/.test(v)) { if (T.toast) T.toast("身分證字號格式看起來不對（1 個英文字母＋9 碼數字）"); return; }
+          if (v === String(m[k] ?? "")) return;
+          m[k] = v; save(m); backupSoon(m);
+          const reveal = body.dataset.reveal === row.closest(".me-sec").querySelector("h2").firstChild.textContent;
+          row.querySelector("b").innerHTML = showOf(f, v, reveal);
+          const n = ALL.filter(x => { const y = m[x[0]]; return !(y === undefined || y === "" || (Array.isArray(y) && !y.length)); }).length;
+          const pg = body.querySelector(".me-prog"); if (pg) pg.textContent = `已填 ${n} / ${ALL.length} 項・點一下欄位就能修改`;
+        });
+        return;
+      }
       box.firstElementChild.innerHTML = `<div class="ie-in">${editorOf(f, me[k])}</div><div class="ie-err"></div><div class="ie-btns"><button type="button" data-x>取消</button><button type="button" class="pri" data-ok>好</button></div>`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const chips = box.querySelector("[data-chips]");
@@ -7388,6 +7411,54 @@
   };
   hook(); setTimeout(hook, 0);
   T.surveyPreview = show;   // 測試用：T.surveyPreview() 立刻跳出（不看有沒有回答過；先 localStorage.removeItem("tdh.svy.punch")）
+})();
+
+</script>
+<script>
+// 劇場幫幫｜原位輸入（2026-12-07）：點一列，就在那一列的位置直接輸入（不往下展開）
+// 用法：T.inl.open(row, 輸入框的 html, (值) => { 存起來、更新畫面 })
+// 離開的方式：按 Enter、點別的地方、點別一列、右邊叉叉（時間／日期清掉後直接收起）。選單選好就收起。
+(() => {
+  const T = window.__tdh = window.__tdh || {};
+  const css = document.createElement("style");
+  css.textContent = `
+  .kv.ie.ie-inl .pen{display:none}.kv.ie.ie-inl>b{min-width:0}.ie-w{display:block}
+  .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:calc(100% + 11.5px);box-sizing:border-box;font:inherit;font-weight:500;line-height:1.6;color:var(--ink);background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:6px 10px;margin:-7.5px 0 -7.5px -11.5px;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden;height:calc(1.6em + 15px);text-align:left}
+  .kv.ie.ie-inl>b textarea{height:auto}.kv.ie.ie-inl>b input::-webkit-date-and-time-value{text-align:left;margin:0}
+  .kv.ie.ie-inl>b select{padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+  .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}`;
+  document.head.appendChild(css);
+  let cur = null;
+  function close(commit) {
+    if (!cur) return; const c = cur; cur = null;
+    const val = c.f.value; c.row.classList.remove("on", "ie-inl");
+    try { c.f.blur(); } catch (e) {}
+    c.b.innerHTML = c.prev; if (c.x) c.x.remove();
+    if (commit !== false) c.done(val);
+  }
+  function open(row, html, done) {
+    close(true);
+    const b = row.querySelector(":scope > b"); if (!b) return null;
+    const prev = b.innerHTML; b.innerHTML = html; row.classList.add("on", "ie-inl");
+    const f = b.querySelector("input,textarea,select");
+    cur = { row, b, f, prev, done, x: null };
+    if (f.tagName === "SELECT") f.addEventListener("change", () => close(true));
+    else {
+      const w = document.createElement("span"); w.className = "ie-w"; f.parentNode.insertBefore(w, f); w.appendChild(f);
+      const x = document.createElement("button"); x.type = "button"; x.className = "ie-clr"; x.setAttribute("aria-label", "清除"); x.innerHTML = "&times;"; row.appendChild(x); cur.x = x;
+      const sync = () => { x.style.display = f.value ? "" : "none"; }; sync(); f.addEventListener("input", sync);
+      x.addEventListener("pointerdown", (ev) => ev.preventDefault());   // 不要讓輸入框失去焦點（鍵盤才不會收起來）
+      x.addEventListener("click", (ev) => { ev.stopPropagation(); f.value = ""; sync(); f.dispatchEvent(new Event("input", { bubbles: true })); if (/^(time|date)$/.test(f.type)) close(true); else f.focus(); });
+      if (f.tagName === "TEXTAREA") { f.rows = 1; const fit = () => { f.style.height = "auto"; f.style.height = (f.scrollHeight + 3) + "px"; }; f.addEventListener("input", fit); fit(); }
+      else f.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) close(true); });
+      f.addEventListener("blur", () => setTimeout(() => { if (cur && cur.f === f && document.activeElement !== f) close(true); }, 150));
+    }
+    f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (e) {}   // 要在點下去的當下 focus，iPhone 才會馬上跳出鍵盤
+    return f;
+  }
+  // 點到這一列：還在輸入中的話，點輸入框本身不要收起來，點別處就收起來（回傳 true 代表這次點擊已經處理完）
+  const handled = (row, e) => { if (!cur || cur.row !== row) return false; if (!e.target.closest("input,textarea,select,.ie-clr")) close(true); return true; };
+  T.inl = { open, close, handled, has: (row) => !!cur && cur.row === row };
 })();
 
 </script>
@@ -9036,10 +9107,26 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const closeAll = () => document.querySelectorAll(".pe .ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); });
     document.querySelectorAll(".pe .kv.ie").forEach(row => row.onclick = (e) => {
       if (e.target.closest(".tdh-q")) return;
+      if (window.__tdh.inl.handled(row, e)) return;
       const k = row.dataset.pe, box = [...document.querySelectorAll(".pe [data-ped]")].find(x => x.dataset.ped === k);
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
       const v = val(k) ?? "", isNum = k !== "prepText" && k !== "tdName";
+      if (k !== "rateAll") {   // 2026-12-07：單一欄位直接在原位輸入
+        const html = k === "prepText" ? `<textarea placeholder="一行一項，例如：&#10;技協 1 段&#10;開會 1 段">${esc(v || "")}</textarea>` : `<input ${isNum ? 'inputmode="decimal"' : ""} value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off">`;
+        window.__tdh.inl.open(row, html, (raw0) => {
+          const raw = raw0.trim(), n = num(raw);
+          if (raw === String(v ?? "").trim()) return;
+          if (k === "tdRate") { c.tdRate = n; updateProps(c.id, { "TD時段費": n }); }
+          else if (k === "prepSeg") { c.prepSeg = n; updateProps(c.id, { "前置段數": n }); }
+          else if (k === "prepText") { c.prep = raw; updateProps(c.id, { "前置": raw || null }); }
+          else if (k === "tdName") { c.tdName = raw; updateProps(c.id, { "TD姓名": raw || null }); }
+          else if (k === "tdFlat") { c.tdFlat = n; updateProps(c.id, { "TD整筆費用": n }); }
+          else if (k.startsWith("rate:")) { setRate(c, rec, k.slice(5), n); saveRec(c); }
+          render();
+        });
+        return;
+      }
       box.firstElementChild.innerHTML = `<div class="ie-in">${k === "prepText" ? `<textarea rows="3" placeholder="一行一項，例如：&#10;技協 1 段&#10;開會 1 段">${esc(v || "")}</textarea>` : `<input ${isNum ? 'inputmode="decimal"' : ""} value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off">`}</div>
         <div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>${k === "rateAll" ? "套用到還沒填的人" : "儲存"}</button></div>`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
