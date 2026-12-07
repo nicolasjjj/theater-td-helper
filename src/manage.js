@@ -977,7 +977,7 @@
     document.body.appendChild(p); p.focus(); setTimeout(() => p.remove(), 8000); } catch (e) {} };
   async function newCaseDirect() {
     kbProxy();
-    busy("建立新案子…");
+    busy("換景中，請稍候…");
     try {
       const nid = await store().create("cases", { "案名": "", "職位": /^crew$/i.test((T.cfg.role || "").trim()) ? "Crew" : "負責人", "職稱": (T.cfg.role || "").trim(), "Crew 狀態": ["尚未開始"] }, { notes: ["抬頭：", "統編："], table: [] });
       dirty = true; await loadKind("cases", true);
