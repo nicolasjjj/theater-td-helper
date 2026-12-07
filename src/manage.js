@@ -536,7 +536,7 @@
     cf.onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) close(b.dataset.k === "yes"); else if (e.target === cf) close(false); };
   });
   // ---------- 2026-12-07：職稱（只是文字顯示）：像場館、劇團一樣下拉選過去用過的，也能直接打新的 ----------
-  const TITLE_SEEDS = ["TD", "ME", "PA", "SM", "舞監", "服管", "Crew"];
+  const TITLE_SEEDS = ["TD", "ME", "PA", "SM", "服管", "Crew"];
   const titleOf = (r) => { const t = String((r && r["職稱"]) || "").trim(); if (t) return t; if (r && r["職位"] === "Crew") return "Crew"; const R = window.ROLE && window.ROLE(); return R && !/^crew$/i.test(R) ? R : "TD"; };
   const titleOpts = () => {
     const last = {}; (data.cases || []).forEach(c => { const t = String(c["職稱"] || "").trim(), d = (c["進場日期"] || {}).start || ""; if (t && d >= (last[t] || "")) last[t] = d; });
@@ -1330,7 +1330,7 @@
     // 基本資料只留職位、案名、進場日期、進場地點；其他收在下面（標題列出已經填了什麼）
     const moreLbl = isCrew ? "提早裝車、Call你的人" : "提早裝車、劇團、抬頭統編";   // 2026-12-03：Crew 的案子不用劇團、抬頭統編   // 2026-12-03：巡演改到結案的時段表上面勾「合併」
     let h = `<div class="mg-h" style="margin-top:4px">基本資料</div><div class="mg-card mg-kvs">
-        ${ieRow("role", `職位${T.help("這一檔你的職稱，例如 TD、ME、PA、SM、舞監、燈光設計，想填什麼都可以，填過的下次會出現在選單裡。\n只是文字顯示：用在案子卡片上，不影響其他功能。設定裡的職稱只是預設，每一檔可以不一樣，以這裡填的為主。\n唯一的例外：填「Crew」，代表你是被 Call 去幫忙的人，看板只留你自己的出席表，不會出現在「Call 人」，結案只有你自己的時段明細。")}`, esc(titleOf(r)), titleSpec(r, id))}
+        ${ieRow("role", `職位${T.help("這一檔你的職稱，例如 TD、ME、PA、SM、服管、燈光設計，想填什麼都可以，填過的下次會出現在選單裡。\n只是文字顯示：用在案子卡片上，不影響其他功能。設定裡的職稱只是預設，每一檔可以不一樣，以這裡填的為主。\n唯一的例外：填「Crew」，代表你是被 Call 去幫忙的人，看板只留你自己的出席表，不會出現在「Call 人」，結案只有你自己的時段明細。")}`, esc(titleOf(r)), titleSpec(r, id))}
         ${ieRow("name", "案名", esc(r["案名"] || ""), { editor: () => ieIn("ie_v", r["案名"], "案名／劇名"), read: (b) => { const x = v(b, "#ie_v"); if (!x) throw new Error("請填案名"); return { "案名": x }; } })}
         ${ieRow("date", "進場日期", d.start ? esc(md(d.start) + (d.end && d.end !== d.start ? " – " + md(d.end) : "")) + (offDays.length ? `<small class="cal-offn">中間 ${offDays.length} 天不用去</small>` : "") : "", { editor: () => calHtml(), bind: (b) => calBind(b, d.start, d.end || d.start, offDays), read: (b) => calRead(b), save: (x) => { if (ldOn && ld.start === prevDay) { const p = new Date(x["進場日期"].start + "T00:00:00"); p.setDate(p.getDate() - 1); x = Object.assign({}, x, { "裝車時間": { start: `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}` } }); } return saveDates(x); } })}   <!-- 2026-12-03：日曆點頭尾；可以自訂中間哪幾天不用去。有勾提早裝車：進場日期改了，裝車日期跟著移 -->
         ${ieRow("venue", "進場地點", esc(vn), relSpec("venue", "進場地點", "場館名稱", vOpts, (r["進場地點"] || [])[0], "進場地點", id))}
