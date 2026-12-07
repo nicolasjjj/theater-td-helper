@@ -198,6 +198,7 @@
         <div class="tdh-who">
           <button type="button" data-who="lead"><b>我是統籌</b><small>要Call 人、排班、打卡、出時段表</small></button>
           <button type="button" data-who="crew"><b>我是 Crew</b><small>被找去上工，記自己的上下班和時段</small></button>
+          <button type="button" data-who="punch"><b>試試打卡功能</b><small>用【測試】案子按一次上下班，看段數怎麼自動算</small></button>
           <button type="button" data-who="other"><b>其他身分・先看看</b><small>先看看有哪些功能，之後隨時可以改</small></button>
         </div>
         <input id="tdhRole" type="hidden" value="${esc(c.role || "")}">
@@ -376,6 +377,7 @@
     };
     ["tdhRole", "tdhTeam"].forEach(id => { if ($(id)) $(id).addEventListener("input", leadSync); });
     // 第一次設定：選「統籌／Crew／其他」，職稱之後再補（2026-12-01：有人找不到符合自己的職稱就沒開始用）
+    // 2026-12-04：多一個「試試打卡功能」（who=punch）：教學結束直接帶到【測試】案子的打卡頁（先看看的人多半沒建案子就離開）
     let who = "";
     const whoBtns = ov.querySelectorAll("[data-who]");
     const pickWho = (k) => {
@@ -389,14 +391,25 @@
     if ($("tdhTipOk")) $("tdhTipOk").onclick = () => $("tdhTipOk").parentNode.remove();
     let changed = false;
     const closeOv = () => { ov.remove(); if (changed) { location.reload(); return; } if (onCloseCb) onCloseCb(); };
+    // 2026-12-07：錄影看到有人登入後按「開始使用」兩次都沒反應（每按一次就出現一次 Script error），之後就沒用了。
+    // 改成：中間不管哪一步出錯都照樣存好、重新整理進到主畫面；出錯時記下錯誤內容（setup_error），下次才知道是哪一行
     if ($("tdhSave")) $("tdhSave").onclick = () => {
-      const role = $("tdhRole").value.trim(), crewLike = /^(crew|助理)$/i.test(role);
-      const patch = { tdName: $("tdhTd").value.trim(), role, team: $("tdhTeam") ? $("tdhTeam").value.trim() : (c.team || ""), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
-      if (!force) patch.who = who || "other";
-      T.setCfg(patch);
-      if (T.cfg.mode === "google" && T.gstore) T.gstore.prefsSet(T.cfg).catch(() => {});
+      const btn = $("tdhSave"); if (btn.dataset.busy) return; btn.dataset.busy = "1";
+      let err = null;
+      try {
+        const role = ($("tdhRole") ? $("tdhRole").value : "").trim();
+        const patch = { tdName: ($("tdhTd") ? $("tdhTd").value : "").trim(), role, team: $("tdhTeam") ? $("tdhTeam").value.trim() : (c.team || ""), lead: $("tdhLead") ? $("tdhLead").value.trim() : "", named: true };
+        if (!force) patch.who = who || "other";
+        T.setCfg(patch);
+        if (T.cfg.mode === "google" && T.gstore) Promise.resolve().then(() => T.gstore.prefsSet(T.cfg)).catch(() => {});
+      } catch (e) {
+        err = e;
+        try { T.track && T.track("setup_error", { where: force ? "settings" : "setup", step: "save", message: String((e && e.message) || e).slice(0, 80) }, { transport: "sendBeacon" }); } catch (e2) {}
+      }
       try { localStorage.setItem("tdh.seen", "1"); } catch (e) {}
-      if (!force) { location.reload(); return; }
+      if (!force) { btn.textContent = "準備中…"; setTimeout(() => location.reload(), 300); return; }   // 留一點時間把事件送出去
+      delete btn.dataset.busy;
+      if (err) { toast("沒有存成功，再按一次試試"); return; }
       changed = true; toast("已儲存");
     };
     ov.querySelectorAll("[data-ui-v]").forEach(b => b.onclick = () => {

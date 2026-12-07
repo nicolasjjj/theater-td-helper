@@ -102,6 +102,21 @@
     } catch (e) {}
   };
 
+  // ---------- 2026-12-07：設定畫面開著時出錯，多記「在哪個畫面、剛按了什麼」 ----------
+  // iPhone 只給「Script error.」看不到內容；至少知道是不是發生在第一次設定、按了哪一顆按鈕之後
+  let lastTap = "";
+  document.addEventListener("click", (e) => { try { const b = e.target.closest && e.target.closest("button,a,[id]"); lastTap = b ? (b.id || (b.dataset && (b.dataset.who || b.dataset.go)) || b.tagName.toLowerCase()) : ""; } catch (x) {} }, true);
+  let errN = 0;
+  window.addEventListener("error", (e) => {
+    try {
+      const ov = document.querySelector(".tdh-ov"); if (!ov || ++errN > 5) return;
+      T.track("setup_error", {
+        where: (T.cfg || {}).named ? "settings" : "setup", step: "page", last_tap: String(lastTap).slice(0, 30),
+        message: String(e.message || "").slice(0, 80), file: e.filename ? String(e.filename).split(/[?#]/)[0].slice(0, 80) : "", line: e.lineno || 0, col: e.colno || 0,
+      });
+    } catch (x) {}
+  }, true);
+
   // ---------- 資料寫入：建案子、案子資料完整、打卡、排班、封存 ----------
   const TAG = "【測試】";
   const has = (v) => v != null && (typeof v === "object" ? (Array.isArray(v) ? v.length > 0 : Object.values(v).some(has)) : String(v).trim() !== "");

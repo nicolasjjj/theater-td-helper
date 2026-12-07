@@ -84,7 +84,7 @@
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：接到案子就建一筆。"],
       [".tdh-menu", "有問題直接說", "選單最下面的「回報問題・調整功能」：用起來卡卡的、算錯了，或想要怎麼改，打字、附截圖或螢幕錄影，直接傳給開發者。"],
       [".tdh-gearh, #mgGear", "右上角齒輪是設定", "你的名字、職稱、外觀，還有重看教學、刪掉【測試】資料，都在這裡。"],
-      [null, "先把資料建進來", "接到案子就建一筆：案名、日期、Call你的人。有了自己的案子，打卡和明細才有東西可以用。", "todo"],
+      [null, "接下來試試看", ["crew", "punch"].includes((T.cfg || {}).who) ? "先在【測試】案子上按一次上下班，看段數怎麼自動算；或直接建一筆你接的案子：案名、日期、Call你的人。" : "把你下一檔戲建進來，只要案名和進場日期，1 分鐘；有了自己的案子，打卡和明細才有東西可以用。也可以先在【測試】案子上按一次上下班試試看。", "todo"],
     ] : [
       [null, "歡迎使用劇場幫幫", "給劇場人的工作小幫手：Call 人、每天打卡、結案算時段表。我們先放了幾筆名字有「【測試】」的資料讓你試玩，之後到「設定」可以一鍵刪掉。"],
       ['.tdh-tabbar [data-t="cases"]', "我的案子", "最常用的放在最左邊：每一檔的資料和 Call Time，點一下就到。"],
@@ -94,7 +94,7 @@
       [".tdh-menu", "左上角 ☰ 是選單", "「＋ 新增案子」：確定接了就建一筆。\n「資料庫」：劇團、Crew、場館。"],
       [".tdh-menu", "有問題直接說", "選單最下面的「回報問題・調整功能」：用起來卡卡的、算錯了，或想要怎麼改，打字、附截圖或螢幕錄影，直接傳給開發者。"],
       [".tdh-gearh, #mgGear", "右上角齒輪是設定", "你的名字、職稱、外觀，還有重看教學、刪掉【測試】資料，都在這裡。"],
-      [null, "先把資料建進來", "先建一個你接的案子，劇場幫幫就能開始幫你。Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。每一頁第一次打開也會再帶你看一下；按標題旁的「?」可以重看。", "todo"],
+      [null, "接下來試試看", ["crew", "punch"].includes((T.cfg || {}).who) ? "先在【測試】案子上按一次上下班，看段數怎麼自動算；或直接建一個你接的案子，Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。按標題旁的「?」可以重看教學。" : "把你下一檔戲建進來，只要案名和進場日期，1 分鐘；Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。也可以先在【測試】案子上按一次上下班試試看。按標題旁的「?」可以重看教學。", "todo"],
     ],
     news: () => [
       ['.tdh-tabbar [data-t="cases"]', "「我的案子」搬到這裡", "最常點的放到最下面最左邊，一個按鍵就到。"],
@@ -104,6 +104,8 @@
       [".mg.embed .mg-add", "右下角新增", "接到案子就按 ＋ 建一筆，填案名和日期就好。"],
       ["#mgQ", "上面可以搜尋", "打案名、劇團、場館，馬上找到那一檔。"],
       ["#mgSubTabs", "切換篩選", `全部、當${window.ROLE && !/^(crew|助理)$/i.test(window.ROLE()) ? window.ROLE() : "TD"}、當Crew、月份、還缺人、已結束，依需求切換。\n除了「全部」和「已結束」，都只列還沒結束的案子。`],
+      // 2026-12-04：第一次到案子頁就告訴他可以同步行事曆（已經開了同步的人不提）
+      ...(T.cfg.mode === "google" && !(T.cal && T.cal.on()) ? [["#mgGear", "可以同步到行事曆", "Google 日曆、iPhone 的 Apple 行事曆都可以。右上角齒輪（設定）→「Google 日曆」打開同步，每個案子的進場日期會自動放進一個新的「劇場幫幫」日曆；Apple 行事曆加入同一個 Google 帳號就看得到。\n只會新增這個日曆，不會動到你原本行事曆裡的內容。"]] : []),
     ],
     board: () => [
       [".mg.embed #mgBody .mg-card.mg-kvs", "基本資料", "職位、案名、進場日期、進場地點。每一列點一下就能直接改，改了就自動存好，也會同步到 Google 日曆。進場日期是日曆：點第一天、再點最後一天；只去裝拆、中間不用去的日子，打開「自訂哪幾天」點掉就好。"],
@@ -168,7 +170,9 @@
     let undo = null;   // 教學時幫忙打開的畫面，離開這一步時關掉
     try { T.track && T.track("tour_started", { tour: name, total: S.length }); } catch (e) {}
     if (!S.length) { if (onDone) onDone(); return; }
+    // 2026-12-07：主教學上次看到一半就離開 → 這次從離開的那一步接著看（不要每次從第 1 步重來）
     let i = 0;
+    if (name === "main") { const at = parseInt(ls("tdh.tour.main.at") || "0", 10); if (at > 0 && at < S.length) i = at; }
     const el = document.createElement("div"); el.className = "tdh-tour";
     el.innerHTML = `<div class="tt-spot"></div><div class="tt-card"><button class="tt-skip" type="button">跳過全部教學</button><h2></h2><p></p>
       <div class="tt-dots">${S.map(() => "<i></i>").join("")}</div>
@@ -215,14 +219,17 @@
         <div class="tt-ak-more">＋ 記錄再問了誰</div></div></div>`);
       if (kind === "swipe") el.querySelector("p").insertAdjacentHTML("beforebegin", `<div class="tt-demo" aria-hidden="true"><div class="tt-ph"><div class="tt-pg back"><i></i><i></i><i></i></div><div class="tt-pg front"><b></b><i></i><i></i><i></i><i></i></div><span class="tt-fg"></span></div></div>`);
       if (kind === "todo") {
-        const items = [["cases", "建立你的第一個案子", "填案名和進場日期就好；劇團、場館打字搜尋，沒有的當場新增"]];
-        el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-todo">${items.map(([k, a, b], n) => `<button type="button" data-go="${k}"><i>${n + 1}</i><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`);
-        el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; done(); setTimeout(() => T.showTab && T.showTab(k, { add: true }), 260); });
+        // 2026-12-04：加「試試打卡功能」（帶到【測試】案子的打卡頁，打卡後會跳一題問卷）
+        // 2026-12-07：主要按鈕看身分：Crew／試試打卡 → 打卡放第一個；統籌／其他・先看看 → 「建立你的第一個案子」放第一個（先看看的人看完教學多半停住、沒建案子）
+        const pt = ["live", "試試打卡功能", "用【測試】案子按一次上下班，看段數怎麼自動算"], cs = ["cases", "建立你的第一個案子", "填案名和進場日期就好，1 分鐘；劇團、場館打字搜尋，沒有的當場新增"];
+        const items = ["crew", "punch"].includes((T.cfg || {}).who) ? [pt, cs] : [cs, pt];
+        el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-todo">${items.map(([k, a, b], n) => `<button type="button" data-go="${k}"${n ? "" : ' class="main"'}><i>${n + 1}</i><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`);
+        el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; go = k; T._tourGo = k; done(); setTimeout(() => T.showTab && T.showTab(k, k === "cases" ? { add: true } : {}), 260); });
       }
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
       requestAnimationFrame(() => document.documentElement.style.setProperty("--tt-card-h", card.offsetHeight + "px"));   // 打開的畫面要讓出教學卡的高度
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
-      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再建" : "知道了") : "下一步";
+      el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再說" : "知道了") : "下一步";
       const t = vis(sel);
       if (t && kind === "open" && t.tagName === "DETAILS") t.open = true;   // 展開給他看
       const msc = t && t.closest("#mgScroll");
@@ -240,16 +247,19 @@
       if (dir) { card.classList.remove("l", "r"); void card.offsetWidth; card.classList.add(dir); }
     };
     const onRs = () => place(); window.addEventListener("resize", onRs);
-    let how = "todo";   // 使用分析：怎麼離開教學（done 看完、skip 跳過全部教學、todo 點了待辦）
+    let how = "todo", go = "";   // 使用分析：怎麼離開教學（done 看完、skip 跳過全部教學、todo 點了待辦；go：點了哪一個待辦 live／cases）
     // 使用分析：教學開著時切走或關掉 App（看教學看到一半就離開）
     let gone = false;
     const onHide = (e) => {
       if (gone || !el.isConnected || (e.type !== "pagehide" && document.visibilityState !== "hidden")) return;
       gone = true;
       try { T.track && T.track("tour_abandoned", { tour: name, step: i + 1, total: S.length }, { transport: "sendBeacon" }); } catch (e) {}
+      // 2026-12-07：中途離開也要記起來，不然下次打開 App 又整個跳出來（有人 3 天打開 7 次，每次都被同一個教學擋住）
+      // 各頁小教學：離開一次就算看過（按標題旁的「?」可以重看）；主教學：記住看到第幾步，下次接著看
+      if (name === "main") ls("tdh.tour.main.at", String(i)); else ls("tdh.tour." + name, "1");
     };
     document.addEventListener("visibilitychange", onHide); window.addEventListener("pagehide", onHide);
-    const done = () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide); try { T.track && T.track("tour_finished", { tour: name, how, step: i + 1, total: S.length }); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); try { localStorage.removeItem("tdh.tour.off"); } catch (e) {} } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
+    const done = () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide); try { T.track && T.track("tour_finished", Object.assign({ tour: name, how, step: i + 1, total: S.length }, go ? { go } : {})); } catch (e) {} if (undo) { try { undo(); } catch (e) {} undo = null; } ls("tdh.tour." + name, "1"); if (name === "main") { try { localStorage.removeItem("tdh.tour.main.at"); } catch (e) {} ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); try { localStorage.removeItem("tdh.tour.off"); } catch (e) {} } window.removeEventListener("resize", onRs); el.classList.remove("in"); setTimeout(() => el.remove(), 250); if (onDone) onDone(); };
     el.querySelector(".tt-next").onclick = () => { if (i < S.length - 1) { i++; draw("r"); } else { how = "done"; done(); } };
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     // 2026-12-01：右上角「跳過全部教學」：這次和之後各頁的教學都不再自動跳，改提醒怎麼重看
@@ -354,6 +364,8 @@
   .tt-todo button{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:14px;padding:11px 14px;font:inherit;cursor:pointer;transition:transform .12s,border-color .2s}
   .tt-todo button:active{transform:scale(.98);border-color:var(--accent,#2f5d50)}
   .tt-todo i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--accent,#2f5d50);color:var(--accent-ink,#fff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 auto}
+  .tt-todo button.main{border-color:var(--accent,#2f5d50);background:var(--accent,#2f5d50);color:var(--accent-ink,#fff)}
+  .tt-todo button.main small{color:inherit;opacity:.85}.tt-todo button.main i{background:var(--accent-ink,#fff);color:var(--accent,#2f5d50)}.tt-todo button.main::after{border-color:currentColor}
   .tt-todo b{display:block;font-size:15px}.tt-todo small{display:block;font-size:12.5px;color:var(--muted,#888);margin-top:1px}
   .tt-todo button::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted,#999);border-top:2px solid var(--muted,#999);transform:rotate(45deg);flex:0 0 auto}
   header .tdh-qh,.tdh-qh{display:inline-flex!important;align-items:center;justify-content:center;width:22px!important;height:22px!important;min-width:0!important;border-radius:50%!important;border:1.5px solid var(--muted,#999)!important;background:transparent!important;color:var(--muted,#999)!important;font:700 12px/1 -apple-system,sans-serif!important;padding:0!important;margin:0 auto 0 10px!important;cursor:pointer;opacity:.75;flex:0 0 auto;box-shadow:none!important}`;
@@ -365,7 +377,8 @@
     let seeding = null;
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
-    if (!ls("tdh.tour")) showTour(() => { after(); if (!ls("tdh.tour.off")) pageTour(curView()); });
+    // 2026-12-04：設定時選「試試打卡功能」的人：教學結束（看完或跳過）直接帶到打卡頁（【測試】這週的戲會自動選好）
+    if (!ls("tdh.tour")) showTour(() => { after(); if (T._tourGo) return; if (T.cfg.who === "punch") { setTimeout(() => T.showTab && T.showTab("live"), 260); return; } if (!ls("tdh.tour.off")) pageTour(curView()); });
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
     a2hsLater();
   }, 900));
