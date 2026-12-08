@@ -83,7 +83,8 @@ async def main():
         await pg.click(".tt-next"); await pg.wait_for_timeout(1500)   # 「晚點再建」→ who=punch 也會帶到打卡頁
         assert await cur() == "live", await cur()
         await pg.wait_for_selector(".tdh-tour .tt-next", timeout=12000); await shot("3_live_tour")
-        assert [x[1] for x in await ev() if x[0] == "tour_started"][-1]["tour"] == "live"
+        assert [x[1] for x in await ev() if x[0] == "tour_started"][-1]["tour"] == "qhint"   # 2026-12-08：各頁教學不自動跳，只指一次「?」
+        await pg.wait_for_timeout(900); await shot("3b_qhint")
         while await pg.locator(".tdh-tour .tt-next").count():
             await pg.click(".tdh-tour .tt-next"); await pg.wait_for_timeout(600)
         sc = [x[1] for x in await ev() if x[0] == "setup_completed"]; print("SETUP:", sc); assert sc and sc[0]["who"] == "punch"
@@ -96,7 +97,9 @@ async def main():
         # 第一次到案子頁：行事曆同步那一步
         # 2026-12-07：打卡後會跳出問卷卡片（12-06 改成 App 自己的卡片），先關掉
         if await pg.locator(".svy-ov .svy-x").count(): await pg.click(".svy-ov .svy-x"); await pg.wait_for_timeout(600)
-        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_selector(".tdh-tour .tt-next", timeout=12000)
+        await pg.click('.tdh-tabbar [data-t="cases"]'); await pg.wait_for_timeout(7000)
+        assert await pg.locator(".tdh-tour").count() == 0, "切分頁不該再自動跳教學"
+        await pg.click("#mgQh"); await pg.wait_for_selector(".tdh-tour .tt-next", timeout=12000)
         heads = []
         while await pg.locator(".tdh-tour .tt-next").count():
             h = await pg.inner_text(".tdh-tour h2"); heads.append(h)

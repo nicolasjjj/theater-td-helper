@@ -96,6 +96,9 @@
       [".tdh-gearh, #mgGear", "右上角齒輪是設定", "你的名字、職稱、外觀，還有重看教學、刪掉【測試】資料，都在這裡。"],
       [null, "接下來試試看", ["crew", "punch"].includes((T.cfg || {}).who) ? "先在【測試】案子上按一次上下班，看段數怎麼自動算；或直接建一個你接的案子，Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。按標題旁的「?」可以重看教學。" : "把你下一檔戲建進來，只要案名和進場日期，1 分鐘；Crew、場館、劇團都可以在用到的時候打字搜尋、當場新增。也可以先在【測試】案子上按一次上下班試試看。按標題旁的「?」可以重看教學。", "todo"],
     ],
+    qhint: () => [
+      [".tdh-qh", "想知道這一頁怎麼用？", "按右上角的「?」，隨時帶你看一次。"],
+    ],
     news: () => [
       ['.tdh-tabbar [data-t="cases"]', "「我的案子」搬到這裡", "最常點的放到最下面最左邊，一個按鍵就到。"],
     ],
@@ -158,7 +161,7 @@
       ["#punchView .ptabs", "三個步驟", "時段費 → 時段表 → 時段明細，照順序點就好。"],
       ["#punchView .card.rates", "Crew 時段費", "點名字填他一段多少錢；「全部套用」可以一次填給還沒填的人。時段表和每個人的時段明細會自動算好金額。"],
       ["#punchView .card.prep", "我的時段費 / 前置時段", "你自己的時段費，還有前置工作（技協、開會）的段數，點一下那一列就能填。"],
-      ['#punchView .ptabs button[data-t="sheet"]', "下一步：時段表", "填好時段費，到「時段表」預覽、建立 Google 試算表；「時段明細」每個人有自己的明細表格。點過去時會再帶你看一下。"],
+      ['#punchView .ptabs button[data-t="sheet"]', "下一步：時段表", "填好時段費，到「時段表」預覽、建立 Google 試算表；「時段明細」每個人有自己的明細表格。想看說明就按標題旁的「?」。"],
     ],
   };
   function runTour(name, onDone) {
@@ -177,6 +180,7 @@
     el.innerHTML = `<div class="tt-spot"></div><div class="tt-card"><button class="tt-skip" type="button">跳過全部教學</button><h2></h2><p></p>
       <div class="tt-dots">${S.map(() => "<i></i>").join("")}</div>
       <div class="tt-btns"><button type="button" class="tt-prev">上一步</button><button type="button" class="tt-next">下一步</button></div></div>`;
+    if (name === "qhint") { el.classList.add("tt-qhint"); ls("tdh.tour.qhint", "1"); }
     document.body.appendChild(el);
     const spot = el.querySelector(".tt-spot"), card = el.querySelector(".tt-card");
     const place = () => {
@@ -224,7 +228,7 @@
         const pt = ["live", "試試打卡功能", "用【測試】案子按一次上下班，看段數怎麼自動算"], cs = ["cases", "建立你的第一個案子", "填案名和進場日期就好，1 分鐘；劇團、場館打字搜尋，沒有的當場新增"];
         const items = ["crew", "punch"].includes((T.cfg || {}).who) ? [pt, cs] : [cs, pt];
         el.querySelector("p").insertAdjacentHTML("afterend", `<div class="tt-todo">${items.map(([k, a, b], n) => `<button type="button" data-go="${k}"${n ? "" : ' class="main"'}><i>${n + 1}</i><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`);
-        el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; go = k; T._tourGo = k; done(); setTimeout(() => T.showTab && T.showTab(k, k === "cases" ? { add: true } : {}), 260); });
+        el.querySelectorAll(".tt-todo [data-go]").forEach(b => b.onclick = () => { const k = b.dataset.go; go = k; T._tourGo = k; done(); setTimeout(() => { T.showTab && T.showTab(k, k === "cases" ? { add: true } : {}); qHint(); }, 260); });
       }
       el.querySelectorAll(".tt-dots i").forEach((d, k) => d.classList.toggle("on", k === i));
       requestAnimationFrame(() => document.documentElement.style.setProperty("--tt-card-h", card.offsetHeight + "px"));   // 打開的畫面要讓出教學卡的高度
@@ -264,48 +268,50 @@
     el.querySelector(".tt-prev").onclick = () => { if (i) { i--; draw("l"); } };
     // 2026-12-01：右上角「跳過全部教學」：這次和之後各頁的教學都不再自動跳，改提醒怎麼重看
     el.querySelector(".tt-skip").onclick = () => { how = "skip"; done(); ls("tdh.tour", "1"); ls("tdh.tour.news", "1"); ls("tdh.tour.off", "1"); setTimeout(rewatchTip, 320); };
+    if (name === "qhint") el.addEventListener("click", (e) => {   // 直接按圈起來的「?」→ 打開這一頁的教學
+      const q = vis(S[0][0]); if (!q) return; const r = q.getBoundingClientRect();
+      if (Math.abs(e.clientX - (r.left + r.width / 2)) < 26 && Math.abs(e.clientY - (r.top + r.height / 2)) < 26) { how = "done"; done(); el.remove(); q.click(); }
+    });
     draw(); requestAnimationFrame(() => el.classList.add("in"));
   }
   const showTour = (onDone) => runTour("main", onDone);
   T.showTour = showTour; T.runTour = runTour;
   const curView = () => { const b = document.querySelector(".tdh-tabbar button.on"); return b ? b.dataset.t : ""; };
-  // 自動跳出各頁教學：看過主教學才跳；按過「跳過全部教學」的人不自動跳（按「?」還是可以看）
-  const autoOk = () => !!ls("tdh.tour") && !ls("tdh.tour.off");
-  // 每一頁第一次打開：帶著看一次（資料讀好再開始）
-  const pageTour = (v) => {
-    if (!TOURS[v] || ls("tdh.tour." + v) || !autoOk() || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
-    let n = 0; const wait = () => { if (curView() !== v) return; const need = { find: "#list .card", live: "#punchView .stage:not(.st-裝車):not(.st-卸車) .day", close: "#punchView .ptabs,#punchView .mine-card,#punchView .card.prep" }[v]; const busy = /換景中|讀取中/.test((document.getElementById(v === "find" ? "fresh" : "pStatus") || {}).textContent || ""); if ((vis(need) && !busy) || ++n > 16) runTour(v); else setTimeout(wait, 500); };
-    setTimeout(wait, 900);
-  };
-  document.addEventListener("tdh:view", (e) => pageTour(e.detail));
+  // 2026-12-08：各頁教學不再自動跳（內容和主教學重複，有人以為「看完了怎麼又出現」），按標題旁的「?」才看。
+  // 主教學看完後，第一次切到別的分頁時指一次「?」在哪裡（按過「跳過全部教學」的人已經看過重看提醒，不再指）
+  const hintOk = () => !!ls("tdh.tour") && !ls("tdh.tour.off") && !ls("tdh.tour.qhint");
+  let hintT = null;
+  function qHint() {
+    clearTimeout(hintT);
+    if (!hintOk()) return;
+    let n = 0; const wait = () => {
+      if (!hintOk()) return;
+      if (!document.querySelector(".tdh-tour,.tdh-ov,.mg-modal,.modal.on,#tdhA2hs") && vis(".tdh-qh")) return runTour("qhint");
+      if (++n < 12) hintT = setTimeout(wait, 400);
+    };
+    hintT = setTimeout(wait, 700);
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".tdh-tabbar [data-t]"); if (b && b.dataset.t !== curView()) qHint(); }, true);
   // 結案頁籤：時段表、給 Crew、支出 第一次點開時帶一次
   const curPtab = () => { const b = document.querySelector("#punchView .ptabs button.on"); return b ? b.dataset.t : ""; };
-  function tabTour(force) {
+  function tabTour() {
     if (curView() !== "close") return;
     const v = "close_" + curPtab();
-    if (!TOURS[v] || (!force && (ls("tdh.tour." + v) || !autoOk())) || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
-    const need = TOURS[v]()[0][0]; let n = 0;
-    const wait = () => { if (curView() !== "close" || "close_" + curPtab() !== v) return; if (vis(need) || ++n > 12) runTour(v); else setTimeout(wait, 400); };
-    setTimeout(wait, 600);
+    if (!TOURS[v] || document.querySelector(".tdh-ov,.tdh-tour,.mg.embed")) return;
+    runTour(v);
   }
-  document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("#punchView .ptabs button")) setTimeout(() => tabTour(false), 50); }, true);
-  // 案子頁（列表、看板）：第一次打開帶著看一次；標題旁「?」可以重看
-  let mgT = null;
+  // 案子頁（列表、看板）：標題旁放「?」，按了才看這一頁的教學
   document.addEventListener("tdh:mg", (e) => {
     const v = e.detail, tt = document.getElementById("mgTitle");
     let q = document.getElementById("mgQh");
     if (tt && !q) { q = document.createElement("button"); q.type = "button"; q.id = "mgQh"; q.className = "tdh-qh"; q.textContent = "?"; q.setAttribute("aria-label", "這一頁怎麼用"); q.onclick = (ev) => { ev.stopPropagation(); if (q.dataset.t) runTour(q.dataset.t); }; tt.insertAdjacentElement("afterend", q); }
     if (q) { q.dataset.t = v || ""; q.hidden = !v; }
-    clearTimeout(mgT);
-    if (!v || ls("tdh.tour." + v) || !autoOk()) return;
-    let n = 0; const wait = () => { if (document.querySelector(".tdh-ov,.tdh-tour")) return; const need = v === "board" ? ".mg.embed #mgBody .mg-card.mg-kvs" : "#mgList .mg-it, #mgList .mg-mc, #mgList .mg-empty"; if (vis(need) || ++n > 12) runTour(v); else mgT = setTimeout(wait, 400); };
-    mgT = setTimeout(wait, 700);
   });
   // 標題旁的「?」：重看這一頁的教學
   document.addEventListener("DOMContentLoaded", () => setTimeout(() => {
     document.querySelectorAll("#findView header h1, #punchView header h1").forEach(h1 => {
       const b = document.createElement("button"); b.type = "button"; b.className = "tdh-qh"; b.textContent = "?"; b.setAttribute("aria-label", "這一頁怎麼用");
-      b.onclick = (e) => { e.stopPropagation(); const v = curView(); if (v === "close" && TOURS["close_" + curPtab()]) return tabTour(true); runTour(TOURS[v] ? v : "main"); };
+      b.onclick = (e) => { e.stopPropagation(); const v = curView(); if (v === "close" && TOURS["close_" + curPtab()]) return tabTour(); runTour(TOURS[v] ? v : "main"); };
       h1.insertAdjacentElement("afterend", b);
     });
   }, 300));
@@ -315,6 +321,10 @@
   .tdh-tour.in{background:rgba(0,0,0,.5)}.tdh-tour.in.hasT{background:transparent}
   .tt-spot{position:fixed;border-radius:14px;pointer-events:none;opacity:0;box-shadow:0 0 0 9999px rgba(0,0,0,.55);transition:left .4s cubic-bezier(.2,.8,.2,1),top .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1),height .4s cubic-bezier(.2,.8,.2,1),opacity .25s}
   .tt-spot.on{opacity:1}
+  .tt-qhint .tt-skip,.tt-qhint .tt-dots,.tt-qhint .tt-prev{display:none}.tt-qhint .tt-btns{margin-top:16px}.tt-qhint .tt-spot{border-radius:50%}
+  .tt-qhint .tt-spot::after,.tt-qhint .tt-spot.pulse::after{border-radius:50%;animation:ttPulse 1.4s ease-out infinite}
+  .tt-qhint .tt-spot::before{content:"";position:absolute;left:55%;top:70%;width:26px;height:26px;border-radius:50%;background:rgba(242,196,109,.55);border:2px solid #f2c46d;animation:ttPoke 1.4s ease-in-out infinite}
+  @keyframes ttPoke{0%,100%{transform:translate(10px,12px)}45%,60%{transform:translate(-4px,-6px) scale(.85)}}
   .tt-spot::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:3px solid #f2c46d}
   .tt-spot.pulse::after{animation:ttPulse 1.6s ease-out 2}
   @keyframes ttPulse{0%{transform:scale(1);opacity:1}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
@@ -378,7 +388,7 @@
     if (!ls("tdh.seeded")) { ls("tdh.seeded", "1"); seeding = seedSamples().catch(e => { console.warn("測試資料沒放成功", e); return false; }); }
     const after = async () => { if (seeding && await seeding && T.refreshNow) T.refreshNow(); };
     // 2026-12-04：設定時選「試試打卡功能」的人：教學結束（看完或跳過）直接帶到打卡頁（【測試】《勸世好姐妹》會自動選好）
-    if (!ls("tdh.tour")) showTour(() => { after(); if (T._tourGo) return; if (T.cfg.who === "punch") { setTimeout(() => T.showTab && T.showTab("live"), 260); return; } if (!ls("tdh.tour.off")) pageTour(curView()); });
+    if (!ls("tdh.tour")) showTour(() => { after(); if (T._tourGo) return; if (T.cfg.who === "punch") { setTimeout(() => { T.showTab && T.showTab("live"); qHint(); }, 260); } });
     else { after(); if (!ls("tdh.tour.news") && T.ui && T.ui() === "D1") runTour("news"); }
     a2hsLater();
   }, 900));

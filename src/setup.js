@@ -280,9 +280,9 @@
         const done = async () => {
           // 換手機、重新加到主畫面：從雲端把之前的設定拿回來，直接進去
           const pf = await T.gstore.prefsGet();
-          if (pf && (pf.tdName || pf.role || pf.team)) {   // 名字可以留空：有任何一項設定就算設定過
+          if (pf) {   // 帳號裡存過設定就是舊使用者（名字、職稱、組別都可以留空），不要再放一次教學
             T.setCfg(Object.assign({}, pf, { named: true }));
-            try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
+            try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close", "tdh.tour.qhint", "tdh.tour.news"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
             $("tdhGStep").innerHTML = `<div class="ok">✓ 歡迎回來${pf.tdName ? "，" + esc(pf.tdName) : ""}！已經找回你的設定</div>`;
             setTimeout(() => location.reload(), 900); return;
           }
@@ -294,7 +294,7 @@
           $("tdhGErr").textContent = "";
           try {
             const n = await T.gstore.importFrom(src, step);
-            try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
+            try { ["tdh.tour", "tdh.seeded", "tdh.tour.find", "tdh.tour.live", "tdh.tour.close", "tdh.tour.qhint", "tdh.tour.news"].forEach(k => localStorage.setItem(k, "1")); } catch (e) {}
             await T.gstore.addBuiltinVenues(true).catch(() => {});
             $("tdhGStep").innerHTML = `<span class="ok">✓ 搬好了，共 ${n} 筆</span>`;
             await done();
