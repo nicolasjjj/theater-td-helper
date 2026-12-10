@@ -9,7 +9,10 @@
   const QUESTION = "你最想用劇場幫幫做什麼？";
   const CHOICES = ["打卡算時段", "時段表", "記錄案子跟人員", "Call 人", "同步行事曆", "其他（自己填）"];
   const LS = "tdh.svy.punch";                       // done：回答過或關掉過，不再問
-  const get = () => { try { return localStorage.getItem(LS); } catch (e) { return null; } };
+  // 2026-12-10：12-06 以前是 PostHog 自己的問卷視窗，回答過的紀錄存在 seenSurvey_<問卷 ID>（後面可能多一段 _第幾輪）。
+  // 這裡沒看那個紀錄，答過的人被問了第二次（3 天內 2 位）。有那個紀錄就當作問過了。
+  const seenOld = () => { try { for (let k = 0; k < localStorage.length; k++) { const n = localStorage.key(k) || ""; if (n.indexOf("seenSurvey_" + SID) === 0) return true; } } catch (e) {} return false; };
+  const get = () => { try { const v = localStorage.getItem(LS); if (v) return v; if (seenOld()) { localStorage.setItem(LS, "old"); return "old"; } return null; } catch (e) { return null; } };
   const set = (v) => { try { localStorage.setItem(LS, v); } catch (e) {} };
   const base = () => ({ $survey_id: SID, $survey_name: QUESTION });
   let showing = false, timer = 0;

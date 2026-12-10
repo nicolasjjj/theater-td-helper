@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.08-1340";</script>
+<script>window.TDH_VERSION="2026.12.10-0925";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -1227,7 +1227,13 @@
   const err = (code, message) => Object.assign(new Error(message), { code });
 
   async function config() {
-    if (!conf) conf = fetch("/api/google/config").then(r => r.json()).catch(() => ({ clientId: "", ready: false }));
+    // 2026-12-10：沒拿到（網路斷掉、電腦睡醒、逾時）不要記住，下次按再重拿一次。
+    // 之前失敗結果會一直留著，分頁開久了按「建立 Google 試算表」就永遠顯示「還沒開通」，要重新整理才好。
+    if (!conf) conf = Promise.race([
+      fetch("/api/google/config", { cache: "no-store" }).then(r => r.json()),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000)),
+    ]).then(c => { if (!c || !c.ready) conf = null; return c || { clientId: "", ready: false }; })
+      .catch(() => { conf = null; return { clientId: "", ready: false }; });
     return conf;
   }
   function saveAccess(tok, sec) {
@@ -5157,6 +5163,7 @@
     const tapSel = (st) => st[3] && String(st[3]).startsWith("tap:") ? st[3].slice(4) : "";
     const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || (tapSel(st) && vis(tapSel(st))) || name === "main" || name === "news");
     let undo = null;   // 教學時幫忙打開的畫面，離開這一步時關掉
+    let laterT = 0;    // 待辦那一步「晚點再說」暫停的計時
     try { T.track && T.track("tour_started", { tour: name, total: S.length }); } catch (e) {}
     if (!S.length) { if (onDone) onDone(); return; }
     // 2026-12-07：主教學上次看到一半就離開 → 這次從離開的那一步接著看（不要每次從第 1 步重來）
@@ -5220,6 +5227,10 @@
       requestAnimationFrame(() => document.documentElement.style.setProperty("--tt-card-h", card.offsetHeight + "px"));   // 打開的畫面要讓出教學卡的高度
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
       el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再說" : "知道了") : "下一步";
+      // 2026-12-10：待辦這一步，「晚點再說」就在原本「下一步」的位置，連按「下一步」的人最後一下會直接按掉（4 位新使用者有 3 位這樣結束、都沒試打卡）
+      // → 改成不顯眼的次要按鈕，而且出現後 1.5 秒內按了沒反應，讓眼睛先看到上面的待辦
+      const nx = el.querySelector(".tt-next"); clearTimeout(laterT); nx.disabled = false; nx.classList.remove("tt-later");
+      if (kind === "todo" && i === S.length - 1) { nx.classList.add("tt-later"); nx.disabled = true; laterT = setTimeout(() => { nx.disabled = false; }, 1500); }
       const t = vis(sel);
       if (t && kind === "open" && t.tagName === "DETAILS") t.open = true;   // 展開給他看
       const msc = t && t.closest("#mgScroll");
@@ -5327,6 +5338,7 @@
   .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  .tt-btns .tt-next.tt-later{background:transparent;border-color:var(--line,#ddd);color:var(--muted,#8a8378);font-weight:600;transition:opacity .3s}.tt-btns .tt-next.tt-later:disabled{opacity:.35;cursor:default}
   .tt-demo{display:flex;justify-content:center;margin:2px 0 14px}
   .tt-ak{width:100%;max-width:310px;margin-top:12px;border-radius:16px;border:1.5px solid var(--line,#ddd);background:var(--card,#fff);padding:10px 12px;font-size:12.5px;text-align:left;overflow:hidden}
   .tt-ak-h{font-weight:700;font-size:13.5px;margin-bottom:6px}.tt-ak-g{color:var(--muted,#888);font-size:11.5px;margin:6px 0 4px}
@@ -7455,7 +7467,10 @@
   const QUESTION = "你最想用劇場幫幫做什麼？";
   const CHOICES = ["打卡算時段", "時段表", "記錄案子跟人員", "Call 人", "同步行事曆", "其他（自己填）"];
   const LS = "tdh.svy.punch";                       // done：回答過或關掉過，不再問
-  const get = () => { try { return localStorage.getItem(LS); } catch (e) { return null; } };
+  // 2026-12-10：12-06 以前是 PostHog 自己的問卷視窗，回答過的紀錄存在 seenSurvey_<問卷 ID>（後面可能多一段 _第幾輪）。
+  // 這裡沒看那個紀錄，答過的人被問了第二次（3 天內 2 位）。有那個紀錄就當作問過了。
+  const seenOld = () => { try { for (let k = 0; k < localStorage.length; k++) { const n = localStorage.key(k) || ""; if (n.indexOf("seenSurvey_" + SID) === 0) return true; } } catch (e) {} return false; };
+  const get = () => { try { const v = localStorage.getItem(LS); if (v) return v; if (seenOld()) { localStorage.setItem(LS, "old"); return "old"; } return null; } catch (e) { return null; } };
   const set = (v) => { try { localStorage.setItem(LS, v); } catch (e) {} };
   const base = () => ({ $survey_id: SID, $survey_name: QUESTION });
   let showing = false, timer = 0;
@@ -10003,7 +10018,13 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const btn = $("tsMake"), msg = $("tsMsg"), G = window.__tdh.google;
     // 2026-12-04：失敗一定要記下原因、也要跳提示（之前有人 15 秒連按 5 次都沒成功，卻沒留下任何紀錄）
     const tf = (reason, extra) => { try { window.__tdh.track && window.__tdh.track("timesheet_failed", Object.assign({ format: "gsheet", reason }, extra || {})); } catch (x) {} };
-    if (!(await G.ready())) { tf("not_ready"); msg.textContent = "Google 試算表功能還沒開通，請先用「下載 Excel」。"; return; }
+    // 2026-12-10：沒連上先自動再試一次（google.js 不再記住失敗）；還是不行就給「重新整理」按鈕，不要只叫人改用 Excel
+    if (!(await G.ready()) && !(await G.ready())) {
+      tf("not_ready");
+      msg.innerHTML = `Google 那邊暫時沒連上，通常重新整理就好。<button type="button" class="ghost" id="tsReload" style="margin:8px 0 4px;width:100%">重新整理再試一次</button>急著用可以先按「下載 Excel」。`;
+      const rb = $("tsReload"); if (rb) rb.onclick = () => location.reload();
+      toast("Google 沒連上，按按鈕下面的「重新整理再試一次」"); return;
+    }
     if (!G.signedIn) { tf("need_login"); msg.textContent = "要先登入 Google，才能在你的雲端硬碟建立試算表。前往 Google 登入中…"; G.login("sheet:" + c.id); return; }
     btn.disabled = true; btn.textContent = "建立中…";
     try {

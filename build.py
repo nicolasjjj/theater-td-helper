@@ -58,7 +58,12 @@ rep("async function makeGoogleSheet(c, s) {", "async function makeGoogleSheet_go
 rep("  // ---------- preview ----------", (ROOT/"src/prettysheet.js").read_text() + """
   async function makeGoogleSheet(c, s) {   // 劇場幫幫：在使用者自己的 Google 雲端建立試算表
     const btn = $("tsMake"), msg = $("tsMsg"), G = window.__tdh.google;
-    if (!(await G.ready())) { msg.textContent = "Google 試算表功能還沒開通，請先用「下載 Excel」。"; return; }
+    // 2026-12-10：沒連上先自動再試一次（google.js 不再記住失敗）；還是不行就給「重新整理」按鈕，不要只叫人改用 Excel
+    if (!(await G.ready()) && !(await G.ready())) {
+      msg.innerHTML = `Google 那邊暫時沒連上，通常重新整理就好。<button type="button" class="ghost" id="tsReload" style="margin:8px 0 4px;width:100%">重新整理再試一次</button>急著用可以先按「下載 Excel」。`;
+      const rb = $("tsReload"); if (rb) rb.onclick = () => location.reload();
+      toast("Google 沒連上，按按鈕下面的「重新整理再試一次」"); return;
+    }
     if (!G.signedIn) { msg.textContent = "要先登入 Google，才能在你的雲端硬碟建立試算表。前往 Google 登入中…"; G.login("sheet:" + c.id); return; }
     btn.disabled = true; btn.textContent = "建立中…";
     try {
