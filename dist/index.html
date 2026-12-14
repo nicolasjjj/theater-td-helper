@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.08-1340";</script>
+<script>window.TDH_VERSION="2026.12.15-0745";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7553,6 +7553,115 @@
 })();
 
 </script>
+<script>
+// 劇場幫幫｜打卡能量粒子（2026-12-15）：今天打卡完成 → 粒子從今天的卡片散出、匯入上方進度條，慢慢灌滿
+// 測試中：只有冠佑（T.isOwner）看得到
+(() => {
+  const T = window.__tdh = window.__tdh || {};
+  const COLORS = ["#7fd1a8", "#f2c46d", "#ef8a5b"];
+  const N = 90;
+  let running = null;
+
+  const sprite = (color) => {
+    const c = document.createElement("canvas"); c.width = c.height = 48;
+    const g = c.getContext("2d"), r = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    r.addColorStop(0, "#fff"); r.addColorStop(.18, color); r.addColorStop(.45, color + "66"); r.addColorStop(1, color + "00");
+    g.fillStyle = r; g.fillRect(0, 0, 48, 48); return c;
+  };
+  const out = (t) => 1 - Math.pow(1 - t, 3);
+  const inn = (t) => t * t * t;
+  const fmt = (n) => String(Math.round(n * 2) / 2);
+  const bar = () => document.querySelector("#pSum .prog-b i");
+  const num = () => { const el = document.querySelector("#pSum .sum-n"); return el && el.firstChild; };
+
+  // day：今天那一格的 index；from／to：打卡前後的累積段數
+  async function punched(day, from, to) {
+    try {
+      if (!T.isOwner || !(await T.isOwner())) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      play(day, from, to);
+    } catch (e) { console.warn(e); }
+  }
+
+  function play(day, from, to) {
+    if (running) running();
+    const card = document.querySelector(`#punchView .day[data-i="${day}"]`), fill = bar();
+    if (!card || !fill) return;
+    const end = parseFloat(window.__progW) || 0;
+    const days = document.querySelectorAll("#punchView .day").length || 1;
+    const start = Math.max(0, end - Math.max(1 / days, .12));   // 至少退 12%，灌注才看得出來
+
+    const cv = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:9400`;
+    document.body.appendChild(cv);
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    const sprites = COLORS.map(sprite);
+    const box = card.getBoundingClientRect();
+
+    const ps = Array.from({ length: N }, (_, i) => {
+      const x = box.left + Math.random() * box.width, y = box.top + Math.random() * box.height;
+      const a = Math.atan2(y - (box.top + box.height / 2), x - (box.left + box.width / 2)) + (Math.random() - .5);
+      const d = 30 + Math.random() * 70;
+      return {
+        x, y, mx: x + Math.cos(a) * d, my: y + Math.sin(a) * d,
+        wait: Math.random() * 250, burst: 420 + Math.random() * 200,
+        go: 650 + (i / N) * 1100 + Math.random() * 200,   // 一顆接一顆出發 → 慢慢灌
+        bend: (Math.random() - .5) * 160, size: 8 + Math.random() * 12, s: sprites[i % 3], hit: false,
+      };
+    });
+
+    let hits = 0, shown = 0, t0 = null, raf = 0, last = null;
+    const stop = () => {
+      cancelAnimationFrame(raf); cv.remove(); running = null;
+      const f = bar(), n = num();
+      if (f) { f.style.transition = ""; f.style.width = end * 100 + "%"; f.style.filter = ""; }
+      if (n) n.nodeValue = fmt(to);
+    };
+    running = stop;
+
+    const frame = (now) => {
+      if (t0 === null) t0 = last = now;
+      const t = now - t0, dt = Math.min(50, now - last); last = now;
+      const f = bar();   // 畫面中途可能重畫，每一格重新抓
+      if (!f || !f.offsetParent) return stop();
+      const track = f.parentElement.getBoundingClientRect();
+      const tx = track.left + track.width * (start + (end - start) * shown), ty = track.top + track.height / 2;
+
+      g.clearRect(0, 0, W, H);
+      let alive = 0;
+      for (const p of ps) {
+        if (p.hit) continue;
+        alive++;
+        const k = t - p.wait; if (k < 0) continue;
+        let x, y, s = p.size;
+        if (k < p.burst) { const e = out(k / p.burst); x = p.x + (p.mx - p.x) * e; y = p.y + (p.my - p.y) * e; }
+        else {
+          const u = (k - p.burst) / p.go;
+          if (u >= 1) { p.hit = true; hits++; continue; }
+          const e = inn(u);
+          x = p.mx + (tx - p.mx) * e + Math.sin(u * Math.PI) * p.bend; y = p.my + (ty - p.my) * e;
+          s *= 1 - .55 * e;
+        }
+        g.drawImage(p.s, x - s, y - s, s * 2, s * 2);
+      }
+
+      shown += (hits / N - shown) * Math.min(1, dt / 140);
+      f.style.transition = "none";
+      f.style.width = (start + (end - start) * shown) * 100 + "%";
+      f.style.filter = `brightness(${1 + .35 * Math.min(1, shown * 2)})`;
+      const n = num(); if (n) n.nodeValue = fmt(from + (to - from) * shown);
+      if (hits && alive) { g.globalAlpha = .55 + .25 * Math.sin(t / 70); g.drawImage(sprites[1], tx - 16, ty - 16, 32, 32); g.globalAlpha = 1; }
+
+      if (alive || shown < .995) raf = requestAnimationFrame(frame); else stop();
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
+  T.energy = { punched };
+})();
+
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -8704,7 +8813,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     return `<div class="meal"><span>${key}餐</span><div class="segc">${opts.map(([v, l]) =>
       `<button class="${cls} ${val === v ? "on" : ""}" data-v="${v === null ? "" : v}">${l.replace("未休滿", "未休滿<br>")}${v ? `<i>+${v}</i>` : ""}</button>`).join("")}</div></div>`;
   };
-  let ptab = "punch", scrolledFor = null, clearArm = null, phase = "live";
+  let wantToday = true, scrollTimer = 0, hiddenAt = 0, ptab = "punch", scrolledFor = null, clearArm = null, phase = "live";
   const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] };
   const todayD = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
   function dayState(d) {
@@ -8838,11 +8947,19 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     if (phase === "close") h += `<div class="mg-gow"><button class="mg-go" id="pBackCase" data-id="${esc(c.id)}" onclick="window.__tdh.showTab('cases', { caseId: this.dataset.id })"><i style="transform:rotate(-135deg);margin:0 0 0 3px"></i>回到案子</button></div>`;
     root.innerHTML = h;
     wire(c, rec, tmap);
-    if (ptab === "punch" && scrolledFor !== c.id) {
-      scrolledFor = c.id;
-      const el = document.querySelector(".day.today") || document.querySelector(".day.miss, .day.future");   // 2026-12-03：有今天就直接跳到今天
-      if (el && el !== document.querySelector(".day")) setTimeout(() => el.scrollIntoView({ block: "center" }), 50);
+    // 2026-12-15：每次打開打卡頁都滑到今天。打開時畫面常會連續重畫，等穩定了再滑（不然會被中斷）
+    if (ptab === "punch" && (wantToday || scrolledFor !== c.id)) {
+      wantToday = true; scrolledFor = c.id;
+      clearTimeout(scrollTimer); scrollTimer = setTimeout(scrollToday, 250);
     }
+  }
+  function scrollToday() {
+    const view = $("punchView"), el = view.querySelector(".day.today") || view.querySelector(".day.miss, .day.future");
+    if (ptab !== "punch" || !view.offsetParent || !el) return;   // 畫面還沒顯示（背景讀資料）→ 留到下一次
+    wantToday = false;
+    if (el === view.querySelector(".day") || document.querySelector(".tdh-tour")) return;
+    const r = el.getBoundingClientRect();
+    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - (window.innerHeight - r.height) / 2), behavior: "smooth" });
   }
 
   function dayCard(d, prev, i, tmap) {
@@ -8925,6 +9042,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       rec.days.push(d); rec.days.sort(dayCmp); saveRec(c); render();
     };
 
+    const totalSeg = () => rec.days.reduce((s, x) => s + (tdSeg(x) || 0), 0) + (c.prepSeg || 0);
+    const cheer = (d, i, wasEmpty, from) => { if (wasEmpty && tdSeg(d) !== null && +d.date === +todayD() && window.__tdh.energy) window.__tdh.energy.punched(i, from, totalSeg()); };
     document.querySelectorAll(".day").forEach(el => {
       const i = +el.dataset.i, d = rec.days[i], prev = rec.days[i - 1];
       el.querySelector(".clearDay").onclick = () => {
@@ -8936,7 +9055,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       el.querySelector(".offbtn").onclick = () => { d.off = !d.off; if (d.off) Object.assign(d, { tin: "", tout: "", slot: "", lunch: 0, dinner: 0, adj: null }); saveRec(c); render(); };
       if (d.off) return;
       if (d.stage === "裝車") {
-        el.querySelectorAll(".slot").forEach(b => b.onclick = () => { d.slot = d.slot === b.dataset.s ? "" : b.dataset.s; d.tin = ""; d.tout = ""; saveRec(c); render(); });
+        el.querySelectorAll(".slot").forEach(b => b.onclick = () => { const empty = tdSeg(d) === null, from = totalSeg(); d.slot = d.slot === b.dataset.s ? "" : b.dataset.s; d.tin = ""; d.tout = ""; saveRec(c); render(); cheer(d, i, empty, from); });
         return;
       }
       const tin = el.querySelector(".tin"), tout = el.querySelector(".tout");
@@ -8944,7 +9063,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         const a = normTime(tin.value), b = normTime(tout.value);
         tin.value = a; tout.value = b;
         if (a === d.tin && b === d.tout) return;
-        d.tin = a; d.tout = b; saveRec(c); render();
+        const empty = tdSeg(d) === null, from = totalSeg();
+        d.tin = a; d.tout = b; saveRec(c); render(); cheer(d, i, empty, from);
       };
       tin.onchange = saveTimes; tout.onchange = saveTimes;
       el.querySelectorAll(".qin").forEach(b => b.onclick = () => { tin.value = b.dataset.t; saveTimes(); });
@@ -10114,6 +10234,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   // ===================== boot =====================
   window.__punch = {
     enter(ph) {
+      wantToday = true;
       if (ph && ph !== phase) { phase = ph; ptab = PHASE_TABS[ph][0][0]; window.scrollTo(0, 0); }
       const t = document.querySelector("#punchView h1"); if (t) t.textContent = phase === "close" ? (window.__tdh.solo && window.__tdh.solo() ? "我的時段明細" : "時段表生成") : (window.__tdh.ui && window.__tdh.ui() !== "C" ? "每日打卡" : "每日打卡 / 截圖");
       if (!loaded && mcp) loadAll(); render();
@@ -10146,6 +10267,11 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     _test: { segments, parseRec, serialize, parseTable, buildSheet, tableMap, recOf, sheetPlan, getCase: () => cases.find(x => x.id === caseId),
       set(o) { cases = o.cases; crew = o.crew; crewByName = {}; crew.forEach(c => { crewByName[c.name] = c; }); Object.assign(tables, o.tables); } }
   };
+  // 從背景切回來超過 1 分鐘，當成重新打開
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 60000) { wantToday = true; render(); }
+  });
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "caseSel") { caseId = e.target.value; render(); } });
   (async () => { if (!window.claude || !window.claude.use) { render(); return; } mcp = await window.claude.use("mcp"); render(); })();
 })();
