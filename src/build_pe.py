@@ -588,3 +588,9 @@ for _a, _b in [('return !s || s.includes(a); }).length;', 'return !s || s.includ
 for _a, _b in [('（${done.length}/${rec.days.length} 天）', '（${done.filter(d => d.stage !== "裝車").length}/${rec.days.filter(d => d.stage !== "裝車").length} 天）')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-15 打卡動效：之後每多選一次誤餐，再來一次、一次比一次華麗
+for _a, _b in [('window.__tdh.energy.punched(i, from, totalSeg()); };', 'window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i); };\n    // 之後每多選一次誤餐（段數變多）再來一次，一次比一次華麗\n    const extra = (d, i, from) => { const to = totalSeg(); if (to > from && tdSeg(d) !== null && +d.date === +todayD() && window.__tdh.energy) window.__tdh.energy.more(i, from, to, c.id + ":" + i); };'), ('el.querySelectorAll(".ml").forEach(b => b.onclick = () => { keepOpen(); d.lunch = +b.dataset.v; saveRec(c); render(); });', 'el.querySelectorAll(".ml").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.lunch = +b.dataset.v; saveRec(c); render(); extra(d, i, from); });'), ('el.querySelectorAll(".md").forEach(b => b.onclick = () => { keepOpen(); d.dinner = +b.dataset.v; saveRec(c); render(); });', 'el.querySelectorAll(".md").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.dinner = +b.dataset.v; saveRec(c); render(); extra(d, i, from); });')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
