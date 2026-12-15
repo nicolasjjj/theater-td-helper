@@ -171,7 +171,7 @@
       pulse(swell);
       const n = num(); if (n) n.nodeValue = fmt(from + (to - from) * shown);
 
-      if (alive || shown < .995 || t - doneAt < POP + 60 * lv || (sparks && t - sparks.at < SPARK_MS)) raf = requestAnimationFrame(frame); else { stop(); nudge(); }
+      if (alive || shown < .995 || t - doneAt < POP + 60 * lv || (sparks && t - sparks.at < SPARK_MS)) raf = requestAnimationFrame(frame); else { stop(); if (!lv) nudge(); }   // 「再撐幾天」只有第一次打卡才暗示，誤餐加碼不用
     };
     raf = requestAnimationFrame(frame);
   }
