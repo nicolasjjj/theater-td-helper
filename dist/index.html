@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.15-1725";</script>
+<script>window.TDH_VERSION="2026.12.15-1735";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7561,7 +7561,7 @@
   const COLORS = ["#2fae78", "#eea928", "#ea6a38"];   // 實心顆粒，不發光
   const MORE = ["#f5c518", "#4aa3ff", "#d65bd6", "#ffffff"];   // 誤餐加碼：第 1、2、3、4 次起多一種顏色
   const BEAT = 170, POP = 260;   // 上方累積段數：一次漲縮、最後鼓一下的毫秒數
-  const HOLD = 1100;   // 今天那格右上角的段數：放大後停留的毫秒數，停留結束粒子才飛過去
+  const HOLD = 850;   // 今天那格右上角的段數：放大後停留的毫秒數，停留結束粒子才飛過去
   const levels = {};   // 每一天加碼過幾次（打卡完 0，之後每多選一次誤餐 +1，效果一次比一次華麗）
   let srcEl = null, srcTimer = 0;
   let running = null;
@@ -7633,7 +7633,7 @@
   function launch(source, from, to, L) {
     const first = num(); if (!first) return;
     const lv = Math.min(L || 0, 5), N = Math.min(60 + 40 * lv, 260);
-    const PAL = COLORS.concat(MORE.slice(0, lv)), SCALE = Math.min(2.4, 1.5 + .15 * lv), HOLDMS = HOLD + 100 * lv;
+    const PAL = COLORS.concat(MORE.slice(0, lv)), SCALE = Math.min(2.4, 1.5 + .15 * lv), HOLDMS = HOLD;
     const RINGS = 1 + Math.min(lv, 3), SWELL = 1.3 + .22 * lv, SPARKS = lv ? 14 + 8 * lv : 0, SPARK_MS = 650;
 
     const cv = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
@@ -8763,10 +8763,10 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   }
   let saveSeq = 0;
   async function updateProps(id, properties) {
-    const my = ++saveSeq; status("儲存中…");
+    const my = ++saveSeq;   // 2026-12-15：存檔成功、儲存中都不顯示提示，只在失敗時才顯示
     try {
       await mcp.callTool(SERVER, "notion-update-page", { page_id: id, command: "update_properties", properties, allow_async: false }, { cache: false });
-      if (my === saveSeq) status("已儲存 ✓");
+      if (my === saveSeq) status("");
     } catch (e) { status("儲存失敗：" + errText(e), true); }
   }
   const timers = {};

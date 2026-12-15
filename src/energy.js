@@ -5,7 +5,7 @@
   const COLORS = ["#2fae78", "#eea928", "#ea6a38"];   // 實心顆粒，不發光
   const MORE = ["#f5c518", "#4aa3ff", "#d65bd6", "#ffffff"];   // 誤餐加碼：第 1、2、3、4 次起多一種顏色
   const BEAT = 170, POP = 260;   // 上方累積段數：一次漲縮、最後鼓一下的毫秒數
-  const HOLD = 1100;   // 今天那格右上角的段數：放大後停留的毫秒數，停留結束粒子才飛過去
+  const HOLD = 850;   // 今天那格右上角的段數：放大後停留的毫秒數，停留結束粒子才飛過去
   const levels = {};   // 每一天加碼過幾次（打卡完 0，之後每多選一次誤餐 +1，效果一次比一次華麗）
   let srcEl = null, srcTimer = 0;
   let running = null;
@@ -77,7 +77,7 @@
   function launch(source, from, to, L) {
     const first = num(); if (!first) return;
     const lv = Math.min(L || 0, 5), N = Math.min(60 + 40 * lv, 260);
-    const PAL = COLORS.concat(MORE.slice(0, lv)), SCALE = Math.min(2.4, 1.5 + .15 * lv), HOLDMS = HOLD + 100 * lv;
+    const PAL = COLORS.concat(MORE.slice(0, lv)), SCALE = Math.min(2.4, 1.5 + .15 * lv), HOLDMS = HOLD;
     const RINGS = 1 + Math.min(lv, 3), SWELL = 1.3 + .22 * lv, SPARKS = lv ? 14 + 8 * lv : 0, SPARK_MS = 650;
 
     const cv = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;

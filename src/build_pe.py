@@ -594,3 +594,7 @@ for _a, _b in [('window.__tdh.energy.punched(i, from, totalSeg()); };', 'window.
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
 
+# 2026-12-15 打卡頁下方不顯示「儲存中…」「已儲存 ✓」，只有失敗才顯示
+for _a, _b in [('const my = ++saveSeq; status("儲存中…");', 'const my = ++saveSeq;   // 2026-12-15：存檔成功、儲存中都不顯示提示，只在失敗時才顯示'), ('      if (my === saveSeq) status("已儲存 ✓");\n', '      if (my === saveSeq) status("");\n')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
