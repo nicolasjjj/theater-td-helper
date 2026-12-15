@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.15-0811";</script>
+<script>window.TDH_VERSION="2026.12.15-0857";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7554,23 +7554,21 @@
 
 </script>
 <script>
-// 劇場幫幫｜打卡能量粒子（2026-12-15）：今天打卡完成 → 粒子從今天的卡片散出、匯入上方的累積段數，整塊卡片跟著漲縮
+// 劇場幫幫｜打卡能量粒子（2026-12-15）：今天打卡完成 → 粒子從今天那格右上角的段數噴出、匯入上方的累積段數，數字跟著漲縮
 // 測試中：只有冠佑（T.isOwner）看得到
 (() => {
   const T = window.__tdh = window.__tdh || {};
   const COLORS = ["#2fae78", "#eea928", "#ea6a38"];   // 實心顆粒，不發光
-  const N = 90, BEAT = 300, POP = 420;   // 一次漲縮、最後鼓一下的毫秒數
+  const N = 60, BEAT = 170, POP = 260;   // 一次漲縮、最後鼓一下的毫秒數
   let running = null;
 
   const out = (t) => 1 - Math.pow(1 - t, 3);
   const inn = (t) => t * t * t;
   const fmt = (n) => String(Math.round(n * 4) / 4);
-  const bar = () => document.querySelector("#pSum .prog-b i");
   const num = () => { const el = document.querySelector("#pSum .sum-n"); return el && el.firstChild; };
-  // 漲縮：整塊卡片微微鼓起，累積段數放大得更明顯
+  // 漲縮：上方只有累積段數這個數字在動
   const pulse = (w) => {
-    const card = document.querySelector("#pSum .sum"), big = document.querySelector("#pSum .sum-n");
-    if (card) card.style.transform = w ? `scale(${1 + .035 * w})` : "";
+    const big = document.querySelector("#pSum .sum-n");
     if (big) { big.style.transformOrigin = "left bottom"; big.style.width = "max-content"; big.style.transform = w ? `scale(${1 + .4 * w})` : ""; }
   };
 
@@ -7585,47 +7583,43 @@
 
   function play(day, from, to) {
     if (running) running();
-    const card = document.querySelector(`#punchView .day[data-i="${day}"]`), fill = bar();
-    if (!card || !fill) return;
-    const end = parseFloat(window.__progW) || 0;
-    const days = document.querySelectorAll("#punchView .day").length || 1;
-    const start = Math.max(0, end - Math.max(1 / days, .12));   // 至少退 12%，灌注才看得出來
+    const source = document.querySelector(`#punchView .day[data-i="${day}"] .big`), first = num();
+    if (!source || !first) return;
+    first.nodeValue = fmt(from); pulse(0);
 
     const cv = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:9400`;
     document.body.appendChild(cv);
     const g = cv.getContext("2d"); g.scale(dpr, dpr);
-    const box = card.getBoundingClientRect();
+    const box = source.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
 
     const ps = Array.from({ length: N }, (_, i) => {
       const x = box.left + Math.random() * box.width, y = box.top + Math.random() * box.height;
-      const a = Math.atan2(y - (box.top + box.height / 2), x - (box.left + box.width / 2)) + (Math.random() - .5);
-      const d = 30 + Math.random() * 70;
+      const a = Math.atan2(y - cy, x - cx) + (Math.random() - .5);
+      const d = 20 + Math.random() * 50;
       return {
         x, y, mx: x + Math.cos(a) * d, my: y + Math.sin(a) * d,
-        wait: Math.random() * 250, burst: 420 + Math.random() * 200,
-        go: 650 + (i / N) * 1100 + Math.random() * 200,   // 一顆接一顆出發 → 慢慢灌
-        bend: (Math.random() - .5) * 160, size: 2.5 + Math.random() * 3, color: COLORS[i % 3], hit: false,
+        wait: Math.random() * 80, burst: 180 + Math.random() * 100,
+        go: 260 + (i / N) * 500 + Math.random() * 80,   // 一顆接一顆出發
+        bend: (Math.random() - .5) * 90, size: 2.5 + Math.random() * 3, color: COLORS[i % 3], hit: false,
       };
     });
 
     let hits = 0, shown = 0, t0 = null, raf = 0, last = null, firstHit = null, doneAt = null;
     const stop = () => {
       cancelAnimationFrame(raf); cv.remove(); running = null;
-      const f = bar(), n = num();
-      if (f) { f.style.transition = ""; f.style.width = end * 100 + "%"; }
       pulse(0);
-      if (n) n.nodeValue = fmt(to);
+      const n = num(); if (n) n.nodeValue = fmt(to);
     };
     running = stop;
 
     const frame = (now) => {
       if (t0 === null) t0 = last = now;
       const t = now - t0, dt = Math.min(50, now - last); last = now;
-      const f = bar();   // 畫面中途可能重畫，每一格重新抓
-      if (!f || !f.offsetParent) return stop();
-      const goal = document.querySelector("#pSum .sum-n").getBoundingClientRect();
+      const el = document.querySelector("#pSum .sum-n");   // 畫面中途可能重畫，每一格重新抓
+      if (!el || !el.offsetParent) return stop();
+      const goal = el.getBoundingClientRect();
       const tx = goal.left + goal.width * .35, ty = goal.top + goal.height / 2;   // 匯入段數這個數字
 
       g.clearRect(0, 0, W, H);
@@ -7646,9 +7640,7 @@
         g.fillStyle = p.color; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill();
       }
 
-      shown += (hits / N - shown) * Math.min(1, dt / 140);
-      f.style.transition = "none";
-      f.style.width = (start + (end - start) * shown) * 100 + "%";
+      shown += (hits / N - shown) * Math.min(1, dt / 80);
       // 粒子進來的期間一漲一縮；全部進完再鼓一下收尾
       if (hits && firstHit === null) firstHit = t;
       if (!alive && doneAt === null) doneAt = t;

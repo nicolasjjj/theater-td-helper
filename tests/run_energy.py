@@ -99,7 +99,7 @@ async def main():
         await pg.evaluate("localStorage.setItem('tdh.ph.me','1')")
         await today.locator(".qin").first.click(); await pg.wait_for_timeout(500)
         await today.locator(".qout").first.click()
-        for n, ms in enumerate([350, 850, 150, 150]):
+        for n, ms in enumerate([120, 350, 150, 150]):
             await pg.wait_for_timeout(ms); await pg.screenshot(path=str(OUT / f"en_{n}.png"))
             print("owner canvas", await pg.evaluate(cvs), await pg.evaluate("[document.querySelector('#pSum .prog-b i').style.width, document.querySelector('#pSum .sum-n').textContent, document.querySelector('#pSum .sum').style.transform, document.querySelector('#pSum .sum-n').style.transform]"))
         await pg.wait_for_timeout(2500); print("after", await pg.evaluate(cvs), await pg.evaluate("[document.querySelector('#pSum .prog-b i').style.width, document.querySelector('#pSum .sum-n').textContent, document.querySelector('#pSum .sum').style.transform, document.querySelector('#pSum .sum-n').style.transform]"))
