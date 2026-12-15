@@ -4233,7 +4233,12 @@
     md.innerHTML = `<div class="mg-dlg"><div class="ak-grab"></div><div class="mg-dlg-h"><span id="pkT">＋ Crew</span><button type="button" class="mg-x" id="pkX" aria-label="關閉"></button></div><div class="mg-dlg-b" id="pkB"></div></div>`;
     ov.appendChild(md); requestAnimationFrame(() => md.classList.add("in"));
     const B = md.querySelector("#pkB");
-    const shut = () => { md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
+    const vv = window.visualViewport, dlg = md.querySelector(".mg-dlg");
+    // 2026-12-16：手機鍵盤跳出時，面板縮到鍵盤上方（不然名單被鍵盤蓋住）；鍵盤收起時再還原
+    const fit = () => { if (!vv) return; md.style.top = vv.offsetTop + "px"; md.style.height = vv.height + "px"; dlg.style.maxHeight = Math.round(vv.height * 0.86) + "px"; };
+    const settle = () => { fit(); B.scrollTop = 0; };   // 換頁時回到最上面，避免內容短了卻停在很下面而一片空白
+    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
+    const shut = () => { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
     md.querySelector("#pkX").onclick = shut; md.onclick = (e) => { if (e.target === md) shut(); };
     // 2026-12-03：跟問人紀錄一樣，從下面滑上來；拉住上面往下滑就收起
     { const dl = md.querySelector(".mg-dlg"); let y0 = null, dy = 0, t0 = 0;
@@ -4254,7 +4259,7 @@
           (has.length ? `<div class="clabel">已排進表格（${has.length}）・點名字改日期</div><div class="plist">${has.map(n => btn(n).replace('class="pchip', 'class="pchip on')).join("")}</div>` : "") +
           `<div class="clabel">${qq ? "搜尋結果" : "常合作的人"}・點名字選日期</div><div class="plist">${rest.slice(0, qq ? 120 : 20).map(btn).join("") || `<div class="mg-note">${crew.length ? "找不到這個名字" : "Crew 名單還是空的"}</div>`}</div>
           ${qq ? "" : `<div class="mg-note" style="margin-top:12px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
-        B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => step2(b.dataset.n));
+        B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { qi.blur(); step2(b.dataset.n); });   // 先收鍵盤再換頁；鍵盤動畫結束後會重新量一次高度（見 step2）
         if (B.querySelector("#pkNew")) B.querySelector("#pkNew").onclick = () => {
           if (qq && !crew.includes(qq)) return step2(qq);
           B.innerHTML = `<div class="clabel">名單外的名字</div><div class="bk-newrow"><input id="pkNN" placeholder="輸入名字" enterkeyhint="done"><button type="button" id="pkNO">下一步</button></div>
@@ -4273,6 +4278,7 @@
     };
     const step2 = (n) => {
       md.querySelector("#pkT").textContent = n;
+      [0, 120, 350].forEach(ms => setTimeout(() => { if (md.isConnected) settle(); }, ms));   // 2026-12-16：iOS 收鍵盤時面板偶爾不重畫，點名字後會一片空白；收完鍵盤後重新量一次
       const had = new Set(ct.rows.map((x, k) => splitNames(x.b).includes(n) ? k : -1).filter(k => k >= 0));
       const isIn = had.size > 0;
       let opt = isIn ? "some" : "all";
