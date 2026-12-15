@@ -583,3 +583,8 @@ h = h.replace(_a, '        if (load && load < start) t += `\\n保留${md(load)}(
 for _a, _b in [('return !s || s.includes(a); }).length;', 'return !s || s.includes(a) || s.includes(b); }).length;'), ('if (!x || x.includes(a)) s.add(n); }); return s; };', 'if (!x || x.includes(a) || x.includes(b)) s.add(n); }); return s; };')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-15 打卡頁「進場 X 段（a/b 天）」：天數不含裝車
+for _a, _b in [('（${done.length}/${rec.days.length} 天）', '（${done.filter(d => d.stage !== "裝車").length}/${rec.days.filter(d => d.stage !== "裝車").length} 天）')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

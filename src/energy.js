@@ -3,7 +3,8 @@
 (() => {
   const T = window.__tdh = window.__tdh || {};
   const COLORS = ["#2fae78", "#eea928", "#ea6a38"];   // 實心顆粒，不發光
-  const N = 60, BEAT = 170, POP = 260;   // 一次漲縮、最後鼓一下的毫秒數
+  const N = 60, BEAT = 170;   // 一次漲縮的毫秒數
+  const RISE = 240, HOLD = 1300, FALL = 420, POP = RISE + HOLD + FALL;   // 全部進完後：鼓大 → 停留 → 縮回（停留久一點讓人看清楚）
   let running = null;
 
   const out = (t) => 1 - Math.pow(1 - t, 3);
@@ -14,6 +15,23 @@
   const pulse = (w) => {
     const big = document.querySelector("#pSum .sum-n");
     if (big) { big.style.transformOrigin = "left bottom"; big.style.width = "max-content"; big.style.transform = w ? `scale(${1 + .4 * w})` : ""; }
+  };
+
+  // 收尾：數字縮回後，暗示一下「再撐幾天」那一行和進度條（只有跑完整段才會）
+  const nudge = () => {
+    if (!document.getElementById("tdhNudgeCss")) {
+      const s = document.createElement("style"); s.id = "tdhNudgeCss";
+      s.textContent = `@keyframes tdhNudgeT{0%{transform:scale(1)}22%{transform:scale(1.35)}44%{transform:scale(1)}66%{transform:scale(1.25)}100%{transform:scale(1)}}
+        @keyframes tdhNudgeB{0%,100%{box-shadow:0 0 0 0 transparent}40%{box-shadow:0 0 10px 2px var(--accent)}}
+        #pSum .prog-t span:last-child.tdh-nudge{display:inline-block;transform-origin:right center;color:var(--accent);font-weight:700;animation:tdhNudgeT 1.3s ease-in-out}
+        #pSum .prog-b i.tdh-nudge{animation:tdhNudgeB 1.3s ease-in-out 2}`;
+      document.head.appendChild(s);
+    }
+    setTimeout(() => {
+      document.querySelectorAll("#pSum .prog-t span:last-child, #pSum .prog-b i").forEach(e => {
+        e.classList.add("tdh-nudge"); setTimeout(() => e.classList.remove("tdh-nudge"), 2800);
+      });
+    }, 150);
   };
 
   // day：今天那一格的 index；from／to：打卡前後的累積段數
@@ -113,12 +131,15 @@
       if (hits && firstHit === null) firstHit = t;
       if (!alive && doneAt === null) doneAt = t;
       let swell = 0;
-      if (doneAt !== null) swell = 1.3 * Math.sin(Math.PI * Math.min(1, (t - doneAt) / POP));
+      if (doneAt !== null) {
+        const q = t - doneAt;   // 鼓大 → 停在最大（微微呼吸）→ 縮回
+        swell = q < RISE ? 1.3 * out(q / RISE) : q < RISE + HOLD ? 1.3 + .06 * Math.sin((q - RISE) / 260 * Math.PI) : 1.3 * (1 - inn(Math.min(1, (q - RISE - HOLD) / FALL)));
+      }
       else if (firstHit !== null) swell = .5 - .5 * Math.cos((t - firstHit) / BEAT * Math.PI * 2);
       pulse(swell);
       const n = num(); if (n) n.nodeValue = fmt(from + (to - from) * shown);
 
-      if (alive || shown < .995 || t - doneAt < POP) raf = requestAnimationFrame(frame); else stop();
+      if (alive || shown < .995 || t - doneAt < POP) raf = requestAnimationFrame(frame); else { stop(); nudge(); }
     };
     raf = requestAnimationFrame(frame);
   }
