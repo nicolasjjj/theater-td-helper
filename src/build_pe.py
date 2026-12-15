@@ -578,3 +578,8 @@ for _a, _b in [('  const PHASE_TABS = window.__tdh && window.__tdh.solo && windo
 _a = '        if (load) t += `\\n保留${md(load)}(${wk(load)})裝車`;'
 assert h.count(_a) == 1, _a
 h = h.replace(_a, '        if (load && load < start) t += `\\n保留${md(load)}(${wk(load)})裝車`;   // 2026-12-04：只有勾「提早裝車」（裝車在進場前）才寫；跟第一天同一天的不另外寫', 1)
+
+# 2026-12-15 便當：只來部分時段，前、後的餐都先預設需要（午餐＝有早或午、晚餐＝有午或晚）
+for _a, _b in [('return !s || s.includes(a); }).length;', 'return !s || s.includes(a) || s.includes(b); }).length;'), ('if (!x || x.includes(a)) s.add(n); }); return s; };', 'if (!x || x.includes(a) || x.includes(b)) s.add(n); }); return s; };')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
