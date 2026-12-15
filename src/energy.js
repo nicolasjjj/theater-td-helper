@@ -1,4 +1,4 @@
-// 劇場幫幫｜打卡能量粒子（2026-12-15）：今天打卡完成 → 粒子從今天的卡片散出、匯入上方進度條，慢慢灌滿
+// 劇場幫幫｜打卡能量粒子（2026-12-15）：今天打卡完成 → 粒子從今天的卡片散出、匯入上方的累積段數，整塊卡片跟著漲縮
 // 測試中：只有冠佑（T.isOwner）看得到
 (() => {
   const T = window.__tdh = window.__tdh || {};
@@ -8,9 +8,15 @@
 
   const out = (t) => 1 - Math.pow(1 - t, 3);
   const inn = (t) => t * t * t;
-  const fmt = (n) => String(Math.round(n * 2) / 2);
+  const fmt = (n) => String(Math.round(n * 4) / 4);
   const bar = () => document.querySelector("#pSum .prog-b i");
   const num = () => { const el = document.querySelector("#pSum .sum-n"); return el && el.firstChild; };
+  // 漲縮：整塊卡片微微鼓起，累積段數放大得更明顯
+  const pulse = (w) => {
+    const card = document.querySelector("#pSum .sum"), big = document.querySelector("#pSum .sum-n");
+    if (card) card.style.transform = w ? `scale(${1 + .035 * w})` : "";
+    if (big) { big.style.transformOrigin = "left bottom"; big.style.width = "max-content"; big.style.transform = w ? `scale(${1 + .4 * w})` : ""; }
+  };
 
   // day：今天那一格的 index；from／to：打卡前後的累積段數
   async function punched(day, from, to) {
@@ -52,7 +58,8 @@
     const stop = () => {
       cancelAnimationFrame(raf); cv.remove(); running = null;
       const f = bar(), n = num();
-      if (f) { f.style.transition = ""; f.style.width = end * 100 + "%"; f.parentElement.style.transform = ""; }
+      if (f) { f.style.transition = ""; f.style.width = end * 100 + "%"; }
+      pulse(0);
       if (n) n.nodeValue = fmt(to);
     };
     running = stop;
@@ -62,8 +69,8 @@
       const t = now - t0, dt = Math.min(50, now - last); last = now;
       const f = bar();   // 畫面中途可能重畫，每一格重新抓
       if (!f || !f.offsetParent) return stop();
-      const track = f.parentElement.getBoundingClientRect();
-      const tx = track.left + track.width * (start + (end - start) * shown), ty = track.top + track.height / 2;
+      const goal = document.querySelector("#pSum .sum-n").getBoundingClientRect();
+      const tx = goal.left + goal.width * .35, ty = goal.top + goal.height / 2;   // 匯入段數這個數字
 
       g.clearRect(0, 0, W, H);
       let alive = 0;
@@ -86,13 +93,13 @@
       shown += (hits / N - shown) * Math.min(1, dt / 140);
       f.style.transition = "none";
       f.style.width = (start + (end - start) * shown) * 100 + "%";
-      // 粒子進來的期間進度條一漲一縮；全部進完再鼓一下收尾
+      // 粒子進來的期間一漲一縮；全部進完再鼓一下收尾
       if (hits && firstHit === null) firstHit = t;
       if (!alive && doneAt === null) doneAt = t;
       let swell = 0;
       if (doneAt !== null) swell = 1.3 * Math.sin(Math.PI * Math.min(1, (t - doneAt) / POP));
       else if (firstHit !== null) swell = .5 - .5 * Math.cos((t - firstHit) / BEAT * Math.PI * 2);
-      f.parentElement.style.transform = `scale(${1 + .025 * swell}, ${1 + 1.3 * swell})`;
+      pulse(swell);
       const n = num(); if (n) n.nodeValue = fmt(from + (to - from) * shown);
 
       if (alive || shown < .995 || t - doneAt < POP) raf = requestAnimationFrame(frame); else stop();
