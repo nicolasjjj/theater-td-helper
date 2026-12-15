@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.15-1545";</script>
+<script>window.TDH_VERSION="2026.12.15-1600";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7581,11 +7581,26 @@
     } catch (e) { console.warn(e); }
   }
 
+  // 來源那格的段數可能被上方黏住的「我目前累積」或下方卡片擋住：先捲到看得到的位置，捲完再開始噴
+  const reveal = (el) => {
+    const sticks = [...document.querySelectorAll(".pstick")].map(e => e.getBoundingClientRect()).filter(b => b.height && b.top < 200);
+    const topLim = Math.max(70, ...sticks.map(b => b.bottom + 14)), botLim = innerHeight - 110, r = el.getBoundingClientRect();
+    if (r.top < topLim) { window.scrollBy({ top: r.top - topLim - 24, behavior: "smooth" }); return true; }
+    if (r.bottom > botLim) { window.scrollBy({ top: r.bottom - botLim + 24, behavior: "smooth" }); return true; }
+    return false;
+  };
+
   function play(day, from, to) {
     if (running) running();
     const source = document.querySelector(`#punchView .day[data-i="${day}"] .big`), first = num();
     if (!source || !first) return;
     first.nodeValue = fmt(from); pulse(0);
+    if (reveal(source)) { const stop0 = () => { clearTimeout(tm); running = null; const n = num(); if (n) n.nodeValue = fmt(to); }; const tm = setTimeout(() => { running = null; launch(source, from, to); }, 420); running = stop0; return; }
+    launch(source, from, to);
+  }
+
+  function launch(source, from, to) {
+    const first = num(); if (!first) return;
 
     const cv = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr;
@@ -7593,6 +7608,8 @@
     document.body.appendChild(cv);
     const g = cv.getContext("2d"); g.scale(dpr, dpr);
     const box = source.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    source.style.transition = "transform .18s"; source.style.transformOrigin = "right top"; source.style.transform = "scale(1.45)";   // 來源那格的段數先鼓一下
+    setTimeout(() => { source.style.transform = ""; }, 260);
 
     const ps = Array.from({ length: N }, (_, i) => {
       const x = box.left + Math.random() * box.width, y = box.top + Math.random() * box.height;
@@ -7608,7 +7625,7 @@
 
     let hits = 0, shown = 0, t0 = null, raf = 0, last = null, firstHit = null, doneAt = null;
     const stop = () => {
-      cancelAnimationFrame(raf); cv.remove(); running = null;
+      cancelAnimationFrame(raf); cv.remove(); running = null; source.style.transform = "";
       pulse(0);
       const n = num(); if (n) n.nodeValue = fmt(to);
     };
@@ -7623,6 +7640,13 @@
       const tx = goal.left + goal.width * .35, ty = goal.top + goal.height / 2;   // 匯入段數這個數字
 
       g.clearRect(0, 0, W, H);
+      // 來源標記：段數那一格先有一圈往外擴散的圓環，就算數字被擋住，也看得出粒子從哪裡來
+      if (t < 420) {
+        const u = t / 420, r0 = Math.max(box.width, box.height) / 2 + 4;
+        g.save(); g.globalAlpha = 1 - u; g.lineWidth = 3 * (1 - u) + 1; g.strokeStyle = COLORS[0];
+        g.beginPath(); g.arc(cx, cy, r0 + out(u) * 26, 0, Math.PI * 2); g.stroke();
+        g.globalAlpha = .28 * (1 - u); g.fillStyle = COLORS[0]; g.beginPath(); g.arc(cx, cy, r0 + 4, 0, Math.PI * 2); g.fill(); g.restore();
+      }
       let alive = 0;
       for (const p of ps) {
         if (p.hit) continue;
