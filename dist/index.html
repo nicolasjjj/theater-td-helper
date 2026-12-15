@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.15-0745";</script>
+<script>window.TDH_VERSION="2026.12.15-0802";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -7662,6 +7662,10 @@
 })();
 
 </script>
+<style>
+  #pStatus{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);z-index:30;margin:0!important;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.14);font-size:12px;text-align:center;pointer-events:none}
+  #pStatus:empty{display:none}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -8958,8 +8962,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     if (ptab !== "punch" || !view.offsetParent || !el) return;   // 畫面還沒顯示（背景讀資料）→ 留到下一次
     wantToday = false;
     if (el === view.querySelector(".day") || document.querySelector(".tdh-tour")) return;
-    const r = el.getBoundingClientRect();
-    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - (window.innerHeight - r.height) / 2), behavior: "smooth" });
+    const head = view.querySelector(".pstick"), under = head ? (parseFloat(getComputedStyle(head).top) || 0) + head.offsetHeight : 0;   // 上方固定列（案子選單＋累積）蓋住的高度
+    window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - under - 12), behavior: "smooth" });
   }
 
   function dayCard(d, prev, i, tmap) {
