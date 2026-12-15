@@ -3,8 +3,9 @@
 (() => {
   const T = window.__tdh = window.__tdh || {};
   const COLORS = ["#2fae78", "#eea928", "#ea6a38"];   // 實心顆粒，不發光
-  const N = 60, BEAT = 170;   // 一次漲縮的毫秒數
-  const RISE = 240, HOLD = 1300, FALL = 420, POP = RISE + HOLD + FALL;   // 全部進完後：鼓大 → 停留 → 縮回（停留久一點讓人看清楚）
+  const N = 60, BEAT = 170, POP = 260;   // 上方累積段數：一次漲縮、最後鼓一下的毫秒數
+  const SRC_SCALE = 1.5, SRC_HOLD = 2200;   // 今天那格右上角的段數：放大後停留的毫秒數（讓人好好欣賞）
+  let srcEl = null, srcTimer = 0;
   let running = null;
 
   const out = (t) => 1 - Math.pow(1 - t, 3);
@@ -70,8 +71,10 @@
     document.body.appendChild(cv);
     const g = cv.getContext("2d"); g.scale(dpr, dpr);
     const box = source.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-    source.style.transition = "transform .18s"; source.style.transformOrigin = "right top"; source.style.transform = "scale(1.45)";   // 來源那格的段數先鼓一下
-    setTimeout(() => { source.style.transform = ""; }, 260);
+    // 來源那格的段數：放大、停住，粒子噴完才慢慢縮回
+    clearTimeout(srcTimer); if (srcEl && srcEl !== source) srcEl.style.transform = "";
+    srcEl = source; source.style.transition = "transform .25s cubic-bezier(.2,.8,.2,1)"; source.style.transformOrigin = "right top"; source.style.transform = `scale(${SRC_SCALE})`;
+    srcTimer = setTimeout(() => { source.style.transition = "transform .45s ease-in-out"; source.style.transform = ""; }, SRC_HOLD);
 
     const ps = Array.from({ length: N }, (_, i) => {
       const x = box.left + Math.random() * box.width, y = box.top + Math.random() * box.height;
@@ -87,7 +90,7 @@
 
     let hits = 0, shown = 0, t0 = null, raf = 0, last = null, firstHit = null, doneAt = null;
     const stop = () => {
-      cancelAnimationFrame(raf); cv.remove(); running = null; source.style.transform = "";
+      cancelAnimationFrame(raf); cv.remove(); running = null;
       pulse(0);
       const n = num(); if (n) n.nodeValue = fmt(to);
     };
@@ -131,10 +134,7 @@
       if (hits && firstHit === null) firstHit = t;
       if (!alive && doneAt === null) doneAt = t;
       let swell = 0;
-      if (doneAt !== null) {
-        const q = t - doneAt;   // 鼓大 → 停在最大（微微呼吸）→ 縮回
-        swell = q < RISE ? 1.3 * out(q / RISE) : q < RISE + HOLD ? 1.3 + .06 * Math.sin((q - RISE) / 260 * Math.PI) : 1.3 * (1 - inn(Math.min(1, (q - RISE - HOLD) / FALL)));
-      }
+      if (doneAt !== null) swell = 1.3 * Math.sin(Math.PI * Math.min(1, (t - doneAt) / POP));
       else if (firstHit !== null) swell = .5 - .5 * Math.cos((t - firstHit) / BEAT * Math.PI * 2);
       pulse(swell);
       const n = num(); if (n) n.nodeValue = fmt(from + (to - from) * shown);
