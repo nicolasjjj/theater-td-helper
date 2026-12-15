@@ -4485,6 +4485,18 @@
   .pstick .sum-l{display:flex;align-items:center}
   .pstick .sum-r{font-size:11px!important;line-height:1.5!important}
   .pstick .prog{margin-top:8px}.pstick .prog-t{font-size:11px;margin-bottom:4px}.pstick .prog-b{height:6px}
+  /* 2026-12-16：打卡頁單張卡片壓緊一點（小螢幕 iPhone 8：上方固定列 + 下方分頁列中間只剩 ~386px，卡片原本 422px 會被擋住） */
+  #punchView .day{padding:10px 12px}
+  #punchView .dtop{margin-bottom:6px}
+  #punchView .times input{padding:6px 8px}
+  #punchView .qrow{margin-top:6px}
+  #punchView .day .qrow + .more{margin-top:10px;padding-top:6px}
+  #punchView .more{margin:4px 0}
+  #punchView .day .more + .crew{margin-top:6px}
+  #punchView .crew{padding-top:6px;gap:5px}
+  #punchView .pchip{padding:4px 10px}
+  #punchView .dfoot{margin-top:2px}
+  #punchView .clearDay{padding:2px}
   .tdh-drawer [hidden]{display:none!important}
   .tdh-drawer .dv{height:1px;background:var(--line);margin:2px 6px 10px}
   .tdh-drawer .acct{margin:0 2px 6px;border-top:1px solid var(--line);padding-top:8px}
@@ -9043,7 +9055,10 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     wantToday = false;
     if (el === view.querySelector(".day") || document.querySelector(".tdh-tour")) return;
     const head = view.querySelector(".pstick"), under = head ? (parseFloat(getComputedStyle(head).top) || 0) + head.offsetHeight : 0;   // 上方固定列（案子選單＋累積）蓋住的高度
-    window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - under - 12), behavior: "smooth" });
+    // 2026-12-16：卡片要完整落在「上方固定列」和「下方分頁列」之間；放得下就置中一點，放不下才貼著上方
+    const tb = document.querySelector(".tdh-tabbar"), bottomH = tb ? tb.offsetHeight : 0;
+    const room = window.innerHeight - bottomH - under - 8 - 8, h = el.getBoundingClientRect().height, gap = h < room ? Math.min(8 + (room - h) / 2, 24) : 8;
+    window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - under - gap), behavior: "smooth" });
   }
 
   function dayCard(d, prev, i, tmap) {

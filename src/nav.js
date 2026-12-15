@@ -56,6 +56,18 @@
   .pstick .sum-l{display:flex;align-items:center}
   .pstick .sum-r{font-size:11px!important;line-height:1.5!important}
   .pstick .prog{margin-top:8px}.pstick .prog-t{font-size:11px;margin-bottom:4px}.pstick .prog-b{height:6px}
+  /* 2026-12-16：打卡頁單張卡片壓緊一點（小螢幕 iPhone 8：上方固定列 + 下方分頁列中間只剩 ~386px，卡片原本 422px 會被擋住） */
+  #punchView .day{padding:10px 12px}
+  #punchView .dtop{margin-bottom:6px}
+  #punchView .times input{padding:6px 8px}
+  #punchView .qrow{margin-top:6px}
+  #punchView .day .qrow + .more{margin-top:10px;padding-top:6px}
+  #punchView .more{margin:4px 0}
+  #punchView .day .more + .crew{margin-top:6px}
+  #punchView .crew{padding-top:6px;gap:5px}
+  #punchView .pchip{padding:4px 10px}
+  #punchView .dfoot{margin-top:2px}
+  #punchView .clearDay{padding:2px}
   .tdh-drawer [hidden]{display:none!important}
   .tdh-drawer .dv{height:1px;background:var(--line);margin:2px 6px 10px}
   .tdh-drawer .acct{margin:0 2px 6px;border-top:1px solid var(--line);padding-top:8px}
