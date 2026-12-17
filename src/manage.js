@@ -547,11 +547,15 @@
   };
   const titleComboHtml = (id, cur) => `<div class="cb tc" data-cb="${id}"><input type="hidden" id="${id}" value="${esc(cur)}">
     <div class="cb-in"><input class="cb-q" value="${esc(cur)}" placeholder="選擇或輸入職稱" autocomplete="off" enterkeyhint="done"><button type="button" class="cb-x" aria-label="清除"${cur ? "" : " hidden"}>✕</button></div><div class="cb-list" hidden></div></div>`;
+  // 2026-12-18：下拉選單點開時畫面會往上捲（才不會被鍵盤擋住）；選完要捲回原本的位置
+  const cbScroller = (cb) => cb.closest("#mgScroll,.mg-dlg-b");
+  const cbMark = (cb) => { const sc = cbScroller(cb); if (sc && cb._y === undefined) cb._y = sc.scrollTop; };
+  const cbBack = (cb) => { clearTimeout(cb._up); const sc = cbScroller(cb), y = cb._y; if (!sc || y === undefined) return; cb._y = undefined; sc.scrollTop = y; setTimeout(() => { sc.scrollTop = y; }, 120); };   // 鍵盤收起來後再對一次
   function bindTitleCombo(root) {
     root.querySelectorAll(".cb.tc").forEach(cb => {
       const hid = cb.querySelector("input[type=hidden]"), q = cb.querySelector(".cb-q"), list = cb.querySelector(".cb-list"), x = cb.querySelector(".cb-x"); let comp = false;
       const commit = (t) => { if (t === hid.value) return; hid.value = t; x.hidden = !t; hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      const set = (t) => { q.value = t; list.hidden = true; commit(t); q.blur(); };
+      const set = (t) => { q.value = t; list.hidden = true; commit(t); q.blur(); cbBack(cb); };
       const draw = (all) => {
         const t = all ? "" : q.value.trim(), { used, rest } = titleOpts(), f = (a) => t ? a.filter(n => n.includes(t)) : a, u = f(used), r2 = f(rest).slice(0, 8);
         const row = (n) => `<button type="button" class="cb-it${n === hid.value ? " on" : ""}" data-t="${esc(n)}">${esc(n)}${n === hid.value ? "<i>✓</i>" : ""}</button>`;
@@ -560,7 +564,7 @@
         list.hidden = false;
         list.querySelectorAll("[data-t],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => set(b.dataset.new || b.dataset.t); });
       };
-      q.addEventListener("focus", () => { q.select(); draw(true); });
+      q.addEventListener("focus", () => { cbMark(cb); q.select(); draw(true); });
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
@@ -868,7 +872,7 @@
         inn.addEventListener("click", () => autoSave(box, spec));   // 按鈕、選項點了就存
         inn.addEventListener("change", () => autoSave(box, spec));   // 打字的欄位：離開欄位（或選好）才存，不會打一半就存
         box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); })); }
-      box.querySelector("[data-x]").onclick = closeAll;
+      box.querySelector("[data-x]").onclick = () => { box.querySelectorAll(".cb").forEach(cbBack); closeAll(); };
       if (isAuto(spec)) return;
       box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) box.querySelector("[data-ok]").click(); }));
       box.querySelector("[data-ok]").onclick = async () => {
@@ -962,8 +966,8 @@
         list.querySelectorAll("[data-id],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault();
           b.onclick = () => b.dataset.new ? pick("__new:" + b.dataset.new, b.dataset.new, true) : pick(b.dataset.id, b.textContent.replace("✓", "")); });
       };
-      const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      q.addEventListener("focus", () => { q.select(); draw(); setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
+      const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); cbBack(cb); };
+      q.addEventListener("focus", () => { cbMark(cb); q.select(); draw(); clearTimeout(cb._up); cb._up = setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
