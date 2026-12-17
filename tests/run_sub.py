@@ -100,7 +100,7 @@ async def main():
         ac = await pg.evaluate("(()=>{const c=document.querySelector('#list .card'),a=c.querySelector('.tblBtn').getBoundingClientRect(),m=c.querySelector('.meta').getBoundingClientRect(),k=c.querySelector('.cact').getBoundingClientRect();return [Math.round(a.top+a.height/2),Math.round((m.top+k.bottom)/2)]})()"); print("ARROWC", ac); assert abs(ac[0]-ac[1]) <= 4
         cb = await pg.inner_text("#copy"); print("COPYBTN0", cb); assert cb == "先勾選案子"
         await pg.locator("#list .card").first.click(); await pg.wait_for_timeout(400); await shot("7b_find_sel")
-        cb = await pg.inner_text("#copy"); print("COPYBTN1", cb); assert cb == "複製 1 則訊息"
+        cb = await pg.inner_text("#copy"); print("COPYBTN1", cb); assert cb == "預覽 1 則訊息"
         cl = await pg.evaluate("[getComputedStyle(document.getElementById('clear')).display, getComputedStyle(document.getElementById('all')).display, document.getElementById('clear').textContent]"); print("CLEARBTN", cl); assert cl[0] != "none" and cl[1] == "none"
         await pg.locator("#list .card").first.click(); await pg.wait_for_timeout(300)
         await pg.evaluate("window.__tdh.runTour('find', null, true)"); await pg.wait_for_timeout(800)

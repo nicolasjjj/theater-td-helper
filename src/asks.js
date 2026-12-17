@@ -51,6 +51,10 @@
   const css = document.createElement("style");
   css.textContent = `
   .ak-ov{overscroll-behavior:contain}
+  .mp-ta{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.6;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:none;overflow:hidden}
+  .mp-reset{display:block;margin-left:auto;border:0;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:700;padding:8px 2px;cursor:pointer}
+  .mp-ask{margin-top:8px;width:100%;border:0;border-radius:14px;padding:12px;font:inherit;font-size:15px;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer}
+  body:has(.mp-ta) .tdh-toast{top:calc(env(safe-area-inset-top) + 16px)!important;bottom:auto!important}
   .ak-ov .ak-body{overscroll-behavior:contain}
   .ak-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}
   .ak-ov.in{background:rgba(0,0,0,.45)}
@@ -290,12 +294,33 @@
     }
   }
 
-  // Call 人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
-  document.addEventListener("click", (e) => {
-    if (!on() || !e.target.closest || !e.target.closest("#copy")) return;
+  // 複製前預覽：可以改字（只用這一次），複製後自己決定要不要記錄問了誰
+  async function copyOut(text, ta) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    ta.focus(); ta.select(); try { return document.execCommand("copy"); } catch (e) { return false; }
+  }
+  function preview(text) {
     const ids = [...document.querySelectorAll("#list .card.sel")].map(c => idOfUrl(c.dataset.url)).filter(Boolean);
-    if (ids.length) setTimeout(() => pick(ids), 450);
-  }, true);
+    const s = sheet("確認訊息", "點文字就能改，只影響這次複製");
+    s.body.innerHTML = `<textarea class="mp-ta" aria-label="要複製的訊息"></textarea><button type="button" class="mp-reset" hidden>還原原本文字</button>`;
+    const ta = s.body.querySelector("textarea"), reset = s.body.querySelector(".mp-reset"), main = s.ov.querySelector(".ak-done");
+    ta.value = text; main.id = "mpCopy"; main.textContent = "複製訊息";
+    const fit = () => { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 4) + "px"; };
+    let ask = null;
+    const changed = () => { reset.hidden = ta.value === text; main.textContent = "複製訊息"; fit(); };
+    ta.oninput = changed; reset.onclick = () => { ta.value = text; changed(); }; fit();
+    main.onclick = async () => {
+      if (T.haptic) T.haptic();
+      if (!(await copyOut(ta.value, ta))) { T.toast && T.toast("複製失敗，請長按文字自己拷貝"); return; }
+      ta.blur(); main.textContent = "已複製"; T.toast && T.toast("已複製，去聊天室貼上吧");
+      if (on() && ids.length && !ask) {
+        ask = document.createElement("button"); ask.type = "button"; ask.className = "mp-ask"; ask.textContent = "記錄問了誰";
+        ask.onclick = () => { s.close(); setTimeout(() => pick(ids), 300); };
+        main.insertAdjacentElement("afterend", ask);
+      }
+    };
+  }
+  T.msgPreview = preview;
   document.addEventListener("DOMContentLoaded", () => {
     const list = document.getElementById("list");
     if (list) new MutationObserver(() => { if (!document.querySelector("#list .card .ak-row") || [...document.querySelectorAll("#list .card")].some(c => !c.querySelector(".ak-row"))) decorate(); }).observe(list, { childList: true });
