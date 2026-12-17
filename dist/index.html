@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.18-0500";</script>
+<script>window.TDH_VERSION="2026.12.18-0600";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -2697,7 +2697,6 @@
   .kv.ie:active,.kv.ie.on{background:var(--sel)}
   .bk-it{border-top:1px solid var(--line);padding:10px 0}.bk-h{font-size:14px;display:flex;gap:6px;align-items:baseline}.bk-h small{margin-left:auto;color:var(--muted)}
   .bk-rows{margin:6px 0 8px;font-size:13px;line-height:1.7}.bk-rows div{display:flex;gap:10px}.bk-rows span{flex:0 0 100px;color:var(--muted)}.bk-rows em{font-style:normal;flex:1}.bk-it .ak-done{margin-top:0;padding:9px;font-size:14px}
-  .kv.ie .ie-done{flex:0 0 auto;margin-left:14px;border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;font-weight:700;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer}
   .kv.ie.ie-inl .pen{display:none}.ie-w{display:block;position:relative}
   .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
   .kv.ie.ie-inl>b{min-width:0}
@@ -3392,12 +3391,11 @@
     flushOpen = () => { if (editing()) flushAuto().catch(() => {}); };
     const closeAll = () => { flushAuto(); const ae = document.activeElement; if (ae && ae.closest && ae.closest(".ie-ed,.ie-inl")) ae.blur();   /* 關掉編輯框時把游標拿掉：iPhone 會一直以為還在填欄位，跳出密碼自動填寫 */
       body.querySelectorAll(".kv.ie.ie-inl").forEach(x => { x.classList.remove("ie-inl", "on"); const b0 = x.querySelector(":scope > b"); const f = x.querySelector("input,textarea,select"), now = f ? (f.tagName === "SELECT" ? (f.value ? f.options[f.selectedIndex].text : "") : f.value.trim()) : "";
-        x.querySelectorAll(".ie-done").forEach(d => d.remove());
         if (b0 && x._prev !== undefined) { if (f && JSON.stringify(now) !== x._first) b0.textContent = now || "點一下填寫"; else b0.innerHTML = x._prev; x._prev = undefined; } });
       body.querySelectorAll(".ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!x.classList.contains("open")) x.firstElementChild.innerHTML = ""; }, 300); }); };
     body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
       if (e.target.closest("a")) return;
-      if (row.classList.contains("ie-inl")) { if (e.target.closest(".ie-done")) closeAll(); return; }   // 只有按「完成」才結束
+      if (row.classList.contains("ie-inl")) { if (e.target.closest("input,textarea,select,.ie-clr")) return; closeAll(); return; }
       const key = row.dataset.ie, spec = IE[key], box = body.querySelector(`[data-ied="${key}"]`);
       // 2026-12-03：勾選型的欄位（前一天裝車）：點了直接存，不開編輯框
       if (spec.toggle) { if (row.dataset.busy) return; row.dataset.busy = 1; closeAll(); row.querySelector(".nd-chk").classList.toggle("on"); if (T.haptic) T.haptic();
@@ -3411,18 +3409,16 @@
         try { row.dataset.saved = JSON.stringify(spec.read(row)); } catch (x) {}
         f0.addEventListener("change", () => autoSave(row, spec));
         row._first = JSON.stringify(f0.tagName === "SELECT" ? (f0.value ? f0.options[f0.selectedIndex].text : "") : f0.value.trim());
-        { const done = document.createElement("button"); done.type = "button"; done.className = "ie-done"; done.textContent = "完成"; row.appendChild(done);
-          done.addEventListener("pointerdown", (ev) => ev.preventDefault()); }
         if (f0.tagName !== "SELECT") {   // 右邊的叉叉：一鍵清空
           const w0 = document.createElement("span"); w0.className = "ie-w"; f0.parentNode.insertBefore(w0, f0); w0.appendChild(f0);
           const x0 = document.createElement("button"); x0.type = "button"; x0.className = "ie-clr"; x0.setAttribute("aria-label", "清除"); x0.innerHTML = "&times;"; w0.appendChild(x0);
           const sync0 = () => { x0.style.display = f0.value ? "" : "none"; }; sync0(); f0.addEventListener("input", sync0); f0.addEventListener("change", sync0);
           x0.addEventListener("pointerdown", (ev) => ev.preventDefault());   // 不要讓輸入框失去焦點（iPhone 鍵盤才不會收起來）
-          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); if (/^(time|date)$/.test(f0.type)) f0.blur(); else f0.focus(); });   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）
+          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); if (/^(time|date)$/.test(f0.type)) { f0.blur(); closeAll(); } else f0.focus(); });   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）
         }
         if (f0.tagName === "TEXTAREA") { f0.rows = 1; const fit = () => { f0.style.height = "auto"; f0.style.height = (f0.scrollHeight + 3) + "px"; }; f0.addEventListener("input", fit); fit(); }
         else f0.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); });
-        f0.addEventListener("blur", () => autoSave(row, spec, 0));   // 離開欄位馬上存（切分頁前就存好），編輯框不收
+        f0.addEventListener("blur", () => setTimeout(() => { if (row.classList.contains("ie-inl") && document.activeElement !== f0) closeAll(); }, 120));
         f0.focus(); try { f0.setSelectionRange(f0.value.length, f0.value.length); } catch (x) {}   // 要在點下去的當下就 focus，iPhone 才會馬上跳出鍵盤（延遲幾毫秒就不會跳）
         return;
       }
