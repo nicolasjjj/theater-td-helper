@@ -136,7 +136,7 @@
   .bk-it{border-top:1px solid var(--line);padding:10px 0}.bk-h{font-size:14px;display:flex;gap:6px;align-items:baseline}.bk-h small{margin-left:auto;color:var(--muted)}
   .bk-rows{margin:6px 0 8px;font-size:13px;line-height:1.7}.bk-rows div{display:flex;gap:10px}.bk-rows span{flex:0 0 100px;color:var(--muted)}.bk-rows em{font-style:normal;flex:1}.bk-it .ak-done{margin-top:0;padding:9px;font-size:14px}
   .kv.ie .ie-done{flex:0 0 auto;margin-left:14px;border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;font-weight:700;background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer}
-  .kv.ie.ie-inl .pen{display:none}.ie-w{display:block}
+  .kv.ie.ie-inl .pen{display:none}.ie-w{display:block;position:relative}
   .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
   .kv.ie.ie-inl>b{min-width:0}
   .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:calc(100% + 11.5px);box-sizing:border-box;font:inherit;font-weight:500;line-height:1.6;color:var(--ink);background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:6px 10px;margin:-7.5px 0 -7.5px -11.5px;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden;height:calc(1.6em + 15px);text-align:left}
