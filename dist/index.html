@@ -2945,11 +2945,13 @@
     if (o.caseId) { tab = "cases"; loadKind("cases").then(() => Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")])).then(() => edit("cases", o.caseId)).catch(() => list()); }
     else { list().then(() => { if (o.add) edit(tab, null); }); }
   }
+  let flushOpen = null, lastSave = Promise.resolve();   // 2026-12-18：離開前把開著的編輯框存完
   // 離開案子／名單頁。資料有改過就重新載入，回傳 true
   function close(nextTab) {
     if (!ov) return false;
+    if (flushOpen) { flushOpen(); flushOpen = null; }
     ov.remove(); ov = null; document.documentElement.style.overflow = ""; document.documentElement.classList.remove("tdh-lock");
-    if (dirty) { dirty = false; try { if (nextTab) localStorage.setItem("tdh.tab", nextTab); } catch (e) {} location.reload(); return true; }
+    if (dirty) { dirty = false; try { if (nextTab) localStorage.setItem("tdh.tab", nextTab); } catch (e) {} Promise.race([Promise.resolve(lastSave).catch(() => {}), new Promise(r => setTimeout(r, 6000))]).then(() => location.reload()); return true; }
     return false;
   }
   function busy(msg) { if (document.documentElement.classList.contains("tdh-ptr-on")) return; $("mgBody").innerHTML = `<div class="mg-empty">${esc(msg)}</div>`; const a = ov.querySelector(".mg-add"); if (a) a.remove(); }
@@ -3378,15 +3380,16 @@
     let pending = false;
     const redraw = () => { if (editing()) { pending = true; return; } pending = false; keepScroll = true; reBoard && reBoard(); };
     const keepNew = (spec, vals) => { if (rec && !spec.save) Object.assign(rec, vals); };   // 重畫前再打開同一格，要看到剛改的值
-    const autoSave = (box, spec, wait = 350) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; keepNew(spec, vals); autoP = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => { if (x && x.cancel) { keepScroll = true; reBoard && reBoard(); } else if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); }, wait); };
+    const autoSave = (box, spec, wait = 350) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; keepNew(spec, vals); autoP = lastSave = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => { if (x && x.cancel) { keepScroll = true; reBoard && reBoard(); } else if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); }, wait); };
     const isAuto = (spec) => !!spec && !spec.manual;   // 2026-12-03：所有編輯都自動存（改完、點別的地方或按完成就存）
     const flushAuto = async () => {
       const open = body.querySelector(".ie-ed.open, .kv.ie.ie-inl"), key = open && (open.dataset.ied || open.dataset.ie), spec = key && IE[key];
-      if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; keepNew(spec, vals); autoP = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
+      if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; keepNew(spec, vals); autoP = lastSave = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
       if (!autoDirty && !ndReboard && !pending) return; autoDirty = false; ndReboard = false;
       let cx = false; try { await autoP; } catch (x) { cx = !!(x && x.cancel); }
       await loadKind(kind, true); if (T.toast && !cx) T.toast("已自動儲存"); redraw();
     };
+    flushOpen = () => { if (editing()) flushAuto().catch(() => {}); };
     const closeAll = () => { flushAuto(); const ae = document.activeElement; if (ae && ae.closest && ae.closest(".ie-ed,.ie-inl")) ae.blur();   /* 關掉編輯框時把游標拿掉：iPhone 會一直以為還在填欄位，跳出密碼自動填寫 */
       body.querySelectorAll(".kv.ie.ie-inl").forEach(x => { x.classList.remove("ie-inl", "on"); const b0 = x.querySelector(":scope > b"); const f = x.querySelector("input,textarea,select"), now = f ? (f.tagName === "SELECT" ? (f.value ? f.options[f.selectedIndex].text : "") : f.value.trim()) : "";
         x.querySelectorAll(".ie-done").forEach(d => d.remove());
