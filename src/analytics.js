@@ -181,7 +181,7 @@
   const CLICK = [
     ["#tsMake", () => ["timesheet_clicked", { format: "gsheet" }]],
     ["#tsXlsx", () => ["timesheet_clicked", { format: "excel" }]],
-    ["#copy", () => ["call_message_copied", { cards_count: selCount() }]],
+    ["#mpCopy", () => ["call_message_copied", { cards_count: selCount() }]],
     ["#mineCopy", () => ["my_detail_copied", {}]],
     ["#mineShot, #shotCrew, #shotTax", (el) => ["screenshot_taken", { from: el.id }]],
     ["#drComm, #tdhComm", (el) => ["feedback_clicked", { from: el.id }]],

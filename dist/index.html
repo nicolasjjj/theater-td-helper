@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.18-0149";</script>
+<script>window.TDH_VERSION="2026.12.18-0244";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -732,8 +732,27 @@
   const subAt = (att, key) => { if (!att || !(att.off || []).includes(key)) return null; const o = att.subs || {}; if (Object.prototype.hasOwnProperty.call(o, key)) { const n = String(o[key] || "").trim(); return { name: n, tbd: !n }; } return { name: att.sub || "", tbd: false }; };
   const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];
   const hex32 = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+  // 改期：「按天設定」的人數是綁日期存的 → 跟著搬到新日期，不然新的日子沒有人數、還缺的日期停在舊的
+  //   裝台那幾天整組跟著第一天走；多加（或少掉）的天算在演出天；拆台那一列本來就跟著最後一天
+  function needShift(need, oldRows, newRows) {
+    if (!need || need.mode !== "day" || !need.days) return null;
+    const keys = (rs) => (rs || []).map(r => r.a).filter(isDayRow).map(ctKey);
+    const a = keys(oldRows), b = keys(newRows), days = need.days;
+    if (!a.length || !b.length || a.join() === b.join()) return null;
+    const kindOf = dayKinds(need, oldRows, isDayRow), dayRows = oldRows.filter(r => isDayRow(r.a));
+    let n = 0; while (n < dayRows.length && kindOf(dayRows[n]) === "裝台") n++;
+    const setup = a.slice(0, n).map(k => days[k]), show = a.slice(n).map(k => days[k]);
+    const next = Object.assign({}, days); a.forEach(k => delete next[k]);
+    b.forEach((k, i) => {
+      // 演出天從最後一天往回對；不夠的用第一個演出天（原本沒有演出天就用最後一個裝台天）
+      const j = show.length - (b.length - i);
+      const v = i < n ? setup[i] : show.length ? show[Math.max(0, j)] : setup[n - 1];
+      if (v !== undefined) next[k] = v;
+    });
+    return Object.assign({}, need, { days: next });
+  }
   window.__tdh = window.__tdh || {};
-  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needWithGap, offOf, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
+  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needWithGap, offOf, needMigrate, needShift, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
   // 內建常用場館：新使用者第一次建立資料時自動放進去（名稱, 地區）
   window.__tdh.BUILTIN_VENUES = [["ET實驗劇場", "雙北地區"], ["NT國家劇院", "雙北地區"], ["北藝中心_大劇院", "雙北地區"], ["北藝中心_球劇場", "雙北地區"], ["北藝中心_藍盒子", "雙北地區"], ["南村劇場", "雙北地區"], ["城市舞台", "雙北地區"], ["戲曲中心_多功能廳", "雙北地區"], ["戲曲中心_大表演廳", "雙北地區"], ["戲曲中心_小表演廳", "雙北地區"], ["水源劇場", "雙北地區"], ["空總劇場", "雙北地區"], ["華山烏梅劇場", "雙北地區"], ["萬座曉劇場", "雙北地區"], ["西門紅樓", "雙北地區"], ["親子劇場", "雙北地區"], ["遊心劇場", "雙北地區"], ["新竹縣政府文化局_實驗劇場", "桃竹苗地區"], ["新竹縣政府文化局_演藝廳", "桃竹苗地區"], ["桃園米倉劇場", "桃竹苗地區"], ["台中歌劇院_中劇院", "中部地區"], ["台中歌劇院_大劇場", "中部地區"], ["台中歌劇院_大劇院", "中部地區"], ["台中歌劇院_小劇場", "中部地區"], ["員林演藝廳", "中部地區"], ["台南原生劇場", "南部地區"], ["台南吳園", "南部地區"], ["大東文化中心演藝廳", "南部地區"], ["屏東演藝廳", "南部地區"], ["衛武營_戲劇院", "南部地區"], ["衛武營_繪景工廠", "南部地區"], ["屏東藝術館", "南部地區"], ["高雄中山堂", "南部地區"], ["宜蘭傳藝中心_蔣渭水演藝廳", "東部地區"], ["廣藝廳", ""]];
 })();
@@ -1838,7 +1857,11 @@
   // 整檔被拖到別的日期：第幾天排的人，跟著搬到新的第幾天；裝車、拆台、卸車照舊
   async function applyDates(id, s, e, l, oldS) {
     const st = T.store(); if (!st.getContent) return;
-    await st.update("cases", id, { "進場日期": { start: s, end: e > s ? e : null }, "裝車時間": l ? { start: l } : null });
+    const was = (await st.list("cases")).find(x => x.id === id) || {}, d0 = was["進場日期"] || {};
+    let need = null; try { need = JSON.parse(was["需要人數"] || "null"); } catch (x) {}
+    const rowsFor = (a, b) => T.callRows(a, b || a, "", (need || {}).skip, T.offOf(was)).map(q => ({ a: q[0] }));
+    const moved = d0.start ? T.needShift(need, rowsFor(d0.start, d0.end), rowsFor(s, e)) : null;
+    await st.update("cases", id, Object.assign({ "進場日期": { start: s, end: e > s ? e : null }, "裝車時間": l ? { start: l } : null }, moved ? { "需要人數": JSON.stringify(moved) } : {}));
     const ct = await st.getContent(id), key = T.ctKey, keep = {}, extra = [];
     const y0 = day(oldS).getFullYear();
     (ct.table || []).forEach(q => {
@@ -1858,6 +1881,7 @@
     if (keep["拆台"] && !rows.some(q => key(q[0]) === "拆台")) rows.push(["拆台", keep["拆台"]]);
     extra.forEach(q => rows.push(q));   // 新日期放不下、但排了人的列：留著自己決定
     await st.update("cases", id, { "內容": { notes: ct.notes, table: rows } });
+    if (moved && T.needSync) await T.needSync(id);
   }
 
   async function applyLoad(id, l, t, dayChanged = true) {
@@ -2690,7 +2714,7 @@
   .kv.ie:active,.kv.ie.on{background:var(--sel)}
   .bk-it{border-top:1px solid var(--line);padding:10px 0}.bk-h{font-size:14px;display:flex;gap:6px;align-items:baseline}.bk-h small{margin-left:auto;color:var(--muted)}
   .bk-rows{margin:6px 0 8px;font-size:13px;line-height:1.7}.bk-rows div{display:flex;gap:10px}.bk-rows span{flex:0 0 100px;color:var(--muted)}.bk-rows em{font-style:normal;flex:1}.bk-it .ak-done{margin-top:0;padding:9px;font-size:14px}
-  .kv.ie.ie-inl .pen{display:none}.ie-w{display:block}
+  .kv.ie.ie-inl .pen{display:none}.ie-w{display:block;position:relative}
   .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
   .kv.ie.ie-inl>b{min-width:0}
   .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:calc(100% + 11.5px);box-sizing:border-box;font:inherit;font-weight:500;line-height:1.6;color:var(--ink);background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:6px 10px;margin:-7.5px 0 -7.5px -11.5px;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden;height:calc(1.6em + 15px);text-align:left}
@@ -2937,11 +2961,13 @@
     if (o.caseId) { tab = "cases"; loadKind("cases").then(() => Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")])).then(() => edit("cases", o.caseId)).catch(() => list()); }
     else { list().then(() => { if (o.add) edit(tab, null); }); }
   }
+  let flushOpen = null, lastSave = Promise.resolve();   // 2026-12-18：離開前把開著的編輯框存完
   // 離開案子／名單頁。資料有改過就重新載入，回傳 true
   function close(nextTab) {
     if (!ov) return false;
+    if (flushOpen) { flushOpen(); flushOpen = null; }
     ov.remove(); ov = null; document.documentElement.style.overflow = ""; document.documentElement.classList.remove("tdh-lock");
-    if (dirty) { dirty = false; try { if (nextTab) localStorage.setItem("tdh.tab", nextTab); } catch (e) {} location.reload(); return true; }
+    if (dirty) { dirty = false; try { if (nextTab) localStorage.setItem("tdh.tab", nextTab); } catch (e) {} Promise.race([Promise.resolve(lastSave).catch(() => {}), new Promise(r => setTimeout(r, 6000))]).then(() => location.reload()); return true; }
     return false;
   }
   function busy(msg) { if (document.documentElement.classList.contains("tdh-ptr-on")) return; $("mgBody").innerHTML = `<div class="mg-empty">${esc(msg)}</div>`; const a = ov.querySelector(".mg-add"); if (a) a.remove(); }
@@ -3100,11 +3126,15 @@
   };
   const titleComboHtml = (id, cur) => `<div class="cb tc" data-cb="${id}"><input type="hidden" id="${id}" value="${esc(cur)}">
     <div class="cb-in"><input class="cb-q" value="${esc(cur)}" placeholder="選擇或輸入職稱" autocomplete="off" enterkeyhint="done"><button type="button" class="cb-x" aria-label="清除"${cur ? "" : " hidden"}>✕</button></div><div class="cb-list" hidden></div></div>`;
+  // 2026-12-18：下拉選單點開時畫面會往上捲（才不會被鍵盤擋住）；選完要捲回原本的位置
+  const cbScroller = (cb) => cb.closest("#mgScroll,.mg-dlg-b");
+  const cbMark = (cb) => { const sc = cbScroller(cb); if (sc && cb._y === undefined) cb._y = sc.scrollTop; };
+  const cbBack = (cb) => { clearTimeout(cb._up); const sc = cbScroller(cb), y = cb._y; if (!sc || y === undefined) return; cb._y = undefined; sc.scrollTop = y; setTimeout(() => { sc.scrollTop = y; }, 120); };   // 鍵盤收起來後再對一次
   function bindTitleCombo(root) {
     root.querySelectorAll(".cb.tc").forEach(cb => {
       const hid = cb.querySelector("input[type=hidden]"), q = cb.querySelector(".cb-q"), list = cb.querySelector(".cb-list"), x = cb.querySelector(".cb-x"); let comp = false;
       const commit = (t) => { if (t === hid.value) return; hid.value = t; x.hidden = !t; hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      const set = (t) => { q.value = t; list.hidden = true; commit(t); q.blur(); };
+      const set = (t) => { q.value = t; list.hidden = true; commit(t); q.blur(); cbBack(cb); };
       const draw = (all) => {
         const t = all ? "" : q.value.trim(), { used, rest } = titleOpts(), f = (a) => t ? a.filter(n => n.includes(t)) : a, u = f(used), r2 = f(rest).slice(0, 8);
         const row = (n) => `<button type="button" class="cb-it${n === hid.value ? " on" : ""}" data-t="${esc(n)}">${esc(n)}${n === hid.value ? "<i>✓</i>" : ""}</button>`;
@@ -3113,7 +3143,7 @@
         list.hidden = false;
         list.querySelectorAll("[data-t],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => set(b.dataset.new || b.dataset.t); });
       };
-      q.addEventListener("focus", () => { q.select(); draw(true); });
+      q.addEventListener("focus", () => { cbMark(cb); q.select(); draw(true); });
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
@@ -3364,17 +3394,25 @@
     const body = $("mgBody");
     // 自動存的欄位（還缺）：點了就存，不用按儲存；關掉時重畫一次
     let autoT = null, autoP = null, autoDirty = false;
-    const autoSave = (box, spec) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; autoP = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => { if (x && x.cancel) { keepScroll = true; reBoard && reBoard(); } else if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); }, 350); };
+    // 2026-12-18：編輯框開著時不重畫整頁（不然會被收起來、鍵盤掉下去），等全部按「完成」收起來再畫
+    const rec = (data[kind] || []).find(x => x.id === id);
+    const editing = () => !!body.querySelector(".ie-ed.open, .kv.ie.ie-inl");
+    let pending = false;
+    const redraw = () => { if (editing()) { pending = true; return; } pending = false; keepScroll = true; reBoard && reBoard(); };
+    const keepNew = (spec, vals) => { if (rec && !spec.save) Object.assign(rec, vals); };   // 重畫前再打開同一格，要看到剛改的值
+    const autoSave = (box, spec, wait = 350) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; keepNew(spec, vals); autoP = lastSave = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => { if (x && x.cancel) { keepScroll = true; reBoard && reBoard(); } else if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); }, wait); };
     const isAuto = (spec) => !!spec && !spec.manual;   // 2026-12-03：所有編輯都自動存（改完、點別的地方或按完成就存）
     const flushAuto = async () => {
       const open = body.querySelector(".ie-ed.open, .kv.ie.ie-inl"), key = open && (open.dataset.ied || open.dataset.ie), spec = key && IE[key];
-      if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; autoP = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
-      if (!autoDirty && !ndReboard) return; autoDirty = false; ndReboard = false;
+      if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; keepNew(spec, vals); autoP = lastSave = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
+      if (!autoDirty && !ndReboard && !pending) return; autoDirty = false; ndReboard = false;
       let cx = false; try { await autoP; } catch (x) { cx = !!(x && x.cancel); }
-      await loadKind(kind, true); if (T.toast && !cx) T.toast("已自動儲存"); keepScroll = true; reBoard && reBoard();
+      await loadKind(kind, true); if (T.toast && !cx) T.toast("已自動儲存"); redraw();
     };
+    flushOpen = () => { if (editing()) flushAuto().catch(() => {}); };
     const closeAll = () => { flushAuto(); const ae = document.activeElement; if (ae && ae.closest && ae.closest(".ie-ed,.ie-inl")) ae.blur();   /* 關掉編輯框時把游標拿掉：iPhone 會一直以為還在填欄位，跳出密碼自動填寫 */
-      body.querySelectorAll(".kv.ie.ie-inl").forEach(x => { x.classList.remove("ie-inl", "on"); const b0 = x.querySelector(":scope > b"); if (b0 && x._prev !== undefined) { b0.innerHTML = x._prev; x._prev = undefined; } });
+      body.querySelectorAll(".kv.ie.ie-inl").forEach(x => { x.classList.remove("ie-inl", "on"); const b0 = x.querySelector(":scope > b"); const f = x.querySelector("input,textarea,select"), now = f ? (f.tagName === "SELECT" ? (f.value ? f.options[f.selectedIndex].text : "") : f.value.trim()) : "";
+        if (b0 && x._prev !== undefined) { if (f && JSON.stringify(now) !== x._first) b0.textContent = now || "點一下填寫"; else b0.innerHTML = x._prev; x._prev = undefined; } });
       body.querySelectorAll(".ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!x.classList.contains("open")) x.firstElementChild.innerHTML = ""; }, 300); }); };
     body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
       if (e.target.closest("a")) return;
@@ -3382,7 +3420,7 @@
       const key = row.dataset.ie, spec = IE[key], box = body.querySelector(`[data-ied="${key}"]`);
       // 2026-12-03：勾選型的欄位（前一天裝車）：點了直接存，不開編輯框
       if (spec.toggle) { if (row.dataset.busy) return; row.dataset.busy = 1; closeAll(); row.querySelector(".nd-chk").classList.toggle("on"); if (T.haptic) T.haptic();
-        Promise.resolve(spec.toggle()).then(async () => { dirty = true; await loadKind(kind, true); if (T.toast) T.toast("已儲存"); keepScroll = true; reBoard && reBoard(); }).catch(x => { delete row.dataset.busy; row.querySelector(".nd-chk").classList.toggle("on"); if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); return; }
+        Promise.resolve(spec.toggle()).then(async () => { dirty = true; await loadKind(kind, true); if (T.toast) T.toast("已儲存"); redraw(); }).catch(x => { delete row.dataset.busy; row.querySelector(".nd-chk").classList.toggle("on"); if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); return; }
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
       const html0 = spec.editor(), lone = !spec.bind && isAuto(spec) && /^\s*(?:<label>[^<]*)?(<(?:input|textarea|select)\b[\s\S]*?(?:<\/textarea>|<\/select>|>))\s*(?:<\/label>)?\s*$/.exec(html0);
@@ -3391,12 +3429,13 @@
         const f0 = b0.querySelector("input,textarea,select");
         try { row.dataset.saved = JSON.stringify(spec.read(row)); } catch (x) {}
         f0.addEventListener("change", () => autoSave(row, spec));
+        row._first = JSON.stringify(f0.tagName === "SELECT" ? (f0.value ? f0.options[f0.selectedIndex].text : "") : f0.value.trim());
         if (f0.tagName !== "SELECT") {   // 右邊的叉叉：一鍵清空
           const w0 = document.createElement("span"); w0.className = "ie-w"; f0.parentNode.insertBefore(w0, f0); w0.appendChild(f0);
           const x0 = document.createElement("button"); x0.type = "button"; x0.className = "ie-clr"; x0.setAttribute("aria-label", "清除"); x0.innerHTML = "&times;"; w0.appendChild(x0);
           const sync0 = () => { x0.style.display = f0.value ? "" : "none"; }; sync0(); f0.addEventListener("input", sync0); f0.addEventListener("change", sync0);
           x0.addEventListener("pointerdown", (ev) => ev.preventDefault());   // 不要讓輸入框失去焦點（iPhone 鍵盤才不會收起來）
-          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); if (/^(time|date)$/.test(f0.type)) { f0.blur(); closeAll(); } else f0.focus(); });   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）
+          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); if (/^(time|date)$/.test(f0.type)) { f0.blur(); closeAll(); } else f0.focus(); });   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）
         }
         if (f0.tagName === "TEXTAREA") { f0.rows = 1; const fit = () => { f0.style.height = "auto"; f0.style.height = (f0.scrollHeight + 3) + "px"; }; f0.addEventListener("input", fit); fit(); }
         else f0.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); });
@@ -3412,7 +3451,7 @@
         inn.addEventListener("click", () => autoSave(box, spec));   // 按鈕、選項點了就存
         inn.addEventListener("change", () => autoSave(box, spec));   // 打字的欄位：離開欄位（或選好）才存，不會打一半就存
         box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); })); }
-      box.querySelector("[data-x]").onclick = closeAll;
+      box.querySelector("[data-x]").onclick = () => { box.querySelectorAll(".cb").forEach(cbBack); closeAll(); };
       if (isAuto(spec)) return;
       box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) box.querySelector("[data-ok]").click(); }));
       box.querySelector("[data-ok]").onclick = async () => {
@@ -3506,8 +3545,8 @@
         list.querySelectorAll("[data-id],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault();
           b.onclick = () => b.dataset.new ? pick("__new:" + b.dataset.new, b.dataset.new, true) : pick(b.dataset.id, b.textContent.replace("✓", "")); });
       };
-      const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      q.addEventListener("focus", () => { q.select(); draw(); setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
+      const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); cbBack(cb); };
+      q.addEventListener("focus", () => { cbMark(cb); q.select(); draw(); clearTimeout(cb._up); cb._up = setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
@@ -3866,7 +3905,12 @@
       const have = new Set(rows.map(q => lab(q.a)));
       const offK = new Set(off.map(o => lab(`${+o.slice(5, 7)}/${+o.slice(8, 10)}`)));
       ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a)) && !offK.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著（自訂不去的那幾天直接拿掉）
+      const d0 = r["進場日期"] || {};
+      const before = d0.start ? T.callRows(d0.start, d0.end || d0.start, (r["裝車時間"] || {}).start, (needOf(r) || {}).skip, T.offOf(r)).map(q => ({ a: q[0] })) : [];
+      const moved = T.needShift(needOf(r), before, T.callRows(dd.start, dd.end || dd.start, ll.start, (needOf(r) || {}).skip, off).map(q => ({ a: q[0] })));
+      if (moved) { const nj = JSON.stringify(moved); await store().update("cases", id, { "需要人數": nj }); r["需要人數"] = nj; }
       ct.rows = rows; await saveCT(id, "改進場日期"); await needSync(id);
+      if (moved && T.toast) T.toast("人力需求跟著新日期調整了，看一下對不對");
     };
     const loadMain = !!ld.start || !!r["裝車地點"];
     const lt = String(r["裝車時刻"] || "");   // 裝車幾點（可以從日曆改）
@@ -4432,7 +4476,7 @@
 
   // 往下拉重新整理：清掉這頁的資料重新向雲端讀
   T.manageRefresh = async () => {
-    if (!ov || ov.querySelector(".mg-modal") || $("mgCancel")) return false;
+    if (!ov || ov.querySelector(".mg-modal") || $("mgCancel") || ov.querySelector(".ie-ed.open, .kv.ie.ie-inl")) return false;   // 編輯中不重新整理
     const kinds = Object.keys(data); data = {}; fields = {};
     if (reBoard) { busy("換景中，請稍候…"); try { await Promise.all(kinds.map(k => loadKind(k, true))); } catch (e) { fail(e); return true; } reBoard(); }
     else { await Promise.all(kinds.filter(k => k !== tab).map(k => loadKind(k, true).catch(() => {}))); await list(true); }
@@ -5670,7 +5714,7 @@
   const CLICK = [
     ["#tsMake", () => ["timesheet_clicked", { format: "gsheet" }]],
     ["#tsXlsx", () => ["timesheet_clicked", { format: "excel" }]],
-    ["#copy", () => ["call_message_copied", { cards_count: selCount() }]],
+    ["#mpCopy", () => ["call_message_copied", { cards_count: selCount() }]],
     ["#mineCopy", () => ["my_detail_copied", {}]],
     ["#mineShot, #shotCrew, #shotTax", (el) => ["screenshot_taken", { from: el.id }]],
     ["#drComm, #tdhComm", (el) => ["feedback_clicked", { from: el.id }]],
@@ -7082,6 +7126,10 @@
   const css = document.createElement("style");
   css.textContent = `
   .ak-ov{overscroll-behavior:contain}
+  .mp-ta{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.6;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:none;overflow:hidden}
+  .mp-reset{display:block;margin-left:auto;border:0;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:700;padding:8px 2px;cursor:pointer}
+  .mp-ask{margin-top:8px;width:100%;border:0;border-radius:14px;padding:12px;font:inherit;font-size:15px;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer}
+  body:has(.mp-ta) .tdh-toast{top:calc(env(safe-area-inset-top) + 16px)!important;bottom:auto!important}
   .ak-ov .ak-body{overscroll-behavior:contain}
   .ak-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}
   .ak-ov.in{background:rgba(0,0,0,.45)}
@@ -7321,12 +7369,33 @@
     }
   }
 
-  // Call 人頁：複製後跳出「要問誰？」；卡片重畫時補上進度列
-  document.addEventListener("click", (e) => {
-    if (!on() || !e.target.closest || !e.target.closest("#copy")) return;
+  // 複製前預覽：可以改字（只用這一次），複製後自己決定要不要記錄問了誰
+  async function copyOut(text, ta) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    ta.focus(); ta.select(); try { return document.execCommand("copy"); } catch (e) { return false; }
+  }
+  function preview(text) {
     const ids = [...document.querySelectorAll("#list .card.sel")].map(c => idOfUrl(c.dataset.url)).filter(Boolean);
-    if (ids.length) setTimeout(() => pick(ids), 450);
-  }, true);
+    const s = sheet("確認訊息", "點文字就能改，只影響這次複製");
+    s.body.innerHTML = `<textarea class="mp-ta" aria-label="要複製的訊息"></textarea><button type="button" class="mp-reset" hidden>還原原本文字</button>`;
+    const ta = s.body.querySelector("textarea"), reset = s.body.querySelector(".mp-reset"), main = s.ov.querySelector(".ak-done");
+    ta.value = text; main.id = "mpCopy"; main.textContent = "複製訊息";
+    const fit = () => { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 4) + "px"; };
+    let ask = null;
+    const changed = () => { reset.hidden = ta.value === text; main.textContent = "複製訊息"; fit(); };
+    ta.oninput = changed; reset.onclick = () => { ta.value = text; changed(); }; fit();
+    main.onclick = async () => {
+      if (T.haptic) T.haptic();
+      if (!(await copyOut(ta.value, ta))) { T.toast && T.toast("複製失敗，請長按文字自己拷貝"); return; }
+      ta.blur(); main.textContent = "已複製"; T.toast && T.toast("已複製，去聊天室貼上吧");
+      if (on() && ids.length && !ask) {
+        ask = document.createElement("button"); ask.type = "button"; ask.className = "mp-ask"; ask.textContent = "記錄問了誰";
+        ask.onclick = () => { s.close(); setTimeout(() => pick(ids), 300); };
+        main.insertAdjacentElement("afterend", ask);
+      }
+    };
+  }
+  T.msgPreview = preview;
   document.addEventListener("DOMContentLoaded", () => {
     const list = document.getElementById("list");
     if (list) new MutationObserver(() => { if (!document.querySelector("#list .card .ak-row") || [...document.querySelectorAll("#list .card")].some(c => !c.querySelector(".ak-row"))) decorate(); }).observe(list, { childList: true });
@@ -7821,7 +7890,138 @@
     raf = requestAnimationFrame(frame);
   }
 
-  T.energy = { punched, more };
+  // ===== 結案慶祝：案子最後一天打卡完成 → 全螢幕拉炮、冠軍彩帶、恭喜文字 =====
+  const CELE = ["#ffd23f", "#ff5d73", "#2fae78", "#4aa3ff", "#d65bd6", "#ffffff", "#ff9f1c", "#7bdff2"];
+  let cele = null;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  async function finale(info) {
+    try {
+      if (!T.isOwner || !(await T.isOwner())) return;
+      setTimeout(() => celebrate(info), 2600);   // 等今天打卡的粒子動畫跑完
+    } catch (e) { console.warn(e); }
+  }
+
+  function celebrate(info) {
+    if (cele) cele.close();
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.getElementById("tdhCeleCss")) {
+      const s = document.createElement("style"); s.id = "tdhCeleCss";
+      s.textContent = `@keyframes tdhCeleIn{0%{opacity:0;transform:scale(.4) translateY(30px)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+        @keyframes tdhCeleShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+        @keyframes tdhCeleUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+        #tdhCele .tx{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;padding:0 24px;pointer-events:none;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+        #tdhCele .t1{font-size:15px;font-weight:700;letter-spacing:.08em;opacity:0;animation:tdhCeleUp .6s .5s forwards}
+        #tdhCele .t2{font-size:min(72px,calc((100vw - 48px) / 6.6));white-space:nowrap;font-weight:900;line-height:1.15;margin:8px 0;background:linear-gradient(100deg,#ffe27a,#fff6c9,#ffc93c,#fff6c9,#ffe27a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 3px 14px rgba(0,0,0,.4));opacity:0;animation:tdhCeleIn .9s cubic-bezier(.2,.9,.3,1.2) .35s forwards,tdhCeleShine 3s linear 1.2s infinite}
+        #tdhCele .t3{font-size:18px;font-weight:700;opacity:0;animation:tdhCeleUp .6s 1.1s forwards}
+        #tdhCele .t4{font-size:13px;opacity:0;margin-top:14px;animation:tdhCeleUp .6s 1.5s forwards;color:rgba(255,255,255,.88)}
+        #tdhCele .hint{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;font-size:14px;color:rgba(255,255,255,.85);opacity:0;pointer-events:none;transition:opacity .6s}`;
+      document.head.appendChild(s);
+    }
+    const ov = document.createElement("div"); ov.id = "tdhCele";
+    ov.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;background:rgba(14,12,30,0);transition:background .6s,opacity .6s;touch-action:manipulation";
+    const cv = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+    const tx = document.createElement("div"); tx.className = "tx";
+    const mk = (c, t) => { const e = document.createElement("div"); e.className = c; e.textContent = t; tx.appendChild(e); };
+    mk("t1", info.name || "");
+    mk("t2", "恭喜完成！！");
+    mk("t3", "這一檔辛苦了，你是最棒的");
+    if (info.days || info.seg) mk("t4", `共 ${info.days} 天・累積 ${fmt(info.seg)} 段`);
+    const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "點一下畫面關閉";
+    ov.append(cv, tx, hint); document.body.appendChild(ov);
+    requestAnimationFrame(() => { ov.style.background = "rgba(14,12,30,.62)"; });
+
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    let raf = 0, closed = false, t0 = null, last = 0, canClose = false;
+    const conf = [], stream = [], sparks = [], rings = [];
+    const buzz = () => { try { T.haptic && T.haptic(); } catch (e) {} };
+
+    // 一發拉炮：從 (x,y) 朝 ang（弧度）射出彩紙、冠軍彩帶、火花
+    const fire = (x, y, ang, n, ribbons, power) => {
+      rings.push({ x, y, t: 0 });
+      for (let i = 0; i < 12; i++) { const a = ang + rnd(-.9, .9), v = rnd(200, 520); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(.35, .7), c: CELE[i % CELE.length] }); }
+      for (let i = 0; i < n; i++) {
+        const a = ang + rnd(-.42, .42), v = rnd(700, 1500) * power;
+        conf.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: rnd(6, 11), h: rnd(9, 16), rot: rnd(0, 6.3), vr: rnd(-9, 9), fl: rnd(0, 6.3), vf: rnd(5, 12), c: CELE[(Math.random() * CELE.length) | 0], ph: rnd(0, 6.3) });
+      }
+      for (let i = 0; i < ribbons; i++) {
+        const a = ang + rnd(-.38, .38), v = rnd(900, 1500) * power;
+        stream.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, tr: [], c: i % 3 === 0 ? "#ffd23f" : CELE[(Math.random() * 5) | 0], w: rnd(5, 9), amp: rnd(5, 11), ph: rnd(0, 6.3), acc: 0, dead: 0, max: 46 });
+      }
+      buzz();
+    };
+    const left = () => [0, H], right = () => [W, H], midL = () => [0, H * .55], midR = () => [W, H * .55];
+    const up = (side) => side ? -Math.PI + rnd(.95, 1.15) : -rnd(.95, 1.15);   // 左下往右上／右下往左上
+    // 發射時間表（秒）：一發比一發大，最後一發全場
+    const plan = calm ? [] : [
+      [.15, () => { fire(0, H, -1.05, 70, 5, 1); fire(W, H, -Math.PI + 1.05, 70, 5, 1); }],
+      [1.0, () => { fire(0, H * .55, -.45, 50, 0, 1); fire(W, H * .55, -Math.PI + .45, 50, 0, 1); }],
+      [1.9, () => { fire(0, H, -1.0, 90, 0, 1.1); fire(W, H, -Math.PI + 1.0, 90, 0, 1.1); }],
+      [2.9, () => { fire(0, H * .4, -.25, 60, 0, 1.1); fire(W, H * .4, -Math.PI + .25, 60, 0, 1.1); fire(W / 2, H, -Math.PI / 2, 80, 0, 1.2); }],
+      [4.0, () => { fire(0, H, -.95, 150, 7, 1.3); fire(W, H, -Math.PI + .95, 150, 7, 1.3); fire(W / 2, H, -Math.PI / 2, 120, 0, 1.3); }],
+    ];
+    let pi = 0, rain = 0;
+
+    const close = () => {
+      if (closed) return; closed = true; cancelAnimationFrame(raf); cele = null;
+      ov.style.opacity = "0"; ov.style.background = "rgba(14,12,30,0)"; setTimeout(() => ov.remove(), 650);
+    };
+    cele = { close };
+    ov.onclick = () => { if (canClose) close(); };
+    setTimeout(() => { canClose = true; }, 1000);
+    setTimeout(() => { hint.style.opacity = "1"; }, 3500);
+    setTimeout(close, 20000);
+
+    const frame = (now) => {
+      if (closed) return;
+      if (t0 === null) { t0 = last = now; }
+      const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+      while (pi < plan.length && t >= plan[pi][0]) plan[pi++][1]();
+      if (!calm && t > 2.2 && t < 7.5) { rain += dt * 70; while (rain >= 1) { rain--; conf.push({ x: rnd(0, W), y: -14, vx: rnd(-40, 40), vy: rnd(60, 200), w: rnd(6, 10), h: rnd(9, 15), rot: rnd(0, 6.3), vr: rnd(-6, 6), fl: rnd(0, 6.3), vf: rnd(4, 9), c: CELE[(Math.random() * CELE.length) | 0], ph: rnd(0, 6.3) }); } }
+
+      g.clearRect(0, 0, W, H);
+      // 彩帶：頭沿拋物線飛，身後拖出一條左右擺動的長帶
+      for (const s of stream) {
+        if (!s.dead) {
+          s.vy += 760 * dt; const k = Math.exp(-.9 * dt); s.vx *= k; s.vy *= k; s.x += s.vx * dt; s.y += s.vy * dt;
+          s.acc += dt; while (s.acc >= .016) { s.acc -= .016; s.tr.push([s.x, s.y]); if (s.tr.length > s.max) s.tr.shift(); }
+          if (s.y > H + 60 || s.x < -80 || s.x > W + 80) s.dead = 1;
+        } else { s.acc += dt; while (s.acc >= .016) { s.acc -= .016; s.tr.shift(); } }
+        if (s.tr.length < 3) continue;
+        g.strokeStyle = s.c; g.lineCap = "round"; g.lineJoin = "round";
+        const n = s.tr.length;
+        for (let i = 1; i < n; i++) {   // 越靠尾巴越細
+          const a = s.tr[i - 1], b = s.tr[i], f = i / n, w1 = Math.sin(t * 9 + s.ph + i * .35) * s.amp * f, w2 = Math.sin(t * 9 + s.ph + (i + 1) * .35) * s.amp * f;
+          g.lineWidth = s.w * (.25 + .75 * f); g.beginPath(); g.moveTo(a[0] + w1, a[1] + w1 * .6); g.lineTo(b[0] + w2, b[1] + w2 * .6); g.stroke();
+        }
+      }
+      for (let i = stream.length - 1; i >= 0; i--) if (stream[i].dead && stream[i].tr.length < 3) stream.splice(i, 1);
+      // 彩紙
+      for (let i = conf.length - 1; i >= 0; i--) {
+        const p = conf[i];
+        p.vy += 520 * dt; const k = Math.exp(-1.8 * dt); p.vx *= k; p.vy *= k;
+        p.x += (p.vx + Math.sin(t * 4 + p.ph) * 34) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.fl += p.vf * dt;
+        if (p.y > H + 30) { conf.splice(i, 1); continue; }
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.fl)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+      }
+      // 火花與砲口圓環
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const q = sparks[i]; q.life += dt; if (q.life > q.max) { sparks.splice(i, 1); continue; }
+        q.vy += 300 * dt; q.x += q.vx * dt; q.y += q.vy * dt; g.globalAlpha = 1 - q.life / q.max; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, 3, 0, 6.3); g.fill();
+      }
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i]; r.t += dt; if (r.t > .45) { rings.splice(i, 1); continue; }
+        const u = r.t / .45; g.globalAlpha = 1 - u; g.strokeStyle = "#fff3b0"; g.lineWidth = 5 * (1 - u) + 1; g.beginPath(); g.arc(r.x, r.y, 12 + out(u) * 110, 0, 6.3); g.stroke();
+      }
+      g.globalAlpha = 1;
+
+      if (t < 9 || conf.length || stream.length || sparks.length) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
+  T.energy = { punched, more, finale, celebrate };
 })();
 
 </script>
@@ -8098,7 +8298,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const n = selected.size;
     $("count").innerHTML = n ? `已選 <b>${n}</b> 則` : "點卡片勾選";
     $("copy").disabled = !n;
-    $("copy").textContent = n ? `複製 ${n} 則訊息` : "先勾選案子";   // 2026-12-02：按鈕跟著狀態說下一步
+    $("copy").textContent = n ? `預覽 ${n} 則訊息` : "先勾選案子";   // 2026-12-02：按鈕跟著狀態說下一步
     $("clear").hidden = !n;
     $("findBar").classList.toggle("has-sel", !!n);   // 2026-12-02：有勾選時顯示「取消選取」、沒勾選時顯示「全選」
     const allOn = shown.length && shown.every(i => selected.has(i.key));
@@ -8521,7 +8721,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   $("copy").addEventListener("click", () => {
     const chosen = items.filter(i => selected.has(i.key));
     if (!chosen.length) return;
-    copyText(chosen.map(i => i.text).join("\n\n──────────\n\n"), `已複製 ${chosen.length} 則`);
+    window.__tdh.msgPreview(chosen.map(i => i.text).join("\n\n──────────\n\n"));   // 2026-12-18：先預覽、可改，再複製
   });
   $("all").addEventListener("click", () => {
     const shown = items.filter(i => filter === "all" || i.kind === filter);
@@ -9213,7 +9413,17 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     };
 
     const totalSeg = () => rec.days.reduce((s, x) => s + (tdSeg(x) || 0), 0) + (c.prepSeg || 0);
-    const cheer = (d, i, wasEmpty, from) => { if (wasEmpty && tdSeg(d) !== null && +d.date === +todayD() && window.__tdh.energy) window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i); };
+    const cheer = (d, i, wasEmpty, from) => { if (wasEmpty && tdSeg(d) !== null && +d.date === +todayD() && window.__tdh.energy) window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i);
+      finale(d, wasEmpty); };
+    // 案子最後一天打卡完成：全螢幕慶祝（每個案子只放一次）
+    const finale = (d, wasEmpty) => {
+      try {
+        if (!wasEmpty || tdSeg(d) === null || d.off || d !== rec.days[rec.days.length - 1] || +d.date > +todayD() || !window.__tdh.energy) return;
+        // 測試期間：不限制只放一次，每次最後一天打卡完成都會放
+        const done = rec.days.filter(x => x.stage !== "裝車" && tdSeg(x) !== null).length;
+        window.__tdh.energy.finale({ name: showName(c), days: done, seg: totalSeg() });
+      } catch (e) {}
+    };
     // 之後每多選一次誤餐（段數變多）再來一次，一次比一次華麗
     const extra = (d, i, from) => { const to = totalSeg(); if (to > from && tdSeg(d) !== null && +d.date === +todayD() && window.__tdh.energy) window.__tdh.energy.more(i, from, to, c.id + ":" + i); };
     document.querySelectorAll(".day").forEach(el => {

@@ -176,5 +176,136 @@
     raf = requestAnimationFrame(frame);
   }
 
-  T.energy = { punched, more };
+  // ===== 結案慶祝：案子最後一天打卡完成 → 全螢幕拉炮、冠軍彩帶、恭喜文字 =====
+  const CELE = ["#ffd23f", "#ff5d73", "#2fae78", "#4aa3ff", "#d65bd6", "#ffffff", "#ff9f1c", "#7bdff2"];
+  let cele = null;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  async function finale(info) {
+    try {
+      if (!T.isOwner || !(await T.isOwner())) return;
+      setTimeout(() => celebrate(info), 2600);   // 等今天打卡的粒子動畫跑完
+    } catch (e) { console.warn(e); }
+  }
+
+  function celebrate(info) {
+    if (cele) cele.close();
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.getElementById("tdhCeleCss")) {
+      const s = document.createElement("style"); s.id = "tdhCeleCss";
+      s.textContent = `@keyframes tdhCeleIn{0%{opacity:0;transform:scale(.4) translateY(30px)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+        @keyframes tdhCeleShine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+        @keyframes tdhCeleUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+        #tdhCele .tx{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;padding:0 24px;pointer-events:none;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+        #tdhCele .t1{font-size:15px;font-weight:700;letter-spacing:.08em;opacity:0;animation:tdhCeleUp .6s .5s forwards}
+        #tdhCele .t2{font-size:min(72px,calc((100vw - 48px) / 6.6));white-space:nowrap;font-weight:900;line-height:1.15;margin:8px 0;background:linear-gradient(100deg,#ffe27a,#fff6c9,#ffc93c,#fff6c9,#ffe27a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 3px 14px rgba(0,0,0,.4));opacity:0;animation:tdhCeleIn .9s cubic-bezier(.2,.9,.3,1.2) .35s forwards,tdhCeleShine 3s linear 1.2s infinite}
+        #tdhCele .t3{font-size:18px;font-weight:700;opacity:0;animation:tdhCeleUp .6s 1.1s forwards}
+        #tdhCele .t4{font-size:13px;opacity:0;margin-top:14px;animation:tdhCeleUp .6s 1.5s forwards;color:rgba(255,255,255,.88)}
+        #tdhCele .hint{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;font-size:14px;color:rgba(255,255,255,.85);opacity:0;pointer-events:none;transition:opacity .6s}`;
+      document.head.appendChild(s);
+    }
+    const ov = document.createElement("div"); ov.id = "tdhCele";
+    ov.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:9500;background:rgba(14,12,30,0);transition:background .6s,opacity .6s;touch-action:manipulation";
+    const cv = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+    const tx = document.createElement("div"); tx.className = "tx";
+    const mk = (c, t) => { const e = document.createElement("div"); e.className = c; e.textContent = t; tx.appendChild(e); };
+    mk("t1", info.name || "");
+    mk("t2", "恭喜完成！！");
+    mk("t3", "這一檔辛苦了，你是最棒的");
+    if (info.days || info.seg) mk("t4", `共 ${info.days} 天・累積 ${fmt(info.seg)} 段`);
+    const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "點一下畫面關閉";
+    ov.append(cv, tx, hint); document.body.appendChild(ov);
+    requestAnimationFrame(() => { ov.style.background = "rgba(14,12,30,.62)"; });
+
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    let raf = 0, closed = false, t0 = null, last = 0, canClose = false;
+    const conf = [], stream = [], sparks = [], rings = [];
+    const buzz = () => { try { T.haptic && T.haptic(); } catch (e) {} };
+
+    // 一發拉炮：從 (x,y) 朝 ang（弧度）射出彩紙、冠軍彩帶、火花
+    const fire = (x, y, ang, n, ribbons, power) => {
+      rings.push({ x, y, t: 0 });
+      for (let i = 0; i < 12; i++) { const a = ang + rnd(-.9, .9), v = rnd(200, 520); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rnd(.35, .7), c: CELE[i % CELE.length] }); }
+      for (let i = 0; i < n; i++) {
+        const a = ang + rnd(-.42, .42), v = rnd(700, 1500) * power;
+        conf.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: rnd(6, 11), h: rnd(9, 16), rot: rnd(0, 6.3), vr: rnd(-9, 9), fl: rnd(0, 6.3), vf: rnd(5, 12), c: CELE[(Math.random() * CELE.length) | 0], ph: rnd(0, 6.3) });
+      }
+      for (let i = 0; i < ribbons; i++) {
+        const a = ang + rnd(-.38, .38), v = rnd(900, 1500) * power;
+        stream.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, tr: [], c: i % 3 === 0 ? "#ffd23f" : CELE[(Math.random() * 5) | 0], w: rnd(5, 9), amp: rnd(5, 11), ph: rnd(0, 6.3), acc: 0, dead: 0, max: 46 });
+      }
+      buzz();
+    };
+    const left = () => [0, H], right = () => [W, H], midL = () => [0, H * .55], midR = () => [W, H * .55];
+    const up = (side) => side ? -Math.PI + rnd(.95, 1.15) : -rnd(.95, 1.15);   // 左下往右上／右下往左上
+    // 發射時間表（秒）：一發比一發大，最後一發全場
+    const plan = calm ? [] : [
+      [.15, () => { fire(0, H, -1.05, 70, 5, 1); fire(W, H, -Math.PI + 1.05, 70, 5, 1); }],
+      [1.0, () => { fire(0, H * .55, -.45, 50, 0, 1); fire(W, H * .55, -Math.PI + .45, 50, 0, 1); }],
+      [1.9, () => { fire(0, H, -1.0, 90, 0, 1.1); fire(W, H, -Math.PI + 1.0, 90, 0, 1.1); }],
+      [2.9, () => { fire(0, H * .4, -.25, 60, 0, 1.1); fire(W, H * .4, -Math.PI + .25, 60, 0, 1.1); fire(W / 2, H, -Math.PI / 2, 80, 0, 1.2); }],
+      [4.0, () => { fire(0, H, -.95, 150, 7, 1.3); fire(W, H, -Math.PI + .95, 150, 7, 1.3); fire(W / 2, H, -Math.PI / 2, 120, 0, 1.3); }],
+    ];
+    let pi = 0, rain = 0;
+
+    const close = () => {
+      if (closed) return; closed = true; cancelAnimationFrame(raf); cele = null;
+      ov.style.opacity = "0"; ov.style.background = "rgba(14,12,30,0)"; setTimeout(() => ov.remove(), 650);
+    };
+    cele = { close };
+    ov.onclick = () => { if (canClose) close(); };
+    setTimeout(() => { canClose = true; }, 1000);
+    setTimeout(() => { hint.style.opacity = "1"; }, 3500);
+    setTimeout(close, 20000);
+
+    const frame = (now) => {
+      if (closed) return;
+      if (t0 === null) { t0 = last = now; }
+      const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+      while (pi < plan.length && t >= plan[pi][0]) plan[pi++][1]();
+      if (!calm && t > 2.2 && t < 7.5) { rain += dt * 70; while (rain >= 1) { rain--; conf.push({ x: rnd(0, W), y: -14, vx: rnd(-40, 40), vy: rnd(60, 200), w: rnd(6, 10), h: rnd(9, 15), rot: rnd(0, 6.3), vr: rnd(-6, 6), fl: rnd(0, 6.3), vf: rnd(4, 9), c: CELE[(Math.random() * CELE.length) | 0], ph: rnd(0, 6.3) }); } }
+
+      g.clearRect(0, 0, W, H);
+      // 彩帶：頭沿拋物線飛，身後拖出一條左右擺動的長帶
+      for (const s of stream) {
+        if (!s.dead) {
+          s.vy += 760 * dt; const k = Math.exp(-.9 * dt); s.vx *= k; s.vy *= k; s.x += s.vx * dt; s.y += s.vy * dt;
+          s.acc += dt; while (s.acc >= .016) { s.acc -= .016; s.tr.push([s.x, s.y]); if (s.tr.length > s.max) s.tr.shift(); }
+          if (s.y > H + 60 || s.x < -80 || s.x > W + 80) s.dead = 1;
+        } else { s.acc += dt; while (s.acc >= .016) { s.acc -= .016; s.tr.shift(); } }
+        if (s.tr.length < 3) continue;
+        g.strokeStyle = s.c; g.lineCap = "round"; g.lineJoin = "round";
+        const n = s.tr.length;
+        for (let i = 1; i < n; i++) {   // 越靠尾巴越細
+          const a = s.tr[i - 1], b = s.tr[i], f = i / n, w1 = Math.sin(t * 9 + s.ph + i * .35) * s.amp * f, w2 = Math.sin(t * 9 + s.ph + (i + 1) * .35) * s.amp * f;
+          g.lineWidth = s.w * (.25 + .75 * f); g.beginPath(); g.moveTo(a[0] + w1, a[1] + w1 * .6); g.lineTo(b[0] + w2, b[1] + w2 * .6); g.stroke();
+        }
+      }
+      for (let i = stream.length - 1; i >= 0; i--) if (stream[i].dead && stream[i].tr.length < 3) stream.splice(i, 1);
+      // 彩紙
+      for (let i = conf.length - 1; i >= 0; i--) {
+        const p = conf[i];
+        p.vy += 520 * dt; const k = Math.exp(-1.8 * dt); p.vx *= k; p.vy *= k;
+        p.x += (p.vx + Math.sin(t * 4 + p.ph) * 34) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.fl += p.vf * dt;
+        if (p.y > H + 30) { conf.splice(i, 1); continue; }
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.fl)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+      }
+      // 火花與砲口圓環
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const q = sparks[i]; q.life += dt; if (q.life > q.max) { sparks.splice(i, 1); continue; }
+        q.vy += 300 * dt; q.x += q.vx * dt; q.y += q.vy * dt; g.globalAlpha = 1 - q.life / q.max; g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, 3, 0, 6.3); g.fill();
+      }
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i]; r.t += dt; if (r.t > .45) { rings.splice(i, 1); continue; }
+        const u = r.t / .45; g.globalAlpha = 1 - u; g.strokeStyle = "#fff3b0"; g.lineWidth = 5 * (1 - u) + 1; g.beginPath(); g.arc(r.x, r.y, 12 + out(u) * 110, 0, 6.3); g.stroke();
+      }
+      g.globalAlpha = 1;
+
+      if (t < 9 || conf.length || stream.length || sparks.length) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
+  T.energy = { punched, more, finale, celebrate };
 })();

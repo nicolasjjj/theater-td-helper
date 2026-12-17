@@ -598,3 +598,13 @@ for _a, _b in [('window.__tdh.energy.punched(i, from, totalSeg()); };', 'window.
 for _a, _b in [('const my = ++saveSeq; status("儲存中…");', 'const my = ++saveSeq;   // 2026-12-15：存檔成功、儲存中都不顯示提示，只在失敗時才顯示'), ('      if (my === saveSeq) status("已儲存 ✓");\n', '      if (my === saveSeq) status("");\n')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-18 案子最後一天打卡完成：全螢幕慶祝（拉炮、冠軍彩帶、恭喜文字），每個案子只放一次
+for _a, _b in [('window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i); };', 'window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i);\n      finale(d, wasEmpty); };\n    // 案子最後一天打卡完成：全螢幕慶祝（每個案子只放一次）\n    const finale = (d, wasEmpty) => {\n      try {\n        if (!wasEmpty || tdSeg(d) === null || d.off || d !== rec.days[rec.days.length - 1] || +d.date > +todayD() || !window.__tdh.energy) return;\n        /* 測試期間：不限制只放一次 */\n        const done = rec.days.filter(x => x.stage !== "裝車" && tdSeg(x) !== null).length;\n        window.__tdh.energy.finale({ name: showName(c), days: done, seg: totalSeg() });\n      } catch (e) {}\n    };')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-18 複製前先預覽（src/asks.js 的 msgPreview）
+for _a, _b in [('    copyText(chosen.map(i => i.text).join("\\n\\n──────────\\n\\n"), `已複製 ${chosen.length} 則`);', '    window.__tdh.msgPreview(chosen.map(i => i.text).join("\\n\\n──────────\\n\\n"));   // 2026-12-18：先預覽、可改，再複製'), ('$("copy").textContent = n ? `複製 ${n} 則訊息`', '$("copy").textContent = n ? `預覽 ${n} 則訊息`')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

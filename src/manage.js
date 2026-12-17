@@ -135,7 +135,7 @@
   .kv.ie:active,.kv.ie.on{background:var(--sel)}
   .bk-it{border-top:1px solid var(--line);padding:10px 0}.bk-h{font-size:14px;display:flex;gap:6px;align-items:baseline}.bk-h small{margin-left:auto;color:var(--muted)}
   .bk-rows{margin:6px 0 8px;font-size:13px;line-height:1.7}.bk-rows div{display:flex;gap:10px}.bk-rows span{flex:0 0 100px;color:var(--muted)}.bk-rows em{font-style:normal;flex:1}.bk-it .ak-done{margin-top:0;padding:9px;font-size:14px}
-  .kv.ie.ie-inl .pen{display:none}.ie-w{display:block}
+  .kv.ie.ie-inl .pen{display:none}.ie-w{display:block;position:relative}
   .ie-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:var(--line);color:var(--muted);font:inherit;font-size:16px;line-height:20px;padding:0;cursor:pointer;text-align:center}
   .kv.ie.ie-inl>b{min-width:0}
   .kv.ie.ie-inl>b input,.kv.ie.ie-inl>b textarea,.kv.ie.ie-inl>b select{width:calc(100% + 11.5px);box-sizing:border-box;font:inherit;font-weight:500;line-height:1.6;color:var(--ink);background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:6px 10px;margin:-7.5px 0 -7.5px -11.5px;outline:0;-webkit-appearance:none;appearance:none;display:block;resize:none;overflow:hidden;height:calc(1.6em + 15px);text-align:left}
@@ -382,11 +382,13 @@
     if (o.caseId) { tab = "cases"; loadKind("cases").then(() => Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")])).then(() => edit("cases", o.caseId)).catch(() => list()); }
     else { list().then(() => { if (o.add) edit(tab, null); }); }
   }
+  let flushOpen = null, lastSave = Promise.resolve();   // 2026-12-18：離開前把開著的編輯框存完
   // 離開案子／名單頁。資料有改過就重新載入，回傳 true
   function close(nextTab) {
     if (!ov) return false;
+    if (flushOpen) { flushOpen(); flushOpen = null; }
     ov.remove(); ov = null; document.documentElement.style.overflow = ""; document.documentElement.classList.remove("tdh-lock");
-    if (dirty) { dirty = false; try { if (nextTab) localStorage.setItem("tdh.tab", nextTab); } catch (e) {} location.reload(); return true; }
+    if (dirty) { dirty = false; try { if (nextTab) localStorage.setItem("tdh.tab", nextTab); } catch (e) {} Promise.race([Promise.resolve(lastSave).catch(() => {}), new Promise(r => setTimeout(r, 6000))]).then(() => location.reload()); return true; }
     return false;
   }
   function busy(msg) { if (document.documentElement.classList.contains("tdh-ptr-on")) return; $("mgBody").innerHTML = `<div class="mg-empty">${esc(msg)}</div>`; const a = ov.querySelector(".mg-add"); if (a) a.remove(); }
@@ -545,11 +547,15 @@
   };
   const titleComboHtml = (id, cur) => `<div class="cb tc" data-cb="${id}"><input type="hidden" id="${id}" value="${esc(cur)}">
     <div class="cb-in"><input class="cb-q" value="${esc(cur)}" placeholder="選擇或輸入職稱" autocomplete="off" enterkeyhint="done"><button type="button" class="cb-x" aria-label="清除"${cur ? "" : " hidden"}>✕</button></div><div class="cb-list" hidden></div></div>`;
+  // 2026-12-18：下拉選單點開時畫面會往上捲（才不會被鍵盤擋住）；選完要捲回原本的位置
+  const cbScroller = (cb) => cb.closest("#mgScroll,.mg-dlg-b");
+  const cbMark = (cb) => { const sc = cbScroller(cb); if (sc && cb._y === undefined) cb._y = sc.scrollTop; };
+  const cbBack = (cb) => { clearTimeout(cb._up); const sc = cbScroller(cb), y = cb._y; if (!sc || y === undefined) return; cb._y = undefined; sc.scrollTop = y; setTimeout(() => { sc.scrollTop = y; }, 120); };   // 鍵盤收起來後再對一次
   function bindTitleCombo(root) {
     root.querySelectorAll(".cb.tc").forEach(cb => {
       const hid = cb.querySelector("input[type=hidden]"), q = cb.querySelector(".cb-q"), list = cb.querySelector(".cb-list"), x = cb.querySelector(".cb-x"); let comp = false;
       const commit = (t) => { if (t === hid.value) return; hid.value = t; x.hidden = !t; hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      const set = (t) => { q.value = t; list.hidden = true; commit(t); q.blur(); };
+      const set = (t) => { q.value = t; list.hidden = true; commit(t); q.blur(); cbBack(cb); };
       const draw = (all) => {
         const t = all ? "" : q.value.trim(), { used, rest } = titleOpts(), f = (a) => t ? a.filter(n => n.includes(t)) : a, u = f(used), r2 = f(rest).slice(0, 8);
         const row = (n) => `<button type="button" class="cb-it${n === hid.value ? " on" : ""}" data-t="${esc(n)}">${esc(n)}${n === hid.value ? "<i>✓</i>" : ""}</button>`;
@@ -558,7 +564,7 @@
         list.hidden = false;
         list.querySelectorAll("[data-t],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => set(b.dataset.new || b.dataset.t); });
       };
-      q.addEventListener("focus", () => { q.select(); draw(true); });
+      q.addEventListener("focus", () => { cbMark(cb); q.select(); draw(true); });
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
@@ -809,17 +815,25 @@
     const body = $("mgBody");
     // 自動存的欄位（還缺）：點了就存，不用按儲存；關掉時重畫一次
     let autoT = null, autoP = null, autoDirty = false;
-    const autoSave = (box, spec) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; autoP = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => { if (x && x.cancel) { keepScroll = true; reBoard && reBoard(); } else if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); }, 350); };
+    // 2026-12-18：編輯框開著時不重畫整頁（不然會被收起來、鍵盤掉下去），等全部按「完成」收起來再畫
+    const rec = (data[kind] || []).find(x => x.id === id);
+    const editing = () => !!body.querySelector(".ie-ed.open, .kv.ie.ie-inl");
+    let pending = false;
+    const redraw = () => { if (editing()) { pending = true; return; } pending = false; keepScroll = true; reBoard && reBoard(); };
+    const keepNew = (spec, vals) => { if (rec && !spec.save) Object.assign(rec, vals); };   // 重畫前再打開同一格，要看到剛改的值
+    const autoSave = (box, spec, wait = 350) => { clearTimeout(autoT); autoT = setTimeout(() => { let vals; try { vals = spec.read(box); } catch (x) { return; } const j = JSON.stringify(vals); if (j === box.dataset.saved) return; box.dataset.saved = j; autoDirty = true; dirty = true; keepNew(spec, vals); autoP = lastSave = (spec.save ? spec.save(vals) : store().update(kind, id, vals)).then(() => loadKind(kind, true)).catch(x => { if (x && x.cancel) { keepScroll = true; reBoard && reBoard(); } else if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); }, wait); };
     const isAuto = (spec) => !!spec && !spec.manual;   // 2026-12-03：所有編輯都自動存（改完、點別的地方或按完成就存）
     const flushAuto = async () => {
       const open = body.querySelector(".ie-ed.open, .kv.ie.ie-inl"), key = open && (open.dataset.ied || open.dataset.ie), spec = key && IE[key];
-      if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; autoP = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
-      if (!autoDirty && !ndReboard) return; autoDirty = false; ndReboard = false;
+      if (isAuto(spec)) { clearTimeout(autoT); let vals; try { vals = spec.read(open); } catch (x) { if (T.toast) T.toast("沒有存：" + ((x && x.message) || x)); } if (vals && JSON.stringify(vals) !== open.dataset.saved) { open.dataset.saved = JSON.stringify(vals); autoDirty = true; dirty = true; keepNew(spec, vals); autoP = lastSave = spec.save ? spec.save(vals) : store().update(kind, id, vals); } }
+      if (!autoDirty && !ndReboard && !pending) return; autoDirty = false; ndReboard = false;
       let cx = false; try { await autoP; } catch (x) { cx = !!(x && x.cancel); }
-      await loadKind(kind, true); if (T.toast && !cx) T.toast("已自動儲存"); keepScroll = true; reBoard && reBoard();
+      await loadKind(kind, true); if (T.toast && !cx) T.toast("已自動儲存"); redraw();
     };
+    flushOpen = () => { if (editing()) flushAuto().catch(() => {}); };
     const closeAll = () => { flushAuto(); const ae = document.activeElement; if (ae && ae.closest && ae.closest(".ie-ed,.ie-inl")) ae.blur();   /* 關掉編輯框時把游標拿掉：iPhone 會一直以為還在填欄位，跳出密碼自動填寫 */
-      body.querySelectorAll(".kv.ie.ie-inl").forEach(x => { x.classList.remove("ie-inl", "on"); const b0 = x.querySelector(":scope > b"); if (b0 && x._prev !== undefined) { b0.innerHTML = x._prev; x._prev = undefined; } });
+      body.querySelectorAll(".kv.ie.ie-inl").forEach(x => { x.classList.remove("ie-inl", "on"); const b0 = x.querySelector(":scope > b"); const f = x.querySelector("input,textarea,select"), now = f ? (f.tagName === "SELECT" ? (f.value ? f.options[f.selectedIndex].text : "") : f.value.trim()) : "";
+        if (b0 && x._prev !== undefined) { if (f && JSON.stringify(now) !== x._first) b0.textContent = now || "點一下填寫"; else b0.innerHTML = x._prev; x._prev = undefined; } });
       body.querySelectorAll(".ie-ed.open").forEach(x => { x.classList.remove("open"); x.previousElementSibling.classList.remove("on"); setTimeout(() => { if (!x.classList.contains("open")) x.firstElementChild.innerHTML = ""; }, 300); }); };
     body.querySelectorAll(".kv.ie").forEach(row => row.onclick = (e) => {
       if (e.target.closest("a")) return;
@@ -827,7 +841,7 @@
       const key = row.dataset.ie, spec = IE[key], box = body.querySelector(`[data-ied="${key}"]`);
       // 2026-12-03：勾選型的欄位（前一天裝車）：點了直接存，不開編輯框
       if (spec.toggle) { if (row.dataset.busy) return; row.dataset.busy = 1; closeAll(); row.querySelector(".nd-chk").classList.toggle("on"); if (T.haptic) T.haptic();
-        Promise.resolve(spec.toggle()).then(async () => { dirty = true; await loadKind(kind, true); if (T.toast) T.toast("已儲存"); keepScroll = true; reBoard && reBoard(); }).catch(x => { delete row.dataset.busy; row.querySelector(".nd-chk").classList.toggle("on"); if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); return; }
+        Promise.resolve(spec.toggle()).then(async () => { dirty = true; await loadKind(kind, true); if (T.toast) T.toast("已儲存"); redraw(); }).catch(x => { delete row.dataset.busy; row.querySelector(".nd-chk").classList.toggle("on"); if (T.toast) T.toast("沒有存成功：" + ((x && x.message) || x)); }); return; }
       if (box.classList.contains("open")) { closeAll(); return; }
       closeAll();
       const html0 = spec.editor(), lone = !spec.bind && isAuto(spec) && /^\s*(?:<label>[^<]*)?(<(?:input|textarea|select)\b[\s\S]*?(?:<\/textarea>|<\/select>|>))\s*(?:<\/label>)?\s*$/.exec(html0);
@@ -836,12 +850,13 @@
         const f0 = b0.querySelector("input,textarea,select");
         try { row.dataset.saved = JSON.stringify(spec.read(row)); } catch (x) {}
         f0.addEventListener("change", () => autoSave(row, spec));
+        row._first = JSON.stringify(f0.tagName === "SELECT" ? (f0.value ? f0.options[f0.selectedIndex].text : "") : f0.value.trim());
         if (f0.tagName !== "SELECT") {   // 右邊的叉叉：一鍵清空
           const w0 = document.createElement("span"); w0.className = "ie-w"; f0.parentNode.insertBefore(w0, f0); w0.appendChild(f0);
           const x0 = document.createElement("button"); x0.type = "button"; x0.className = "ie-clr"; x0.setAttribute("aria-label", "清除"); x0.innerHTML = "&times;"; w0.appendChild(x0);
           const sync0 = () => { x0.style.display = f0.value ? "" : "none"; }; sync0(); f0.addEventListener("input", sync0); f0.addEventListener("change", sync0);
           x0.addEventListener("pointerdown", (ev) => ev.preventDefault());   // 不要讓輸入框失去焦點（iPhone 鍵盤才不會收起來）
-          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); if (/^(time|date)$/.test(f0.type)) { f0.blur(); closeAll(); } else f0.focus(); });   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）
+          x0.addEventListener("click", () => { f0.value = ""; sync0(); f0.dispatchEvent(new Event("input", { bubbles: true })); f0.dispatchEvent(new Event("change", { bubbles: true })); if (/^(time|date)$/.test(f0.type)) { f0.blur(); closeAll(); } else f0.focus(); });   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）   // 時間／日期欄位清掉後直接收起來（再 focus 會又跳出時間選擇）
         }
         if (f0.tagName === "TEXTAREA") { f0.rows = 1; const fit = () => { f0.style.height = "auto"; f0.style.height = (f0.scrollHeight + 3) + "px"; }; f0.addEventListener("input", fit); fit(); }
         else f0.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); });
@@ -857,7 +872,7 @@
         inn.addEventListener("click", () => autoSave(box, spec));   // 按鈕、選項點了就存
         inn.addEventListener("change", () => autoSave(box, spec));   // 打字的欄位：離開欄位（或選好）才存，不會打一半就存
         box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) closeAll(); })); }
-      box.querySelector("[data-x]").onclick = closeAll;
+      box.querySelector("[data-x]").onclick = () => { box.querySelectorAll(".cb").forEach(cbBack); closeAll(); };
       if (isAuto(spec)) return;
       box.querySelectorAll("input").forEach(x => x.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) box.querySelector("[data-ok]").click(); }));
       box.querySelector("[data-ok]").onclick = async () => {
@@ -951,8 +966,8 @@
         list.querySelectorAll("[data-id],[data-new]").forEach(b => { b.onmousedown = (e) => e.preventDefault();
           b.onclick = () => b.dataset.new ? pick("__new:" + b.dataset.new, b.dataset.new, true) : pick(b.dataset.id, b.textContent.replace("✓", "")); });
       };
-      const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); };
-      q.addEventListener("focus", () => { q.select(); draw(); setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
+      const pick = (id, name, isNew) => { hid.value = id; q.value = name; x.hidden = false; list.hidden = true; cb.classList.toggle("isnew", !!isNew); q.blur(); hid.dispatchEvent(new Event("change", { bubbles: true })); cbBack(cb); };
+      q.addEventListener("focus", () => { cbMark(cb); q.select(); draw(); clearTimeout(cb._up); cb._up = setTimeout(() => { try { cb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 350); });   // 捲到上面，清單才不會被鍵盤擋住
       q.addEventListener("compositionstart", () => comp = true);
       q.addEventListener("compositionend", () => { comp = false; draw(); });
       q.addEventListener("input", () => { if (!comp) draw(); });
@@ -1311,7 +1326,12 @@
       const have = new Set(rows.map(q => lab(q.a)));
       const offK = new Set(off.map(o => lab(`${+o.slice(5, 7)}/${+o.slice(8, 10)}`)));
       ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a)) && !offK.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著（自訂不去的那幾天直接拿掉）
+      const d0 = r["進場日期"] || {};
+      const before = d0.start ? T.callRows(d0.start, d0.end || d0.start, (r["裝車時間"] || {}).start, (needOf(r) || {}).skip, T.offOf(r)).map(q => ({ a: q[0] })) : [];
+      const moved = T.needShift(needOf(r), before, T.callRows(dd.start, dd.end || dd.start, ll.start, (needOf(r) || {}).skip, off).map(q => ({ a: q[0] })));
+      if (moved) { const nj = JSON.stringify(moved); await store().update("cases", id, { "需要人數": nj }); r["需要人數"] = nj; }
       ct.rows = rows; await saveCT(id, "改進場日期"); await needSync(id);
+      if (moved && T.toast) T.toast("人力需求跟著新日期調整了，看一下對不對");
     };
     const loadMain = !!ld.start || !!r["裝車地點"];
     const lt = String(r["裝車時刻"] || "");   // 裝車幾點（可以從日曆改）
@@ -1877,7 +1897,7 @@
 
   // 往下拉重新整理：清掉這頁的資料重新向雲端讀
   T.manageRefresh = async () => {
-    if (!ov || ov.querySelector(".mg-modal") || $("mgCancel")) return false;
+    if (!ov || ov.querySelector(".mg-modal") || $("mgCancel") || ov.querySelector(".ie-ed.open, .kv.ie.ie-inl")) return false;   // 編輯中不重新整理
     const kinds = Object.keys(data); data = {}; fields = {};
     if (reBoard) { busy("換景中，請稍候…"); try { await Promise.all(kinds.map(k => loadKind(k, true))); } catch (e) { fail(e); return true; } reBoard(); }
     else { await Promise.all(kinds.filter(k => k !== tab).map(k => loadKind(k, true).catch(() => {}))); await list(true); }
