@@ -598,3 +598,8 @@ for _a, _b in [('window.__tdh.energy.punched(i, from, totalSeg()); };', 'window.
 for _a, _b in [('const my = ++saveSeq; status("儲存中…");', 'const my = ++saveSeq;   // 2026-12-15：存檔成功、儲存中都不顯示提示，只在失敗時才顯示'), ('      if (my === saveSeq) status("已儲存 ✓");\n', '      if (my === saveSeq) status("");\n')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-18 案子最後一天打卡完成：全螢幕慶祝（拉炮、冠軍彩帶、恭喜文字），每個案子只放一次
+for _a, _b in [('window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i); };', 'window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i);\n      finale(d, wasEmpty); };\n    // 案子最後一天打卡完成：全螢幕慶祝（每個案子只放一次）\n    const finale = (d, wasEmpty) => {\n      try {\n        if (!wasEmpty || tdSeg(d) === null || d.off || d !== rec.days[rec.days.length - 1] || +d.date > +todayD() || !window.__tdh.energy) return;\n        const key = "tdh.cele." + c.id; if (localStorage.getItem(key)) return; localStorage.setItem(key, "1");\n        const done = rec.days.filter(x => x.stage !== "裝車" && tdSeg(x) !== null).length;\n        window.__tdh.energy.finale({ name: showName(c), days: done, seg: totalSeg() });\n      } catch (e) {}\n    };')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
