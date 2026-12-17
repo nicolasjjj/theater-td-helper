@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.15-1750";</script>
+<script>window.TDH_VERSION="2026.12.18-0149";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -1227,7 +1227,13 @@
   const err = (code, message) => Object.assign(new Error(message), { code });
 
   async function config() {
-    if (!conf) conf = fetch("/api/google/config").then(r => r.json()).catch(() => ({ clientId: "", ready: false }));
+    // 2026-12-10：沒拿到（網路斷掉、電腦睡醒、逾時）不要記住，下次按再重拿一次。
+    // 之前失敗結果會一直留著，分頁開久了按「建立 Google 試算表」就永遠顯示「還沒開通」，要重新整理才好。
+    if (!conf) conf = Promise.race([
+      fetch("/api/google/config", { cache: "no-store" }).then(r => r.json()),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000)),
+    ]).then(c => { if (!c || !c.ready) conf = null; return c || { clientId: "", ready: false }; })
+      .catch(() => { conf = null; return { clientId: "", ready: false }; });
     return conf;
   }
   function saveAccess(tok, sec) {
@@ -1556,14 +1562,25 @@
   }
 
   // ---------- 個人設定也存在雲端：換手機、刪了主畫面圖示，登入同一個 Google 帳號就回來 ----------
-  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme", "calId", "calOn"];
+  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme", "calId", "calOn", "svy"];   // svy：問卷問過了（2026-12-18，跟著帳號走，換裝置不再問）
   async function prefsGet() {
     try { const c = await load(true); const p = c.prefs; if (!p) return null; const o = {}; PREF_KEYS.forEach(k => { if (p[k] !== undefined) o[k] = p[k] || ""; }); return o; }
     catch (e) { return null; }
   }
   async function prefsSet(o) {
     if (!T.cfg.gSession && !T.cfg.gRefresh) return;
-    await T.google.cloud("/prefs", { prefs: Object.fromEntries(PREF_KEYS.map(k => [k, o[k] ?? ""])) });
+    const p = Object.fromEntries(PREF_KEYS.map(k => [k, o[k] ?? ""]));
+    if (!p.svy && cache && cache.prefs && cache.prefs.svy) p.svy = cache.prefs.svy;   // 這台還不知道問過了：不要把雲端的紀錄洗掉
+    await T.google.cloud("/prefs", { prefs: p });
+    if (cache) cache.prefs = Object.assign({}, cache.prefs, p);
+  }
+  // 2026-12-18：問卷「問過了」存在帳號裡。只改這一格，其他設定照雲端原本的（這台的設定可能比較舊）
+  async function surveyGet() { const c = await loadW(); return (c.prefs && c.prefs.svy) || ""; }
+  async function surveySet(v) {
+    const c = await loadW();
+    if (!c.prefs) return prefsSet(Object.assign({}, T.cfg, { svy: v }));
+    const p = Object.assign({}, c.prefs, { svy: v });
+    await T.google.cloud("/prefs", { prefs: p }); c.prefs = p;
   }
   // ---------- 內建常用場館：沒有的才補上，每個帳號只做一次 ----------
   // 2026-12-03：第一次設定和背景補場館同時跑會各補一次 → 場館重複；同時間只跑一個
@@ -1658,7 +1675,7 @@
   }
   T.gstore = {
     getMemo, setMemo,
-    prefsGet, prefsSet, addBuiltinVenues, importFrom, seedNew, isEmpty,
+    prefsGet, prefsSet, surveyGet, surveySet, addBuiltinVenues, importFrom, seedNew, isEmpty,
     ensure, load, queryView, fetchText, updateContent, updateProps, create, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },
     async update(kind, id, vals) { const rec = await recOf(id); if (!rec) throw err("not_found", "找不到這筆資料"); await writeFields(rec, vals); },
@@ -5175,6 +5192,7 @@
     const tapSel = (st) => st[3] && String(st[3]).startsWith("tap:") ? st[3].slice(4) : "";
     const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || (tapSel(st) && vis(tapSel(st))) || name === "main" || name === "news");
     let undo = null;   // 教學時幫忙打開的畫面，離開這一步時關掉
+    let laterT = 0;    // 待辦那一步「晚點再說」暫停的計時
     try { T.track && T.track("tour_started", { tour: name, total: S.length }); } catch (e) {}
     if (!S.length) { if (onDone) onDone(); return; }
     // 2026-12-07：主教學上次看到一半就離開 → 這次從離開的那一步接著看（不要每次從第 1 步重來）
@@ -5238,6 +5256,10 @@
       requestAnimationFrame(() => document.documentElement.style.setProperty("--tt-card-h", card.offsetHeight + "px"));   // 打開的畫面要讓出教學卡的高度
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
       el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再說" : "知道了") : "下一步";
+      // 2026-12-10：待辦這一步，「晚點再說」就在原本「下一步」的位置，連按「下一步」的人最後一下會直接按掉（4 位新使用者有 3 位這樣結束、都沒試打卡）
+      // → 改成不顯眼的次要按鈕，而且出現後 1.5 秒內按了沒反應，讓眼睛先看到上面的待辦
+      const nx = el.querySelector(".tt-next"); clearTimeout(laterT); nx.disabled = false; nx.classList.remove("tt-later");
+      if (kind === "todo" && i === S.length - 1) { nx.classList.add("tt-later"); nx.disabled = true; laterT = setTimeout(() => { nx.disabled = false; }, 1500); }
       const t = vis(sel);
       if (t && kind === "open" && t.tagName === "DETAILS") t.open = true;   // 展開給他看
       const msc = t && t.closest("#mgScroll");
@@ -5345,6 +5367,7 @@
   .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  .tt-btns .tt-next.tt-later{background:transparent;border-color:var(--line,#ddd);color:var(--muted,#8a8378);font-weight:600;transition:opacity .3s}.tt-btns .tt-next.tt-later:disabled{opacity:.35;cursor:default}
   .tt-demo{display:flex;justify-content:center;margin:2px 0 14px}
   .tt-ak{width:100%;max-width:310px;margin-top:12px;border-radius:16px;border:1.5px solid var(--line,#ddd);background:var(--card,#fff);padding:10px 12px;font-size:12.5px;text-align:left;overflow:hidden}
   .tt-ak-h{font-weight:700;font-size:13.5px;margin-bottom:6px}.tt-ak-g{color:var(--muted,#888);font-size:11.5px;margin:6px 0 4px}
@@ -5661,6 +5684,37 @@
     const t = e.target; if (!t || !t.closest) return;
     for (const [sel, fn] of CLICK) { const el = t.closest(sel); if (el) { const [n, p] = fn(el); T.track(n, p); return; } }
   }, true);
+
+  // ---------- 2026-12-18：結案看了哪個分頁（很多人打開結案，很少人做時段表：分辨是戲還沒演完、沒看到時段表分頁，還是時段費沒填） ----------
+  const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const closeTab = async (tab, how) => {
+    const p = { tab, how, case_stage: "unknown" };   // how：enter 進結案時停在這頁、tap 自己點的
+    try {
+      const sel = document.getElementById("caseSel"), st = T.store && T.store(), id = sel && sel.value;
+      const hex = (x) => String(x).replace(/-/g, "").slice(0, 32).toLowerCase();
+      const rec = id && st && st.list ? (await st.list("cases")).find(r => hex(r.id) === hex(id)) : null;   // list：日期已經整理成 { start, end }
+      if (rec) {
+        const d = rec["進場日期"] || {}, s = String(d.start || "").slice(0, 10), e = String(d.end || d.start || "").slice(0, 10), t = isoToday();
+        if (s) p.case_stage = t < s ? "before" : t > e ? "ended" : "during";
+        p.has_rate = caseInfo(rec).has_rate; p.is_sample = isSample(rec);   // 只記有沒有填，不記金額
+      }
+    } catch (e) {}
+    T.track("close_tab_opened", p);
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.isTrusted && e.target && e.target.closest && e.target.closest("#punchView .ptabs button[data-t]");
+    if (b && curV === "close") closeTab(b.dataset.t, "tap");
+  }, true);
+  let curV = "", closeT = 0;
+  document.addEventListener("tdh:view", (e) => {
+    curV = String(e.detail || ""); clearTimeout(closeT); if (curV !== "close") return;
+    let n = 0; const wait = () => {   // 等案子讀好、分頁畫出來
+      const on = document.querySelector("#punchView .ptabs button.on"), mine = document.querySelector("#punchView .mine-card");
+      if (on && on.dataset.t !== "punch" || mine) return closeTab(on ? on.dataset.t : "mine", "enter");
+      if (++n < 20) closeT = setTimeout(wait, 400);
+    };
+    closeT = setTimeout(wait, 400);
+  });
 
   // ---------- 切換畫面 ----------
   document.addEventListener("tdh:view", (e) => T.track("view_opened", { view: String(e.detail || "") }));
@@ -7473,10 +7527,27 @@
   const QUESTION = "你最想用劇場幫幫做什麼？";
   const CHOICES = ["打卡算時段", "時段表", "記錄案子跟人員", "Call 人", "同步行事曆", "其他（自己填）"];
   const LS = "tdh.svy.punch";                       // done：回答過或關掉過，不再問
-  const get = () => { try { return localStorage.getItem(LS); } catch (e) { return null; } };
+  // 2026-12-10：12-06 以前是 PostHog 自己的問卷視窗，回答過的紀錄存在 seenSurvey_<問卷 ID>（後面可能多一段 _第幾輪）。
+  // 這裡沒看那個紀錄，答過的人被問了第二次（3 天內 2 位）。有那個紀錄就當作問過了。
+  const seenOld = () => { try { for (let k = 0; k < localStorage.length; k++) { const n = localStorage.key(k) || ""; if (n.indexOf("seenSurvey_" + SID) === 0) return true; } } catch (e) {} return false; };
+  const get = () => { try { const v = localStorage.getItem(LS); if (v) return v; if (seenOld()) { localStorage.setItem(LS, "old"); return "old"; } return null; } catch (e) { return null; } };
   const set = (v) => { try { localStorage.setItem(LS, v); } catch (e) {} };
   const base = () => ({ $survey_id: SID, $survey_name: QUESTION });
   let showing = false, timer = 0;
+  // 2026-12-18：「問過了」也存在帳號的雲端設定，換手機、換電腦不會再被問一次（有人在電腦答過，換手機又跳出來）
+  const online = () => { const c = T.cfg || {}; return c.mode === "google" && c.named && (c.gSession || c.gRefresh) && T.gstore && T.gstore.surveySet; };
+  const toCloud = async (v) => { if (!online()) return; try { await T.gstore.surveySet(v); T.setCfg({ svy: v }); } catch (e) {} };   // 沒存成功：下次打開再補
+  const askedBefore = async () => {
+    if (get()) return true;
+    let v = (T.cfg || {}).svy || "";
+    if (!v && online()) v = await T.gstore.surveyGet();
+    if (v) { set(v); T.setCfg({ svy: v }); }
+    return !!v;
+  };
+  // 讀不到雲端時先不要問（下次打卡再看），寧可少問一次
+  const ask = async () => { try { if (!(await askedBefore())) show(); } catch (e) {} };
+  // 這台以前就問過、帳號裡還沒有紀錄：打開 App 後補上
+  setTimeout(() => { try { const v = get(); if (v && !(T.cfg || {}).svy) toCloud(v); } catch (e) {} }, 4000);
 
   function show() {
     if (showing || get() || document.querySelector(".ak-ov,.tdh-tour,.tdh-ov,#tdhInApp,.mg-modal,.modal.on")) return;
@@ -7493,7 +7564,7 @@
     let sel = -1, sent = false;
     const other = ov.querySelector(".svy-o"), go = ov.querySelector(".svy-go");
     const close = () => { showing = false; ov.classList.remove("in"); setTimeout(() => ov.remove(), 250); };
-    const dismiss = () => { if (!sent) { set("dismissed"); T.track && T.track("survey dismissed", Object.assign(base(), { $set: { ["$survey_dismissed/" + SID]: true } })); } close(); };
+    const dismiss = () => { if (!sent) { set("dismissed"); toCloud("dismissed"); T.track && T.track("survey dismissed", Object.assign(base(), { $set: { ["$survey_dismissed/" + SID]: true } })); } close(); };
     ov.querySelector(".svy-ch").addEventListener("click", (e) => {
       const b = e.target.closest(".ak-c"); if (!b) return;
       ov.querySelectorAll(".ak-c").forEach(x => x.classList.toggle("on", x === b)); sel = +b.dataset.i;
@@ -7502,7 +7573,7 @@
     go.onclick = () => {
       if (sel < 0) { go.textContent = "先選一個"; setTimeout(() => (go.textContent = "送出"), 1200); return; }
       const ans = sel === CHOICES.length - 1 && other.value.trim() ? other.value.trim().slice(0, 200) : CHOICES[sel];   // 自己填的字也會送給 PostHog 看（只看得到回答，沒有姓名）
-      sent = true; set("done");
+      sent = true; set("done"); toCloud("done");
       T.track && T.track("survey sent", Object.assign(base(), { $survey_response: ans, $survey_questions: [{ id: QID, question: QUESTION, response: ans }], $set: { ["$survey_responded/" + SID]: true } }));
       const sh = ov.querySelector(".ak-sh");
       sh.innerHTML = `<div class="ak-grab"></div><div class="ak-hd"><h3>謝謝你</h3></div><div class="ak-sub">你的回答會直接影響接下來先做什麼。</div><button type="button" class="ak-done svy-ok">關閉</button>`;
@@ -7515,7 +7586,7 @@
   // 等 analytics.js 把 T.track 換成正式版之後，攔住這兩個事件
   const hook = () => {
     const orig = T.track; if (!orig || orig.__svy) return;
-    const w = function (ev) { try { if ((ev === "punch_recorded" || ev === "timesheet_generated") && !get()) { clearTimeout(timer); timer = setTimeout(show, 2000); } } catch (e) {} return orig.apply(this, arguments); };
+    const w = function (ev) { try { if ((ev === "punch_recorded" || ev === "timesheet_generated") && !get()) { clearTimeout(timer); timer = setTimeout(ask, 2000); } } catch (e) {} return orig.apply(this, arguments); };
     w.__svy = true; T.track = w;
   };
   hook(); setTimeout(hook, 0);
@@ -10224,7 +10295,13 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const btn = $("tsMake"), msg = $("tsMsg"), G = window.__tdh.google;
     // 2026-12-04：失敗一定要記下原因、也要跳提示（之前有人 15 秒連按 5 次都沒成功，卻沒留下任何紀錄）
     const tf = (reason, extra) => { try { window.__tdh.track && window.__tdh.track("timesheet_failed", Object.assign({ format: "gsheet", reason }, extra || {})); } catch (x) {} };
-    if (!(await G.ready())) { tf("not_ready"); msg.textContent = "Google 試算表功能還沒開通，請先用「下載 Excel」。"; return; }
+    // 2026-12-10：沒連上先自動再試一次（google.js 不再記住失敗）；還是不行就給「重新整理」按鈕，不要只叫人改用 Excel
+    if (!(await G.ready()) && !(await G.ready())) {
+      tf("not_ready");
+      msg.innerHTML = `Google 那邊暫時沒連上，通常重新整理就好。<button type="button" class="ghost" id="tsReload" style="margin:8px 0 4px;width:100%">重新整理再試一次</button>急著用可以先按「下載 Excel」。`;
+      const rb = $("tsReload"); if (rb) rb.onclick = () => location.reload();
+      toast("Google 沒連上，按按鈕下面的「重新整理再試一次」"); return;
+    }
     if (!G.signedIn) { tf("need_login"); msg.textContent = "要先登入 Google，才能在你的雲端硬碟建立試算表。前往 Google 登入中…"; G.login("sheet:" + c.id); return; }
     btn.disabled = true; btn.textContent = "建立中…";
     try {

@@ -10,7 +10,13 @@
   const err = (code, message) => Object.assign(new Error(message), { code });
 
   async function config() {
-    if (!conf) conf = fetch("/api/google/config").then(r => r.json()).catch(() => ({ clientId: "", ready: false }));
+    // 2026-12-10：沒拿到（網路斷掉、電腦睡醒、逾時）不要記住，下次按再重拿一次。
+    // 之前失敗結果會一直留著，分頁開久了按「建立 Google 試算表」就永遠顯示「還沒開通」，要重新整理才好。
+    if (!conf) conf = Promise.race([
+      fetch("/api/google/config", { cache: "no-store" }).then(r => r.json()),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000)),
+    ]).then(c => { if (!c || !c.ready) conf = null; return c || { clientId: "", ready: false }; })
+      .catch(() => { conf = null; return { clientId: "", ready: false }; });
     return conf;
   }
   function saveAccess(tok, sec) {

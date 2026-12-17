@@ -171,6 +171,7 @@
     const tapSel = (st) => st[3] && String(st[3]).startsWith("tap:") ? st[3].slice(4) : "";
     const S = TOURS[name]().filter(st => !st[0] || vis(st[0]) || (tapSel(st) && vis(tapSel(st))) || name === "main" || name === "news");
     let undo = null;   // 教學時幫忙打開的畫面，離開這一步時關掉
+    let laterT = 0;    // 待辦那一步「晚點再說」暫停的計時
     try { T.track && T.track("tour_started", { tour: name, total: S.length }); } catch (e) {}
     if (!S.length) { if (onDone) onDone(); return; }
     // 2026-12-07：主教學上次看到一半就離開 → 這次從離開的那一步接著看（不要每次從第 1 步重來）
@@ -234,6 +235,10 @@
       requestAnimationFrame(() => document.documentElement.style.setProperty("--tt-card-h", card.offsetHeight + "px"));   // 打開的畫面要讓出教學卡的高度
       el.querySelector(".tt-prev").style.visibility = i ? "" : "hidden";
       el.querySelector(".tt-next").textContent = i === S.length - 1 ? (name === "main" ? "晚點再說" : "知道了") : "下一步";
+      // 2026-12-10：待辦這一步，「晚點再說」就在原本「下一步」的位置，連按「下一步」的人最後一下會直接按掉（4 位新使用者有 3 位這樣結束、都沒試打卡）
+      // → 改成不顯眼的次要按鈕，而且出現後 1.5 秒內按了沒反應，讓眼睛先看到上面的待辦
+      const nx = el.querySelector(".tt-next"); clearTimeout(laterT); nx.disabled = false; nx.classList.remove("tt-later");
+      if (kind === "todo" && i === S.length - 1) { nx.classList.add("tt-later"); nx.disabled = true; laterT = setTimeout(() => { nx.disabled = false; }, 1500); }
       const t = vis(sel);
       if (t && kind === "open" && t.tagName === "DETAILS") t.open = true;   // 展開給他看
       const msc = t && t.closest("#mgScroll");
@@ -341,6 +346,7 @@
   .tt-dots{display:flex;gap:6px;margin:16px 0 14px}.tt-dots i{width:7px;height:7px;border-radius:4px;background:var(--line,#ddd);transition:width .3s,background .3s}.tt-dots i.on{width:22px;background:var(--accent,#2f5d50)}
   .tt-btns{display:flex;gap:10px}.tt-btns button{flex:1;border-radius:14px;padding:12px;font:inherit;font-weight:700;font-size:15.5px;cursor:pointer;border:1.5px solid var(--line,#ddd);background:transparent;color:inherit}
   .tt-btns .tt-next{background:var(--accent,#2f5d50);border-color:transparent;color:var(--accent-ink,#fff)}
+  .tt-btns .tt-next.tt-later{background:transparent;border-color:var(--line,#ddd);color:var(--muted,#8a8378);font-weight:600;transition:opacity .3s}.tt-btns .tt-next.tt-later:disabled{opacity:.35;cursor:default}
   .tt-demo{display:flex;justify-content:center;margin:2px 0 14px}
   .tt-ak{width:100%;max-width:310px;margin-top:12px;border-radius:16px;border:1.5px solid var(--line,#ddd);background:var(--card,#fff);padding:10px 12px;font-size:12.5px;text-align:left;overflow:hidden}
   .tt-ak-h{font-weight:700;font-size:13.5px;margin-bottom:6px}.tt-ak-g{color:var(--muted,#888);font-size:11.5px;margin:6px 0 4px}

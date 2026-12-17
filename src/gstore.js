@@ -202,14 +202,25 @@
   }
 
   // ---------- 個人設定也存在雲端：換手機、刪了主畫面圖示，登入同一個 Google 帳號就回來 ----------
-  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme", "calId", "calOn"];
+  const PREF_KEYS = ["tdName", "role", "team", "lead", "use", "theme", "calId", "calOn", "svy"];   // svy：問卷問過了（2026-12-18，跟著帳號走，換裝置不再問）
   async function prefsGet() {
     try { const c = await load(true); const p = c.prefs; if (!p) return null; const o = {}; PREF_KEYS.forEach(k => { if (p[k] !== undefined) o[k] = p[k] || ""; }); return o; }
     catch (e) { return null; }
   }
   async function prefsSet(o) {
     if (!T.cfg.gSession && !T.cfg.gRefresh) return;
-    await T.google.cloud("/prefs", { prefs: Object.fromEntries(PREF_KEYS.map(k => [k, o[k] ?? ""])) });
+    const p = Object.fromEntries(PREF_KEYS.map(k => [k, o[k] ?? ""]));
+    if (!p.svy && cache && cache.prefs && cache.prefs.svy) p.svy = cache.prefs.svy;   // 這台還不知道問過了：不要把雲端的紀錄洗掉
+    await T.google.cloud("/prefs", { prefs: p });
+    if (cache) cache.prefs = Object.assign({}, cache.prefs, p);
+  }
+  // 2026-12-18：問卷「問過了」存在帳號裡。只改這一格，其他設定照雲端原本的（這台的設定可能比較舊）
+  async function surveyGet() { const c = await loadW(); return (c.prefs && c.prefs.svy) || ""; }
+  async function surveySet(v) {
+    const c = await loadW();
+    if (!c.prefs) return prefsSet(Object.assign({}, T.cfg, { svy: v }));
+    const p = Object.assign({}, c.prefs, { svy: v });
+    await T.google.cloud("/prefs", { prefs: p }); c.prefs = p;
   }
   // ---------- 內建常用場館：沒有的才補上，每個帳號只做一次 ----------
   // 2026-12-03：第一次設定和背景補場館同時跑會各補一次 → 場館重複；同時間只跑一個
@@ -304,7 +315,7 @@
   }
   T.gstore = {
     getMemo, setMemo,
-    prefsGet, prefsSet, addBuiltinVenues, importFrom, seedNew, isEmpty,
+    prefsGet, prefsSet, surveyGet, surveySet, addBuiltinVenues, importFrom, seedNew, isEmpty,
     ensure, load, queryView, fetchText, updateContent, updateProps, create, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },
     async update(kind, id, vals) { const rec = await recOf(id); if (!rec) throw err("not_found", "找不到這筆資料"); await writeFields(rec, vals); },

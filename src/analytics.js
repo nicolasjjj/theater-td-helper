@@ -196,6 +196,37 @@
     for (const [sel, fn] of CLICK) { const el = t.closest(sel); if (el) { const [n, p] = fn(el); T.track(n, p); return; } }
   }, true);
 
+  // ---------- 2026-12-18：結案看了哪個分頁（很多人打開結案，很少人做時段表：分辨是戲還沒演完、沒看到時段表分頁，還是時段費沒填） ----------
+  const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const closeTab = async (tab, how) => {
+    const p = { tab, how, case_stage: "unknown" };   // how：enter 進結案時停在這頁、tap 自己點的
+    try {
+      const sel = document.getElementById("caseSel"), st = T.store && T.store(), id = sel && sel.value;
+      const hex = (x) => String(x).replace(/-/g, "").slice(0, 32).toLowerCase();
+      const rec = id && st && st.list ? (await st.list("cases")).find(r => hex(r.id) === hex(id)) : null;   // list：日期已經整理成 { start, end }
+      if (rec) {
+        const d = rec["進場日期"] || {}, s = String(d.start || "").slice(0, 10), e = String(d.end || d.start || "").slice(0, 10), t = isoToday();
+        if (s) p.case_stage = t < s ? "before" : t > e ? "ended" : "during";
+        p.has_rate = caseInfo(rec).has_rate; p.is_sample = isSample(rec);   // 只記有沒有填，不記金額
+      }
+    } catch (e) {}
+    T.track("close_tab_opened", p);
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.isTrusted && e.target && e.target.closest && e.target.closest("#punchView .ptabs button[data-t]");
+    if (b && curV === "close") closeTab(b.dataset.t, "tap");
+  }, true);
+  let curV = "", closeT = 0;
+  document.addEventListener("tdh:view", (e) => {
+    curV = String(e.detail || ""); clearTimeout(closeT); if (curV !== "close") return;
+    let n = 0; const wait = () => {   // 等案子讀好、分頁畫出來
+      const on = document.querySelector("#punchView .ptabs button.on"), mine = document.querySelector("#punchView .mine-card");
+      if (on && on.dataset.t !== "punch" || mine) return closeTab(on ? on.dataset.t : "mine", "enter");
+      if (++n < 20) closeT = setTimeout(wait, 400);
+    };
+    closeT = setTimeout(wait, 400);
+  });
+
   // ---------- 切換畫面 ----------
   document.addEventListener("tdh:view", (e) => T.track("view_opened", { view: String(e.detail || "") }));
   const openSettings = T.openSettings;
