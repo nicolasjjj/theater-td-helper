@@ -211,7 +211,7 @@
     const tx = document.createElement("div"); tx.className = "tx";
     const mk = (c, t) => { const e = document.createElement("div"); e.className = c; e.textContent = t; tx.appendChild(e); };
     mk("t1", info.name || "");
-    mk("t2", "恭喜完成！");
+    mk("t2", "恭喜結束了！");
     mk("t3", "這一檔辛苦了，你是最棒的");
     if (info.days || info.seg) mk("t4", `共 ${info.days} 天・累積 ${fmt(info.seg)} 段`);
     const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "點一下畫面關閉";
