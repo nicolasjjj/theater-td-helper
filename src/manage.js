@@ -1311,7 +1311,12 @@
       const have = new Set(rows.map(q => lab(q.a)));
       const offK = new Set(off.map(o => lab(`${+o.slice(5, 7)}/${+o.slice(8, 10)}`)));
       ct.rows.forEach(q => { if (q.b && !have.has(lab(q.a)) && !offK.has(lab(q.a))) rows.push(q); });   // 不在新日期裡、但已經排了人的列：留著（自訂不去的那幾天直接拿掉）
+      const d0 = r["進場日期"] || {};
+      const before = d0.start ? T.callRows(d0.start, d0.end || d0.start, (r["裝車時間"] || {}).start, (needOf(r) || {}).skip, T.offOf(r)).map(q => ({ a: q[0] })) : [];
+      const moved = T.needShift(needOf(r), before, T.callRows(dd.start, dd.end || dd.start, ll.start, (needOf(r) || {}).skip, off).map(q => ({ a: q[0] })));
+      if (moved) { const nj = JSON.stringify(moved); await store().update("cases", id, { "需要人數": nj }); r["需要人數"] = nj; }
       ct.rows = rows; await saveCT(id, "改進場日期"); await needSync(id);
+      if (moved && T.toast) T.toast("人力需求跟著新日期調整了，看一下對不對");
     };
     const loadMain = !!ld.start || !!r["裝車地點"];
     const lt = String(r["裝車時刻"] || "");   // 裝車幾點（可以從日曆改）
