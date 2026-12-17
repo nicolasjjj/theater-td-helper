@@ -149,7 +149,11 @@
   // 整檔被拖到別的日期：第幾天排的人，跟著搬到新的第幾天；裝車、拆台、卸車照舊
   async function applyDates(id, s, e, l, oldS) {
     const st = T.store(); if (!st.getContent) return;
-    await st.update("cases", id, { "進場日期": { start: s, end: e > s ? e : null }, "裝車時間": l ? { start: l } : null });
+    const was = (await st.list("cases")).find(x => x.id === id) || {}, d0 = was["進場日期"] || {};
+    let need = null; try { need = JSON.parse(was["需要人數"] || "null"); } catch (x) {}
+    const rowsFor = (a, b) => T.callRows(a, b || a, "", (need || {}).skip, T.offOf(was)).map(q => ({ a: q[0] }));
+    const moved = d0.start ? T.needShift(need, rowsFor(d0.start, d0.end), rowsFor(s, e)) : null;
+    await st.update("cases", id, Object.assign({ "進場日期": { start: s, end: e > s ? e : null }, "裝車時間": l ? { start: l } : null }, moved ? { "需要人數": JSON.stringify(moved) } : {}));
     const ct = await st.getContent(id), key = T.ctKey, keep = {}, extra = [];
     const y0 = day(oldS).getFullYear();
     (ct.table || []).forEach(q => {
@@ -169,6 +173,7 @@
     if (keep["拆台"] && !rows.some(q => key(q[0]) === "拆台")) rows.push(["拆台", keep["拆台"]]);
     extra.forEach(q => rows.push(q));   // 新日期放不下、但排了人的列：留著自己決定
     await st.update("cases", id, { "內容": { notes: ct.notes, table: rows } });
+    if (moved && T.needSync) await T.needSync(id);
   }
 
   async function applyLoad(id, l, t, dayChanged = true) {

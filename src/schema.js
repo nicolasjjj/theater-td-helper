@@ -178,8 +178,27 @@
   const subAt = (att, key) => { if (!att || !(att.off || []).includes(key)) return null; const o = att.subs || {}; if (Object.prototype.hasOwnProperty.call(o, key)) { const n = String(o[key] || "").trim(); return { name: n, tbd: !n }; } return { name: att.sub || "", tbd: false }; };
   const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];
   const hex32 = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+  // 改期：「按天設定」的人數是綁日期存的 → 跟著搬到新日期，不然新的日子沒有人數、還缺的日期停在舊的
+  //   天數一樣＝整檔平移，照第幾天搬；天數不同＝原本的日期不動，前面多的照第一天、後面多的照最後一天
+  function needShift(need, oldRows, newRows) {
+    if (!need || need.mode !== "day" || !need.days) return null;
+    const keys = (rs) => (rs || []).map(r => r.a).filter(isDayRow).map(ctKey);
+    const a = keys(oldRows), b = keys(newRows), days = need.days;
+    if (!a.length || !b.length || a.join() === b.join()) return null;
+    const next = Object.assign({}, days); a.forEach(k => delete next[k]);
+    let last = a[0];
+    const firstKept = b.findIndex(k => a.includes(k));
+    b.forEach((k, i) => {
+      let from;
+      if (a.length === b.length) from = a[i];
+      else if (a.includes(k)) from = last = k;
+      else from = firstKept >= 0 && i < firstKept ? a[0] : firstKept >= 0 && b.slice(i + 1).every(x => !a.includes(x)) ? a[a.length - 1] : last;
+      if (days[from] !== undefined) next[k] = days[from]; else delete next[k];
+    });
+    return Object.assign({}, need, { days: next });
+  }
   window.__tdh = window.__tdh || {};
-  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needWithGap, offOf, needMigrate, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
+  Object.assign(window.__tdh, { SCHEMA, ALIAS, BACK, LEAD, STATUS, NEED_KINDS, NEED_AUTO, NEED_TAGK, DAY_SEG, dayTot, dayKinds, isDayRow, needCalc, needTags, needWithGap, offOf, needMigrate, needShift, isoDay, callRows, ctKey, attOf, subAt, subNames, hex32 });
   // 內建常用場館：新使用者第一次建立資料時自動放進去（名稱, 地區）
   window.__tdh.BUILTIN_VENUES = [["ET實驗劇場", "雙北地區"], ["NT國家劇院", "雙北地區"], ["北藝中心_大劇院", "雙北地區"], ["北藝中心_球劇場", "雙北地區"], ["北藝中心_藍盒子", "雙北地區"], ["南村劇場", "雙北地區"], ["城市舞台", "雙北地區"], ["戲曲中心_多功能廳", "雙北地區"], ["戲曲中心_大表演廳", "雙北地區"], ["戲曲中心_小表演廳", "雙北地區"], ["水源劇場", "雙北地區"], ["空總劇場", "雙北地區"], ["華山烏梅劇場", "雙北地區"], ["萬座曉劇場", "雙北地區"], ["西門紅樓", "雙北地區"], ["親子劇場", "雙北地區"], ["遊心劇場", "雙北地區"], ["新竹縣政府文化局_實驗劇場", "桃竹苗地區"], ["新竹縣政府文化局_演藝廳", "桃竹苗地區"], ["桃園米倉劇場", "桃竹苗地區"], ["台中歌劇院_中劇院", "中部地區"], ["台中歌劇院_大劇場", "中部地區"], ["台中歌劇院_大劇院", "中部地區"], ["台中歌劇院_小劇場", "中部地區"], ["員林演藝廳", "中部地區"], ["台南原生劇場", "南部地區"], ["台南吳園", "南部地區"], ["大東文化中心演藝廳", "南部地區"], ["屏東演藝廳", "南部地區"], ["衛武營_戲劇院", "南部地區"], ["衛武營_繪景工廠", "南部地區"], ["屏東藝術館", "南部地區"], ["高雄中山堂", "南部地區"], ["宜蘭傳藝中心_蔣渭水演藝廳", "東部地區"], ["廣藝廳", ""]];
 })();
