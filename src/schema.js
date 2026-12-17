@@ -179,21 +179,21 @@
   const subNames = (att) => [...new Set([(att || {}).sub, ...Object.values((att || {}).subs || {})].map(x => String(x || "").trim()).filter(Boolean))];
   const hex32 = () => Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
   // 改期：「按天設定」的人數是綁日期存的 → 跟著搬到新日期，不然新的日子沒有人數、還缺的日期停在舊的
-  //   天數一樣＝整檔平移，照第幾天搬；天數不同＝原本的日期不動，前面多的照第一天、後面多的照最後一天
+  //   裝台那幾天整組跟著第一天走；多加（或少掉）的天算在演出天；拆台那一列本來就跟著最後一天
   function needShift(need, oldRows, newRows) {
     if (!need || need.mode !== "day" || !need.days) return null;
     const keys = (rs) => (rs || []).map(r => r.a).filter(isDayRow).map(ctKey);
     const a = keys(oldRows), b = keys(newRows), days = need.days;
     if (!a.length || !b.length || a.join() === b.join()) return null;
+    const kindOf = dayKinds(need, oldRows, isDayRow), dayRows = oldRows.filter(r => isDayRow(r.a));
+    let n = 0; while (n < dayRows.length && kindOf(dayRows[n]) === "裝台") n++;
+    const setup = a.slice(0, n).map(k => days[k]), show = a.slice(n).map(k => days[k]);
     const next = Object.assign({}, days); a.forEach(k => delete next[k]);
-    let last = a[0];
-    const firstKept = b.findIndex(k => a.includes(k));
     b.forEach((k, i) => {
-      let from;
-      if (a.length === b.length) from = a[i];
-      else if (a.includes(k)) from = last = k;
-      else from = firstKept >= 0 && i < firstKept ? a[0] : firstKept >= 0 && b.slice(i + 1).every(x => !a.includes(x)) ? a[a.length - 1] : last;
-      if (days[from] !== undefined) next[k] = days[from]; else delete next[k];
+      // 演出天從最後一天往回對；不夠的用第一個演出天（原本沒有演出天就用最後一個裝台天）
+      const j = show.length - (b.length - i);
+      const v = i < n ? setup[i] : show.length ? show[Math.max(0, j)] : setup[n - 1];
+      if (v !== undefined) next[k] = v;
     });
     return Object.assign({}, need, { days: next });
   }
