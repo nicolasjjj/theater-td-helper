@@ -608,3 +608,40 @@ for _a, _b in [('window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i
 for _a, _b in [('    copyText(chosen.map(i => i.text).join("\\n\\n──────────\\n\\n"), `已複製 ${chosen.length} 則`);', '    window.__tdh.msgPreview(chosen.map(i => i.text).join("\\n\\n──────────\\n\\n"));   // 2026-12-18：先預覽、可改，再複製'), ('$("copy").textContent = n ? `複製 ${n} 則訊息`', '$("copy").textContent = n ? `預覽 ${n} 則訊息`')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-21 裝車：Crew 提早到幫忙前置可加 0.5／1 段，上下班時間照記、顯示在時段表
+for _a, _b in [
+    # 讀寫：人員那行多一個「前置0.5」
+    ('          else if ((m = t.match(/^段([\\d.]+)$/))) o.adj = +m[1];\n', '          else if ((m = t.match(/^段([\\d.]+)$/))) o.adj = +m[1];\n          else if ((m = t.match(/^前置([\\d.]+)$/))) o.pre = +m[1];\n'),
+    ('        if (p.absent) s.push("缺席");\n        if (p.adj !== null) s.push("段" + p.adj);', '        if (p.absent) s.push("缺席");\n        if (p.pre) s.push("前置" + p.pre);\n        if (p.adj !== null) s.push("段" + p.adj);'),
+    # 每個人那天：時間照他自己的、段數＝裝車 1 段＋前置
+    ('if (d.stage === "裝車") { const sg = tdSeg(d); return { tin: d.tin, tout: d.tout, slot: d.slot, lunch: 0, dinner: 0, adj: null, note: p && p.note ? [p.note] : [], seg: sg === null ? null : (p && p.adj !== null && p.adj !== undefined ? p.adj : sg), ex: !!p }; }',
+     'if (d.stage === "裝車") { const sg = tdSeg(d), pre = (p && p.pre) || 0; return { tin: (p && p.tin) || d.tin, tout: (p && p.tout) || d.tout, slot: d.slot, lunch: 0, dinner: 0, adj: null, pre, note: (pre ? [`前置+${fmtSeg(pre)}`] : []).concat(p && p.note ? [p.note] : []), seg: sg === null ? null : (p && p.adj !== null && p.adj !== undefined ? p.adj : sg + pre), ex: !!p }; }'),
+    # 打卡頁人員小標籤
+    ('const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.adj !== null);\n      return `<button class="pchip ${custom ? "ex" : ""}" data-i="${i}" data-name="${esc(n)}">${esc(n)}${custom ? `<small>${x.tin || "?"}-${x.tout || "?"}</small>` : ""}</button>`;',
+     'const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.adj !== null || p.pre);\n      return `<button class="pchip ${custom ? "ex" : ""}" data-i="${i}" data-name="${esc(n)}">${esc(n)}${custom ? `<small>${d.stage === "裝車" ? [p.pre ? "前置+" + fmtSeg(p.pre) : "", x.tin || x.tout ? `${x.tin || "?"}-${x.tout || "?"}` : ""].filter(Boolean).join(" ") : `${x.tin || "?"}-${x.tout || "?"}`}</small>` : ""}</button>`;'),
+    # 時段明細截圖卡
+    ('${x.slot ? SLOTS[x.slot] + "裝車" : `${esc(x.tin || "?")}–${esc(x.tout || "?")}`}</td>', '${x.slot ? SLOTS[x.slot] + "裝車" + (x.tin || x.tout ? ` ${esc(x.tin || "?")}–${esc(x.tout || "?")}` : "") : `${esc(x.tin || "?")}–${esc(x.tout || "?")}`}</td>'),
+    # 時段表格子
+    ('if (x && x.slot) return { text: [SLOTS[x.slot]].concat(x.note || []).join("\\n"), seg:', 'if (x && x.slot) return { text: [SLOTS[x.slot] + (x.tin || x.tout ? ` ${x.tin || "?"}–${x.tout || "?"}` : "")].concat(x.note || []).join("\\n"), seg:'),
+    ('const tm = x.slot ? SLOTS[x.slot] : `${x.tin || "?"}\\n${x.tout || "?"}`;', 'const tm = x.slot ? SLOTS[x.slot] + (x.tin || x.tout ? `\\n${x.tin || "?"}–${x.tout || "?"}` : "") : `${x.tin || "?"}\\n${x.tout || "?"}`;'),
+    ('${x.slot ? esc(SLOTS[x.slot]) : `${esc(x.tin || "?")}<br>${esc(x.tout || "?")}`}${tags(x)}', '${x.slot ? esc(SLOTS[x.slot]) + (x.tin || x.tout ? `<br>${esc(x.tin || "?")}–${esc(x.tout || "?")}` : "") : `${esc(x.tin || "?")}<br>${esc(x.tout || "?")}`}${tags(x)}'),
+    ('<span class="tm">${x.slot ? SLOTS[x.slot] : `${esc(x.tin || "?")}${shot ? "–" : "<br>"}${esc(x.tout || "?")}`}</span>', '<span class="tm">${x.slot ? SLOTS[x.slot] + (x.tin || x.tout ? `${shot ? " " : "<br>"}${esc(x.tin || "?")}–${esc(x.tout || "?")}` : "") : `${esc(x.tin || "?")}${shot ? "–" : "<br>"}${esc(x.tout || "?")}`}</span>'),
+    # 人員編輯：裝車那天顯示「前置」選項，不顯示誤餐
+    ('const cur = Object.assign({ tin: "", tout: "", lunch: null, dinner: null, adj: null, note: "", absent: false }, p0 || {});\n    let lunch = cur.lunch, dinner = cur.dinner;', 'const cur = Object.assign({ tin: "", tout: "", lunch: null, dinner: null, adj: null, note: "", absent: false, pre: null }, p0 || {});\n    let lunch = cur.lunch, dinner = cur.dinner, pre = cur.pre || null;'),
+    ('<div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}</div>', '${d.stage === "裝車" ? `<div class="meal"><span>前置</span><div class="segc">${[[null, "沒有"], [0.5, "+0.5"], [1, "+1"]].map(([v, l]) => `<button class="epre ${pre === v ? "on" : ""}" data-v="${v === null ? "" : v}">${l}</button>`).join("")}</div></div><div class="note">裝車一律 1 段；提早來幫忙前置的人可以加 0.5 或 1 段，上下班時間選填，會寫在時段表。</div>` : `<div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}</div>`}'),
+    ('pick("el", v => lunch = v); pick("ed", v => dinner = v);', 'pick("el", v => lunch = v); pick("ed", v => dinner = v); pick("epre", v => pre = v);'),
+    ('lunch, dinner, absent: $("eAbs").checked, adj: num($("eAdj").value), note: $("eNote").value.trim() });\n      if (inTable && !p.absent && !p.tin && !p.tout && p.lunch === null && p.dinner === null && p.adj === null && !p.note)', 'lunch, dinner, pre: pre || null, absent: $("eAbs").checked, adj: num($("eAdj").value), note: $("eNote").value.trim() });\n      if (inTable && !p.absent && !p.tin && !p.tout && p.lunch === null && p.dinner === null && p.adj === null && !p.pre && !p.note)'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-21 打卡頁進度文字：結束後改成「這檔完成了！辛苦了～」
+for _a, _b in [('`這檔走完了，辛苦了！`', '`這檔完成了！辛苦了～`')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-21 裝車：備註欄改成「前置內容」，會寫進時段表（Google 試算表、Excel）和時段明細的備注
+for _a, _b in [('<div class="e-nh">備註${window.__tdh.help', '<div class="e-nh">${d.stage === "裝車" ? "前置內容" : "備註"}${window.__tdh.help'), ('<input id="eNote" value="${esc(cur.note)}" placeholder="例如：下午才到">', '<input id="eNote" value="${esc(cur.note)}" placeholder="${d.stage === "裝車" ? "例如：先搬器材、佈置舞台" : "例如：下午才到"}">')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

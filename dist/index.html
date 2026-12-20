@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.20-1035";</script>
+<script>window.TDH_VERSION="2026.12.21-0001";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -9002,6 +9002,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
           else if ((m = t.match(/^午([\d.]+)$/))) o.lunch = +m[1];
           else if ((m = t.match(/^晚([\d.]+)$/))) o.dinner = +m[1];
           else if ((m = t.match(/^段([\d.]+)$/))) o.adj = +m[1];
+          else if ((m = t.match(/^前置([\d.]+)$/))) o.pre = +m[1];
           else if (t === "缺席") o.absent = true;
         }
       };
@@ -9040,6 +9041,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         if (p.lunch !== null) s.push("午" + p.lunch);
         if (p.dinner !== null) s.push("晚" + p.dinner);
         if (p.absent) s.push("缺席");
+        if (p.pre) s.push("前置" + p.pre);
         if (p.adj !== null) s.push("段" + p.adj);
         if (p.note) s.push("註:" + p.note.replace(/\n/g, " "));
         out.push(s.join(" "));
@@ -9201,7 +9203,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   function personDay(d, name) {
     const p = d.people.find(x => x.name === name);
     if (p && p.absent) return null;
-    if (d.stage === "裝車") { const sg = tdSeg(d); return { tin: d.tin, tout: d.tout, slot: d.slot, lunch: 0, dinner: 0, adj: null, note: p && p.note ? [p.note] : [], seg: sg === null ? null : (p && p.adj !== null && p.adj !== undefined ? p.adj : sg), ex: !!p }; }
+    if (d.stage === "裝車") { const sg = tdSeg(d), pre = (p && p.pre) || 0; return { tin: (p && p.tin) || d.tin, tout: (p && p.tout) || d.tout, slot: d.slot, lunch: 0, dinner: 0, adj: null, pre, note: (pre ? [`前置+${fmtSeg(pre)}`] : []).concat(p && p.note ? [p.note] : []), seg: sg === null ? null : (p && p.adj !== null && p.adj !== undefined ? p.adj : sg + pre), ex: !!p }; }
     // 只來某幾段：沒另外改過的話，上下班照時段帶（早 0900–1200、午 1300–1700、晚 1800–2200；含早／含晚就跟當天一樣）
     const sl = (daySlot.get(d) || {})[name] || "", hasE = sl.includes("早"), hasA = sl.includes("午"), hasN = sl.includes("晚");
     const sIn = sl ? (hasE ? d.tin : SLOT_T[hasA ? "午" : "晚"][0]) : "", sOut = sl ? (hasN ? d.tout : SLOT_T[hasA ? "午" : "早"][1]) : "";
@@ -9282,7 +9284,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const day = 864e5, t0 = new Date(c.start).setHours(0, 0, 0, 0), t1 = new Date(c.end || c.start).setHours(0, 0, 0, 0) + day, now = Date.now();
       const nD = Math.max(1, Math.round((t1 - t0) / day)), pct = Math.max(0, Math.min(1, (now - t0) / (t1 - t0)));
       const dN = Math.min(nD, Math.floor((now - t0) / day) + 1), left = nD - dN;
-      const txt = now < t0 ? [`還沒進場`, `${Math.ceil((t0 - now) / day)} 天後開始`] : now >= t1 ? [`共 ${nD} 天`, `這檔走完了，辛苦了！`] : [`第 ${dN} 天／共 ${nD} 天`, left ? `再撐 ${left} 天` : `最後一天！`];
+      const txt = now < t0 ? [`還沒進場`, `${Math.ceil((t0 - now) / day)} 天後開始`] : now >= t1 ? [`共 ${nD} 天`, `這檔完成了！辛苦了～`] : [`第 ${dN} 天／共 ${nD} 天`, left ? `再撐 ${left} 天` : `最後一天！`];
       sm.classList.add("tap"); sm.querySelector(".sum-l").insertAdjacentHTML("beforeend", `<span class="sum-go">明細</span>`);
       sm.insertAdjacentHTML("beforeend", `<div class="prog"><div class="prog-t"><span>${txt[0]}</span><span>${txt[1]}</span></div><div class="prog-b"><i style="width:${(window.__progW || 0) * 100}%"></i></div></div>`);
       const bar = sm.querySelector(".prog-b i"); requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = pct * 100 + "%"; }));
@@ -9402,8 +9404,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const absent = d.people.filter(p => p.absent).map(p => p.name);
     const chips = people.map(n => {
       const x = personDay(d, n), p = d.people.find(q => q.name === n);
-      const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.adj !== null);
-      return `<button class="pchip ${custom ? "ex" : ""}" data-i="${i}" data-name="${esc(n)}">${esc(n)}${custom ? `<small>${x.tin || "?"}-${x.tout || "?"}</small>` : ""}</button>`;
+      const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.adj !== null || p.pre);
+      return `<button class="pchip ${custom ? "ex" : ""}" data-i="${i}" data-name="${esc(n)}">${esc(n)}${custom ? `<small>${d.stage === "裝車" ? [p.pre ? "前置+" + fmtSeg(p.pre) : "", x.tin || x.tout ? `${x.tin || "?"}-${x.tout || "?"}` : ""].filter(Boolean).join(" ") : `${x.tin || "?"}-${x.tout || "?"}`}</small>` : ""}</button>`;
     }).join("") + absent.map(n => `<button class="pchip off" data-i="${i}" data-name="${esc(n)}">${esc(n)}<small>缺席</small></button>`).join("");
     const extra = [d.lunch ? `午+${d.lunch}` : "", d.dinner ? `晚+${d.dinner}` : "", lateSeg(d.tin, d.tout) ? `超時+${lateSeg(d.tin, d.tout)}` : "", d.adj !== null ? "手動" : "", ""].filter(Boolean).join("・");
     return `<div class="day ${st}" data-i="${i}">
@@ -9703,7 +9705,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
       const notes = [x.lunch ? `午餐${MEAL_NAME[x.lunch] || ""} +${fmtSeg(x.lunch)}` : "", x.dinner ? `晚餐${MEAL_NAME[x.dinner] || ""} +${fmtSeg(x.dinner)}` : "",
         ls ? `超過22:00 +${fmtSeg(ls)}` : "", x.adj !== null && x.adj !== undefined ? "手動調整" : ""].concat(x.note || []).filter(Boolean);
-      body += `<tr><td class="d">${md(col.d.date)}<small>${wk(col.d.date)}</small></td><td class="t">${x.slot ? SLOTS[x.slot] + "裝車" : `${esc(x.tin || "?")}–${esc(x.tout || "?")}`}</td>
+      body += `<tr><td class="d">${md(col.d.date)}<small>${wk(col.d.date)}</small></td><td class="t">${x.slot ? SLOTS[x.slot] + "裝車" + (x.tin || x.tout ? ` ${esc(x.tin || "?")}–${esc(x.tout || "?")}` : "") : `${esc(x.tin || "?")}–${esc(x.tout || "?")}`}</td>
         <td class="s">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</td><td class="r">${notes.map(n => `<div>${esc(n)}</div>`).join("")}</td></tr>`;
     });
     return `<div class="shot-card cs"><div class="cs-name">${esc(p.name)}</div>
@@ -9842,8 +9844,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   function openEditor(c, rec, d, name, tmap) {
     const inTable = (tmap.get(d) || new Set()).has(name);
     const p0 = d.people.find(x => x.name === name);
-    const cur = Object.assign({ tin: "", tout: "", lunch: null, dinner: null, adj: null, note: "", absent: false }, p0 || {});
-    let lunch = cur.lunch, dinner = cur.dinner;
+    const cur = Object.assign({ tin: "", tout: "", lunch: null, dinner: null, adj: null, note: "", absent: false, pre: null }, p0 || {});
+    let lunch = cur.lunch, dinner = cur.dinner, pre = cur.pre || null;
     const sheet = $("pSheet");
     sheet.innerHTML = `<div class="sh-in"><b>${esc(name)}・${dw(d.date)} ${d.stage}</b>
       <div class="note">空白＝跟你一樣（${d.tin || "?"}-${d.tout || "?"}）</div>
@@ -9851,10 +9853,10 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         <label>下班<input id="eOut" inputmode="numeric" maxlength="4" value="${cur.tout}" placeholder="${d.tout}"></label></div>
       <div class="qrow"><span>上班</span>${quick(cur.tin, IN_OPTS, "eqin")}</div>
       <div class="qrow"><span>下班</span>${quick(cur.tout, OUT_OPTS, "eqout")}</div>
-      <div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}</div>
+      ${d.stage === "裝車" ? `<div class="meal"><span>前置</span><div class="segc">${[[null, "沒有"], [0.5, "+0.5"], [1, "+1"]].map(([v, l]) => `<button class="epre ${pre === v ? "on" : ""}" data-v="${v === null ? "" : v}">${l}</button>`).join("")}</div></div><div class="note">裝車一律 1 段；提早來幫忙前置的人可以加 0.5 或 1 段，上下班時間選填，會寫在時段表。</div>` : `<div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}</div>`}
       <label class="chk"><input type="checkbox" id="eAbs" ${cur.absent ? "checked" : ""}> 當天缺席</label>
       <input id="eAdj" type="hidden" value="${cur.adj ?? ""}">
-      <div class="e-note"><div class="e-nh">備註${window.__tdh.help ? window.__tdh.help("可以寫他跟其他人不一樣的原因，例如：下午才到、提早走、請假。會跟著時段表一起留下來，之後對帳比較清楚。") : ""}</div><input id="eNote" value="${esc(cur.note)}" placeholder="例如：下午才到"></div>
+      <div class="e-note"><div class="e-nh">${d.stage === "裝車" ? "前置內容" : "備註"}${window.__tdh.help ? window.__tdh.help("可以寫他跟其他人不一樣的原因，例如：下午才到、提早走、請假。會跟著時段表一起留下來，之後對帳比較清楚。") : ""}</div><input id="eNote" value="${esc(cur.note)}" placeholder="${d.stage === "裝車" ? "例如：先搬器材、佈置舞台" : "例如：下午才到"}"></div>
       <div class="sh-actions">${p0 ? `<button class="ghost" id="eReset">${inTable ? "恢復跟你一樣" : "移除這個人"}</button>` : ""}
         <button class="ghost" id="shClose">取消</button><button class="primary" id="eSave">儲存</button></div></div>`;
     sheet.classList.add("show");
@@ -9863,7 +9865,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       sheet.querySelectorAll("." + cls).forEach(x => x.classList.remove("on")); b.classList.add("on");
       set(b.dataset.v === "" ? null : +b.dataset.v);
     });
-    pick("el", v => lunch = v); pick("ed", v => dinner = v);
+    pick("el", v => lunch = v); pick("ed", v => dinner = v); pick("epre", v => pre = v);
     const qk = (cls, id) => sheet.querySelectorAll("." + cls).forEach(b => b.onclick = () => {
       const on = b.classList.contains("on"); sheet.querySelectorAll("." + cls).forEach(x => x.classList.remove("on"));
       if (on) $(id).value = ""; else { b.classList.add("on"); $(id).value = b.dataset.t; }
@@ -9872,8 +9874,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     $("eSave").onclick = () => {
       let p = d.people.find(x => x.name === name);
       if (!p) { p = { name }; d.people.push(p); }
-      Object.assign(p, { tin: normTime($("eIn").value), tout: normTime($("eOut").value), lunch, dinner, absent: $("eAbs").checked, adj: num($("eAdj").value), note: $("eNote").value.trim() });
-      if (inTable && !p.absent && !p.tin && !p.tout && p.lunch === null && p.dinner === null && p.adj === null && !p.note) d.people = d.people.filter(x => x !== p);
+      Object.assign(p, { tin: normTime($("eIn").value), tout: normTime($("eOut").value), lunch, dinner, pre: pre || null, absent: $("eAbs").checked, adj: num($("eAdj").value), note: $("eNote").value.trim() });
+      if (inTable && !p.absent && !p.tin && !p.tout && p.lunch === null && p.dinner === null && p.adj === null && !p.pre && !p.note) d.people = d.people.filter(x => x !== p);
       saveRec(c); closeSheet(); render();
     };
     if (p0) $("eReset").onclick = () => { d.people = d.people.filter(x => x.name !== name); saveRec(c); closeSheet(); render(); };
@@ -9906,7 +9908,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (g && g.gkey === col.gkey) g.n++; else groups.push({ gkey: col.gkey, glabel: col.glabel, group: col.group, start: k, n: 1, week: col.group === "進場" ? +col.gkey.slice(2) : 0 });
     });
     const cellOf = (x) => {
-      if (x && x.slot) return { text: [SLOTS[x.slot]].concat(x.note || []).join("\n"), seg: x.seg === null ? "" : x.seg, raw: x };
+      if (x && x.slot) return { text: [SLOTS[x.slot] + (x.tin || x.tout ? ` ${x.tin || "?"}–${x.tout || "?"}` : "")].concat(x.note || []).join("\n"), seg: x.seg === null ? "" : x.seg, raw: x };
       if (!x || (!x.tin && !x.tout)) return { text: "", seg: "" };
       const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
       const lines = [x.tin || "?", x.tout || "?", mealText("午", x.lunch, true), mealText("晚", x.dinner, true), ls ? "超過2200" : ""].concat(x.note).filter(Boolean);
@@ -10369,7 +10371,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
         if (ls) t.push(`超+${fmtSeg(ls)}`);
         (x.note || []).forEach(n => t.push(n));
-        const tm = x.slot ? SLOTS[x.slot] : `${x.tin || "?"}\n${x.tout || "?"}`;
+        const tm = x.slot ? SLOTS[x.slot] + (x.tin || x.tout ? `\n${x.tin || "?"}–${x.tout || "?"}` : "") : `${x.tin || "?"}\n${x.tout || "?"}`;
         a[C.day0 + k] = tm + (t.length ? "\n" + t.join(" ") : "");
         if (t.length) tagCells.push({ r: rows.length, c: C.day0 + k, text: a[C.day0 + k], at: tm.length + 1 });
         b[C.day0 + k] = cell.seg === "" ? "" : cell.seg;
@@ -10536,7 +10538,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const z = i % 2 ? " z" : "";
       const rate = p.flat ? "整筆" : p.rate ? money(p.rate) : `<em>未填</em>`;
       h += `<tr class="c-a${z}"><td rowspan="2" class="c-n">${esc(p.name)}</td><td rowspan="2" class="c-r">${esc(p.roleText).replace(/\n/g, "<br>")}</td><td rowspan="2" class="c-rt">${rate}</td><td class="c-p">${p.prep ? esc(p.prep).replace(/\n/g, "<br>") : ""}</td>`
-        + p.cells.map(cell => { const x = cell.raw; return cell.text && x ? `<td>${x.slot ? esc(SLOTS[x.slot]) : `${esc(x.tin || "?")}<br>${esc(x.tout || "?")}`}${tags(x)}</td>` : `<td></td>`; }).join("")
+        + p.cells.map(cell => { const x = cell.raw; return cell.text && x ? `<td>${x.slot ? esc(SLOTS[x.slot]) + (x.tin || x.tout ? `<br>${esc(x.tin || "?")}–${esc(x.tout || "?")}` : "") : `${esc(x.tin || "?")}<br>${esc(x.tout || "?")}`}${tags(x)}</td>` : `<td></td>`; }).join("")
         + `<td rowspan="2" class="c-b">${fmtSeg(p.total)}</td><td rowspan="2" class="c-b c-m">${p.pay !== null && p.pay !== undefined ? "$" + money(p.pay) : "—"}</td></tr>`;
       h += `<tr class="c-bb${z}"><td>${p.prepSeg !== "" ? `<span class="c-s">${fmtSeg(p.prepSeg)}</span>` : ""}</td>`
         + p.cells.map(cell => cell.text && cell.raw ? `<td><span class="c-s">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</span></td>` : `<td></td>`).join("") + `</tr>`;
@@ -10660,7 +10662,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         <td class="pp">${p.prepSeg !== "" ? `<span class="sg">${fmtSeg(p.prepSeg)}</span>${p.prep ? `<div class="pt">${esc(p.prep).replace(/\n/g, "<br>")}</div>` : ""}` : `<span class="nil">·</span>`}</td>`;
       p.cells.forEach((cell, k) => {
         const x = cell.raw, gs = starts.has(k) ? " gstart" : "";
-        h += cell.text ? `<td class="cell${gs}"><span class="tm">${x.slot ? SLOTS[x.slot] : `${esc(x.tin || "?")}${shot ? "–" : "<br>"}${esc(x.tout || "?")}`}</span><span class="sg">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</span>${tags(x)}</td>` : `<td class="cell${gs}"><span class="nil">·</span></td>`;
+        h += cell.text ? `<td class="cell${gs}"><span class="tm">${x.slot ? SLOTS[x.slot] + (x.tin || x.tout ? `${shot ? " " : "<br>"}${esc(x.tin || "?")}–${esc(x.tout || "?")}` : "") : `${esc(x.tin || "?")}${shot ? "–" : "<br>"}${esc(x.tout || "?")}`}</span><span class="sg">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</span>${tags(x)}</td>` : `<td class="cell${gs}"><span class="nil">·</span></td>`;
       });
       h += `<td class="tot"><b>${fmtSeg(p.total)}</b></td><td class="tot">${p.pay !== null ? "$" + money(p.pay) : "<em>—</em>"}</td></tr>`;
     });
