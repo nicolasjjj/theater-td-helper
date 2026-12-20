@@ -176,7 +176,8 @@
         merge(E(0, 1, 1, 8)), tx(E(0, 1, 1, 8), { fontSize: 15, bold: true }, { horizontalAlignment: "LEFT" }, "horizontalAlignment"),
         bg(E(1, 2, 1, 8), P.head), tx(E(1, 2, 1, 8), { bold: true, color: P.white }, { horizontalAlignment: "CENTER" }, "horizontalAlignment"),
         fmt(E(2, eLast, 1, 2), { horizontalAlignment: "CENTER", numberFormat: { type: "DATE", pattern: "yyyy/m/d" } }, "horizontalAlignment,numberFormat"),
-        fmt(E(2, eLast + 1, 6, 7), { horizontalAlignment: "RIGHT", numberFormat: { type: "NUMBER", pattern: "$#,##0" } }, "horizontalAlignment,numberFormat"),
+        fmt(E(2, eLast, 5, 6), { horizontalAlignment: "CENTER" }, "horizontalAlignment"),   // 2026-12-21：發票號碼置中
+        fmt(E(2, eLast + 1, 6, 7), { horizontalAlignment: "LEFT", numberFormat: { type: "NUMBER", pattern: "$#,##0" } }, "horizontalAlignment,numberFormat"),   // 金額靠左
         bg(E(eLast, eLast + 1, 1, 8), P.totRow), tx(E(eLast, eLast + 1, 1, 8), { bold: true, fontSize: 11 }),
         merge(E(eLast, eLast + 1, 1, 6)), fmt(E(eLast, eLast + 1, 1, 6), { horizontalAlignment: "RIGHT" }, "horizontalAlignment"),
         tx(E(eLast, eLast + 1, 6, 7), { bold: true, fontSize: 11, color: P.red }),
