@@ -15,7 +15,12 @@
     const CW = Array(W).fill(72);
     CW[C.pad] = 18; CW[C.name] = 118; CW[C.rate] = 64; CW[C.prep] = 104; CW[C.total] = 70; CW[C.pay] = 92; CW[C.send] = 92; CW[C.note] = 170;
     s.allCols.forEach((col, k) => { CW[C.day0 + k] = col.d.slot ? 64 : 72; });
-    const EXPS = (s.exps || []).slice(), NX = Math.max(EXP_ROWS, EXPS.length + 3);   // 支出明細：有記帳的話先填進去，格子不夠就多開幾列
+    // 2026-12-21：裝車前置（+0.5／+1 段）放到「前置」欄：「12/13（日）」換行寫前置內容；前置欄寬度照最長的一行拉寬，不讓一行被切成兩行
+    const preOf = (p) => { const L = []; let S = 0; if (p.role !== "TD") p.cells.forEach((cell, k) => { const x = cell.raw; if (!cell.text || !x || !x.pre) return; const d = s.allCols[k].d.date, rest = (x.note || []).slice(1); L.push(`${md(d)}（${wk(d)}）` + (rest.length ? "\n" + rest.join("、") : "")); S += x.pre; }); return { L, S }; };
+    const prepTxt = (p) => [p.prep || "", ...preOf(p).L].filter(Boolean).join("\n");
+    const fw = (v, f) => Math.max(0, ...String(v).split("\n").map(ln => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f : f * 0.58; return w; }));
+    CW[C.prep] = Math.min(360, Math.max(104, Math.ceil(Math.max(0, ...s.people.map(p => fw(prepTxt(p), 11.5))) + 20)));
+    const EXPS = (s.exps || []).slice(), NX = EXPS.length ? EXPS.length + 2 : EXP_ROWS;   // 支出明細：有記帳的話先填進去，格子不夠就多開幾列
     const expRef = `'${EXP_TAB}'!G${2 + NX + 1}`;
     const lead = window.TDN();
 
@@ -36,8 +41,9 @@
       a[C.name] = p.name;
       b[C.name] = p.roleText.replace(/\n/g, " ");
       a[C.rate] = p.flat ? "整筆" : (p.rate || "");
-      a[C.prep] = p.prep || "";
+      a[C.prep] = prepTxt(p);
       b[C.prep] = p.prepSeg === "" ? "" : p.prepSeg;
+      { const pr = preOf(p); if (pr.S) b[C.prep] = (+b[C.prep] || 0) + pr.S; }
       p.cells.forEach((cell, k) => {
         const x = cell.raw;
         if (!cell.text || !x) return;
@@ -46,11 +52,11 @@
         if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
         const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
         if (ls) t.push(`超+${fmtSeg(ls)}`);
-        (x.note || []).forEach(n => t.push(n));
+        (x.pre ? [] : (x.note || [])).forEach(n => t.push(n));   // 有前置的：前置與內容已經放在「前置」欄
         const tm = x.slot ? SLOTS[x.slot] : `${x.tin || "?"}\n${x.tout || "?"}`;
         a[C.day0 + k] = tm + (t.length ? "\n" + t.join(" ") : "");
         if (t.length) tagCells.push({ r: rows.length, c: C.day0 + k, text: a[C.day0 + k], at: tm.length + 1 });
-        b[C.day0 + k] = cell.seg === "" ? "" : cell.seg;
+        b[C.day0 + k] = cell.seg === "" ? "" : cell.seg - (x.pre || 0);
       });
       const segFrom = colL(C.prep), segTo = colL(C.dEnd - 1);
       a[C.total] = `=SUM(${segFrom}${rb}:${segTo}${rb})`;
@@ -61,9 +67,6 @@
         a[C.send] = `=IF(${colL(C.pay)}${ra}="","",${colL(C.pay)}${ra}+N(${expRef}))`;
         a[C.note] = `=IF(N(${expRef})>0,"${lead}墊款 "&TEXT(${expRef},"#,##0")&" 元"&CHAR(10)&"詳見「${EXP_TAB}」分頁","")`;
       } else { a[C.send] = `=${colL(C.pay)}${ra}`; if (p.subSeg) a[C.note] = `代班 ${fmtSeg(p.subSeg)} 段比照${lead}時段費 ${p.subRate}`; }
-      // 2026-12-21：每個人的備註欄列出當天的備註（例如 12/13 前置+0.5（協助繩子裁切））
-      const nl = []; p.cells.forEach((cell, k) => { const x = cell.raw; if (!x || !cell.text) return; const ns = x.note || []; if (!ns.length) return; nl.push(`${md(s.allCols[k].d.date)} ${x.pre ? `前置+${fmtSeg(x.pre)}` + (ns.length > 1 ? `（${ns.slice(1).join("、")}）` : "") : ns.join("、")}`); });
-      if (nl.length && p.role !== "TD") a[C.note] = [a[C.note], ...nl].filter(Boolean).join("\n");
       rows.push(a, b);
       // 列高：照「換行後」的行數算（中文字一個字一格寬），讓前置內容、格子裡的字、備註都能全部露出來
       const vis = (v, px, f) => String(v).split("\n").reduce((n, ln) => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f : f * 0.58; return n + Math.max(1, Math.ceil(w / Math.max(20, px - 16))); }, 0);
@@ -84,7 +87,7 @@
     const rows2 = [["", `${s.short}・支出明細`, "", "", "", "", "", ""], ["", "發票日期", "廠商", "內容", "單據類型", "發票號碼", "金額", "備註"]];
     for (let i = 0; i < NX; i++) rows2.push(EXPS[i] && T_EXP() ? T_EXP().sheetRow(EXPS[i]) : ["", "", "", "", "", "", "", ""]);
     rows2.push(["", "總計", "", "", "", "", `=SUM(G3:G${2 + NX})`, `←${lead}墊付總金額`]);
-    if (s.expDir) rows2.push(["", "單據連結：" + s.expDir, "", "", "", "", "", ""]);   // 2026-12-21：最下面多一行，放所有單據的雲端硬碟資料夾連結
+    if (s.expDir) rows2.push(["", `=HYPERLINK("${s.expDir}","單據連結：${s.expDir}")`, "", "", "", "", "", ""]);   // 2026-12-21：最下面多一行，放所有單據的雲端硬碟資料夾連結
 
     const reqs = (SID, SID2, target = "sheets") => {
       const G = (a, b, c, d, sid = SID) => ({ sheetId: sid, startRowIndex: a, endRowIndex: b, startColumnIndex: c, endColumnIndex: d });

@@ -77,9 +77,13 @@
     let cap = tot - 2, totRow = tot + 1;   // totRow：總計在第幾列（1-based）
     const rows = sorted(list).map(sheetRow);
     if (rows.length > cap) {
-      const add = rows.length - cap + 3;
+      const add = rows.length - cap + 2;
       await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: [{ insertDimension: { range: { sheetId: tab.sheetId, dimension: "ROWS", startIndex: tot - 1, endIndex: tot - 1 + add }, inheritFromBefore: true } }] } });
       cap += add; totRow += add;
+    } else if (rows.length && cap > rows.length + 2) {   // 空白列只留比最後一筆多 2 列，多的刪掉
+      const del = cap - rows.length - 2;
+      await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: [{ deleteDimension: { range: { sheetId: tab.sheetId, dimension: "ROWS", startIndex: 2 + rows.length + 2, endIndex: 2 + cap } } }] } });
+      cap -= del; totRow -= del;
     }
     const blank = ["", "", "", "", "", "", "", ""];
     const data = Array.from({ length: cap }, (_, i) => (rows[i] || blank).slice(1));
@@ -91,7 +95,7 @@
         const rq = []; if (rc && rc < link) rq.push({ appendDimension: { sheetId: tab.sheetId, dimension: "ROWS", length: link - rc } });
         rq.push({ mergeCells: { range: rg, mergeType: "MERGE_ALL" } }, { repeatCell: { range: rg, cell: { userEnteredFormat: { horizontalAlignment: "LEFT", textFormat: { bold: false, fontSize: 10 } } }, fields: "userEnteredFormat(horizontalAlignment,textFormat)" } });
         await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: rq } });
-        await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B${link}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: [["單據連結：" + url]] } });
+        await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B${link}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: [[`=HYPERLINK("${url}","單據連結：${url}")`]] } });
       }
     }
     return "ok";
