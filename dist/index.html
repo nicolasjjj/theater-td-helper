@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.21-0012";</script>
+<script>window.TDH_VERSION="2026.12.21-0020";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -6368,10 +6368,11 @@
       el.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Gmail 裡的發票 PDF</div>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px">找最近 <select id="gmDays"><option value="14">14</option><option value="30">30</option><option value="60" selected>60</option><option value="120">120</option></select> 天
         <button type="button" id="gmGo" style="margin-left:auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700">重新搜尋</button></div>
-        <div id="gmBody"></div><div class="ex-btn"><button type="button" data-a="no">關閉</button><button type="button" class="pri" id="gmOk" disabled>匯入選取的</button></div>`;
+        <div id="gmBody"></div><div class="ex-btn"><button type="button" data-a="no">關閉</button><button type="button" id="gmClear" disabled>取消所有勾選</button><button type="button" class="pri" id="gmOk" disabled>匯入選取的</button></div>`;
       $("exNew").prepend(el);
       const body = el.querySelector("#gmBody"), okb = el.querySelector("#gmOk"); let found = [];
-      const upd = () => { const n = el.querySelectorAll(".r input:checked").length; okb.disabled = !n; okb.textContent = n ? `匯入 ${n} 張` : "匯入選取的"; };
+      const clr = el.querySelector("#gmClear"); clr.onclick = () => { el.querySelectorAll(".r input:checked").forEach(i => { i.checked = false; }); upd(); };
+      const upd = () => { const n = el.querySelectorAll(".r input:checked").length; okb.disabled = !n; clr.disabled = !n; okb.textContent = n ? `匯入 ${n} 張` : "匯入選取的"; };
       async function search() {
         okb.disabled = true; body.innerHTML = `<div class="ex-empty">搜尋信箱中…</div>`;
         try {
@@ -6387,7 +6388,7 @@
             const inv = /發票|invoice|證明聯|receipt|收據/i.test(p.filename + " " + hdr(m, "subject"));
             found.push({ mid: m.id, aid: p.body.attachmentId, name: p.filename, subject: hdr(m, "subject"), from: hdr(m, "from").replace(/<.*$/, "").trim(), date: new Date(+m.internalDate || 0), dup, on: inv && !dup });
           }));
-          body.innerHTML = found.length ? found.map((f, i) => `<label class="r${f.dup ? " dup" : ""}"><input type="checkbox" data-i="${i}" ${f.on ? "checked" : ""}><span><b>${esc(f.name)}</b><small>${esc(f.subject)}</small><small>${f.date.getFullYear()}/${f.date.getMonth() + 1}/${f.date.getDate()}・${esc(f.from)}${f.dup ? "・這張已經記過了" : ""}</small></span></label>`).join("")
+          body.innerHTML = found.length ? found.map((f, i) => `<label class="r${f.dup ? " dup" : ""}"><input type="checkbox" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.subject)}</small><small>${f.date.getFullYear()}/${f.date.getMonth() + 1}/${f.date.getDate()}・${esc(f.from)}${f.dup ? "・這張已經記過了" : ""}</small></span></label>`).join("")
             : `<div class="ex-empty">這段時間沒找到有 PDF 附件的發票信。<br>可以把天數拉長再搜尋。</div>`;
           body.querySelectorAll("input").forEach(i => i.onchange = upd); upd();
         } catch (e) {
