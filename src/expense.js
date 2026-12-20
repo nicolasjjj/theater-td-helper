@@ -368,6 +368,14 @@
             try { o.photo = await uploadPhoto(r.blob, `${o.date || "單據"} ${o.vendor || ""} ${money(o.amount)}${r.isPdf ? ".pdf" : ".jpg"}`.trim(), c.title || c.name); }
             catch (e) { if (!confirm("照片沒有存到雲端硬碟（" + String(e.message || e).slice(0, 60) + "）。還是要加入這筆支出嗎？")) { btn.disabled = false; btn.textContent = "確定加入"; return; } }
           }
+          if (!editing && r.pdfs && r.pdfs.length) {   // 高鐵電子車票證明：原檔（有密碼）上傳，備註放連結和開啟密碼（＝出發日期 8 碼）
+            btn.textContent = "上傳單據…";
+            try {
+              const urls = []; for (const q of r.pdfs) urls.push(await uploadPhoto(q.blob, q.name, c.title || c.name));
+              o.photo = urls[0]; const pw = String(o.date || "").replace(/-/g, "") || "出發日期";
+              o.note = [o.note, `電子乘車證明（開啟密碼 ${pw}）：\n` + urls.join("\n")].filter(Boolean).join("\n");
+            } catch (e) { if (!confirm("單據沒有存到雲端硬碟（" + String(e.message || e).slice(0, 60) + "）。還是要加入這筆支出嗎？")) { btn.disabled = false; btn.textContent = "確定加入"; return; } }
+          }
           rememberVendor(o.vendorId, o.vendor);
           el.remove(); if (r.thumb) URL.revokeObjectURL(r.thumb);
           await commit(editing ? list.map(y => y.id === o.id ? o : y) : list.concat([o]), editing ? "已儲存" : "已加入支出");
@@ -420,8 +428,9 @@
           const lst = await G.api("https://gmail.googleapis.com/gmail/v1/users/me/messages?" + new URLSearchParams({ q: qs, maxResults: "30" }));
           const ids = (lst.messages || []).map(m => m.id);
           const msgs = []; for (let i = 0; i < ids.length; i += 6) msgs.push(...await Promise.all(ids.slice(i, i + 6).map(id => G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`))));
-          found = [];
+          found = []; const thsrPdfs = [];
           msgs.sort((a, b) => (+b.internalDate || 0) - (+a.internalDate || 0)).forEach(m => pdfParts(m.payload).forEach(p => {
+            if (/thsrc\.com\.tw/i.test(hdr(m, "from"))) { thsrPdfs.push({ mid: m.id, aid: p.body.attachmentId, name: p.filename }); return; }   // 高鐵電子車票證明（有密碼）：之後用訂位代號對到付款通知
             const no = (p.filename.match(/[A-Z]{2}\d{8}/) || [])[0] || "";
             const dup = !!no && list.some(y => String(y.number || "").toUpperCase() === no);
             const inv = /發票|invoice|證明聯|receipt|收據/i.test(p.filename + " " + hdr(m, "subject"));
@@ -432,8 +441,12 @@
             const l2 = await G.api("https://gmail.googleapis.com/gmail/v1/users/me/messages?" + new URLSearchParams({ q: `from:eticket@thsrc.com.tw subject:付款成功 newer_than:${days}d`, maxResults: "30" }));
             const m2 = []; const i2 = (l2.messages || []).map(m => m.id);
             for (let i = 0; i < i2.length; i += 6) m2.push(...await Promise.all(i2.slice(i, i + 6).map(id => G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`))));
-            m2.forEach(m => { const t = thsrOf(m); if (t) found.push({ kind: "thsr", name: "高鐵 " + t.legs.join("、"), subject: `訂位代號 ${t.rid}・$${t.amount}`, from: "台灣高鐵", date: new Date(+m.internalDate || 0), dup: list.some(y => y.rid === t.rid), x: t.x }); });
+            m2.forEach(m => { const t = thsrOf(m); if (t) found.push({ kind: "thsr", rid: t.rid, name: "高鐵 " + t.legs.join("、"), subject: `訂位代號 ${t.rid}・$${t.amount}`, from: "台灣高鐵", date: new Date(+m.internalDate || 0), dup: list.some(y => y.rid === t.rid), x: t.x }); });
           } catch (e) { /* 高鐵搜尋失敗不影響發票 PDF */ }
+          // 電子車票證明檔名前 8 碼＝訂位代號：對到付款通知；找不到通知的另外列一筆（日期、金額自己填）
+          const gp = {}; thsrPdfs.forEach(q => (gp[q.name.slice(0, 8)] = gp[q.name.slice(0, 8)] || []).push(q));
+          found.forEach(f => { if (f.kind === "thsr" && gp[f.rid]) { f.pdfs = gp[f.rid]; delete gp[f.rid]; } });
+          Object.keys(gp).forEach(k => found.push({ kind: "thsr", rid: k, name: "高鐵電子車票證明（找不到付款通知）", subject: `訂位代號 ${k}・日期、金額請自己填`, from: "台灣高鐵", date: new Date(), dup: list.some(y => y.rid === k), pdfs: gp[k], x: { id: rid(), at: Date.now(), type: "高鐵車票", date: "", vendor: "高鐵交通", vendorId: "", content: "", number: "-", amount: "", note: "", photo: "", rid: k } }));
           found.sort((a, b) => b.date - a.date);
           body.innerHTML = found.length ? found.map((f, i) => `<label class="r${f.dup ? " dup" : ""}"><input type="checkbox" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.subject)}</small><small>${f.date.getFullYear()}/${f.date.getMonth() + 1}/${f.date.getDate()}・${esc(f.from)}${f.dup ? "・這張已經記過了" : ""}</small></span></label>`).join("")
             : `<div class="ex-empty">這段時間沒找到有 PDF 附件的發票信。<br>可以把天數拉長再搜尋。</div>`;
@@ -448,16 +461,20 @@
       okb.onclick = async () => {
         const pick = [...el.querySelectorAll(".r input:checked")].map(i => found[+i.dataset.i]);
         okb.disabled = true; okb.textContent = "下載中…";
-        const files = [];
+        const files = [], tcards = [];
         try {
           for (const f of pick) {
-            if (f.kind === "thsr") continue;
+            if (f.kind === "thsr") {
+              const pdfs = [];
+              for (const q of (f.pdfs || [])) { const a = await G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${q.mid}/attachments/${q.aid}`); pdfs.push({ blob: new Blob([b64u(a.data)], { type: "application/pdf" }), name: q.name }); }
+              tcards.push({ f, pdfs }); continue;
+            }
             const a = await G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${f.mid}/attachments/${f.aid}`);
             files.push(new File([b64u(a.data)], f.name, { type: "application/pdf" }));
           }
         } catch (e) { alert("下載附件失敗：" + (e.message || e)); okb.disabled = false; upd(); return; }
         el.remove(); handle(files, true);
-        pick.filter(f => f.kind === "thsr").forEach(f => openCard({ x: Object.assign({}, f.x, { id: rid(), at: Date.now() }), thsr: true }, false));
+        tcards.forEach(({ f, pdfs }) => openCard({ x: Object.assign({}, f.x, { id: rid(), at: Date.now() }), thsr: true, pdfs }, false));
       };
       search();
     }
