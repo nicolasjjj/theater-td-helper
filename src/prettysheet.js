@@ -61,9 +61,15 @@
         a[C.send] = `=IF(${colL(C.pay)}${ra}="","",${colL(C.pay)}${ra}+N(${expRef}))`;
         a[C.note] = `=IF(N(${expRef})>0,"${lead}墊款 "&TEXT(${expRef},"#,##0")&" 元"&CHAR(10)&"詳見「${EXP_TAB}」分頁","")`;
       } else { a[C.send] = `=${colL(C.pay)}${ra}`; if (p.subSeg) a[C.note] = `代班 ${fmtSeg(p.subSeg)} 段比照${lead}時段費 ${p.subRate}`; }
+      // 2026-12-21：每個人的備註欄列出當天的備註（例如 12/13 前置+0.5（協助繩子裁切））
+      const nl = []; p.cells.forEach((cell, k) => { const x = cell.raw; if (!x || !cell.text) return; const ns = x.note || []; if (!ns.length) return; nl.push(`${md(s.allCols[k].d.date)} ${x.pre ? `前置+${fmtSeg(x.pre)}` + (ns.length > 1 ? `（${ns.slice(1).join("、")}）` : "") : ns.join("、")}`); });
+      if (nl.length && p.role !== "TD") a[C.note] = [a[C.note], ...nl].filter(Boolean).join("\n");
       rows.push(a, b);
-      const la = Math.max(1, ...a.map(v => typeof v === "string" && !v.startsWith("=") ? lines(v) : 1));
-      heights.push(Math.max(40, la * 16 + 10), 28);
+      // 列高：照「換行後」的行數算（中文字一個字一格寬），讓前置內容、格子裡的字、備註都能全部露出來
+      const vis = (v, px, f) => String(v).split("\n").reduce((n, ln) => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f : f * 0.58; return n + Math.max(1, Math.ceil(w / Math.max(20, px - 16))); }, 0);
+      let la = 1;
+      a.forEach((v, c) => { if (typeof v !== "string" || v.startsWith("=") || !v) return; la = Math.max(la, vis(v, CW[c] || 72, c === C.note ? 9.5 : c === C.prep || c >= C.day0 ? 11.5 : 11)); });
+      heights.push(Math.max(40, la * 15 + 12), 28);
     });
     const last = rows.length;
     const ft = row(), sumCol = (c) => `=SUM(${colL(c)}${personStart + 1}:${colL(c)}${last})`;
