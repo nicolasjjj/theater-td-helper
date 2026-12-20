@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.21-0040";</script>
+<script>window.TDH_VERSION="2026.12.21-0055";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -5992,7 +5992,7 @@
 // 已經建好時段表試算表的話，同步改寫「支出明細表」分頁（依日期由舊到新）。
 (() => {
   const T = window.__tdh;
-  const TYPES = ["電子發票證明聯", "三聯式發票", "收銀機發票", "免用統一發票收據", "電子發票（QR 圖片）", "電子發票（文字表格）"];
+  const TYPES = ["電子發票證明聯", "三聯式發票", "收銀機發票", "免用統一發票收據", "電子發票（QR 圖片）", "電子發票（文字表格）", "高鐵車票"];
   const EXP_TAB = "支出明細表";
   const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const idOf = (u) => { const m = String(u || "").replace(/-/g, "").match(/[0-9a-f]{32}/i); return m ? m[0].toLowerCase() : String(u || ""); };
@@ -6335,9 +6335,9 @@
     function openCard(r, editing) {
       const x = r.x, el = document.createElement("div"); el.className = "ex-card";
       const aiNote = editing ? "" : (x.note || ""); if (!editing) x.note = "";   // AI 的提醒放在上面，備註留給自己寫
-      const dup = !editing && x.number && list.some(y => y.number === x.number);
+      const dup = !editing && x.number && x.number !== "-" && list.some(y => y.number === x.number);
       el.innerHTML = `<div class="ph">${r.thumb ? `<img src="${r.thumb}" alt="單據">` : r.isPdf ? `<div class="pdf">PDF</div>` : x.photo ? `<a href="${esc(x.photo)}" target="_blank" rel="noopener" class="pdf" style="text-decoration:none">照片 ↗</a>` : ""}
-        <div class="tg">${editing ? "修改這筆支出" : r.qr ? "<b>讀到電子發票 QR code</b>，日期、號碼、金額都是 QR 上的資料" : r.aiErr ? `<span class="w">${esc(r.aiErr)}</span>` : "<b>AI 讀好了</b>，請確認一下"}${dup ? `<br><span class="w">這張發票號碼已經記過了，確定要再加一次嗎？</span>` : ""}${aiNote ? `<br><span class="w">${esc(aiNote)}</span>` : ""}</div></div>
+        <div class="tg">${editing ? "修改這筆支出" : r.qr ? "<b>讀到電子發票 QR code</b>，日期、號碼、金額都是 QR 上的資料" : r.thsr ? "<b>讀到高鐵付款通知</b>，請確認一下" : r.aiErr ? `<span class="w">${esc(r.aiErr)}</span>` : "<b>AI 讀好了</b>，請確認一下"}${dup ? `<br><span class="w">這張發票號碼已經記過了，確定要再加一次嗎？</span>` : ""}${aiNote ? `<br><span class="w">${esc(aiNote)}</span>` : ""}</div></div>
         <div class="mg-kvs ex-kvs">${FIELDS.map(([k, lb]) => `<div class="kv ie" data-ie="${k}"><span>${lb}</span><b>${showOf(k, x[k])}</b><em class="pen"></em></div><div class="ie-ed" data-ied="${k}"><div></div></div>`).join("")}</div>
         <div class="ex-btn">${editing ? `<button type="button" class="del" data-a="del">刪除</button>` : ""}<button type="button" data-a="no">${editing ? "取消" : "不要了"}</button><button type="button" class="pri" data-a="ok">${editing ? "儲存" : "確定加入"}</button></div>`;
       if (editing) { $("exNew").prepend(el); el.scrollIntoView({ behavior: "smooth", block: "center" }); } else $("exNew").appendChild(el);
@@ -6377,13 +6377,23 @@
     // ---------- 從 Gmail 匯入發票 PDF（只讀；搜尋只在按下按鈕時做，信件內容不經過劇場幫幫的伺服器） ----------
     const b64u = (s) => { s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
     const pdfParts = (p, out = []) => { if (!p) return out; if (p.filename && p.body && p.body.attachmentId && (p.mimeType === "application/pdf" || /\.pdf$/i.test(p.filename))) out.push(p); (p.parts || []).forEach(q => pdfParts(q, out)); return out; };
+    const textOf = (p) => { if (!p) return ""; if (p.mimeType === "text/plain" && p.body && p.body.data) return new TextDecoder().decode(b64u(p.body.data)); for (const q of (p.parts || [])) { const t = textOf(q); if (t) return t; } if (p.mimeType === "text/html" && p.body && p.body.data) return new TextDecoder().decode(b64u(p.body.data)).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " "); return ""; };
+    function thsrOf(m) {
+      const t = textOf(m.payload); if (!/訂位代號/.test(t)) return null;
+      const rid2 = (t.match(/訂位代號[^：:]*[：:]\s*(\d+)/) || [])[1], amt = (t.match(/總票價[^：:]*[：:]\s*\$?\s*([\d,]+)/) || [])[1];
+      const leg = (k) => { const a = t.match(new RegExp(k + "車次[^（(]*[（(][^）)]*?" + "\\s*([^\\s（(]+)\\s+[A-Za-z .]+\\d{1,2}:\\d{2}\\s*-\\s*([^\\s）)]+)\\s+[A-Za-z .]+\\d{1,2}:\\d{2}")); return a ? `${a[1]} ⭢ ${a[2]}` : ""; };
+      const d1 = (t.match(/去程日期[^：:]*[：:]\s*(\d{4})\/(\d{2})\/(\d{2})/) || []);
+      const legs = [leg("去程"), leg("回程")].filter(Boolean);
+      if (!rid2 || !amt || !legs.length || !d1[1]) return null;
+      return { rid: rid2, amount: +amt.replace(/,/g, ""), legs, x: { id: rid(), at: Date.now(), type: "高鐵車票", date: `${d1[1]}-${d1[2]}-${d1[3]}`, vendor: "高鐵交通", vendorId: "", content: legs.join("、"), number: "-", amount: +amt.replace(/,/g, ""), note: "", photo: "", rid: rid2 } };
+    }
     const hdr = (m, n) => ((m.payload.headers || []).find(h => h.name.toLowerCase() === n) || {}).value || "";
     async function gmailImport() {
       const G = T.google;
       if (!G.hasGmail()) { await G.login("gmail", G.GMAIL_SCOPE); return; }
       const old = $("exNew").querySelector(".ex-gm"); if (old) old.remove();
       const el = document.createElement("div"); el.className = "ex-card ex-gm";
-      el.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Gmail 裡的發票 PDF</div>
+      el.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Gmail 裡的發票 PDF、高鐵車票</div>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px">找最近 <select id="gmDays"><option value="14">14</option><option value="30">30</option><option value="60" selected>60</option><option value="120">120</option></select> 天
         <button type="button" id="gmGo" style="margin-left:auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700">重新搜尋</button></div>
         <div id="gmBody"></div><div class="ex-btn"><button type="button" data-a="no">關閉</button><button type="button" id="gmClear" disabled>取消所有勾選</button><button type="button" class="pri" id="gmOk" disabled>匯入選取的</button></div>`;
@@ -6406,6 +6416,14 @@
             const inv = /發票|invoice|證明聯|receipt|收據/i.test(p.filename + " " + hdr(m, "subject"));
             found.push({ mid: m.id, aid: p.body.attachmentId, name: p.filename, subject: hdr(m, "subject"), from: hdr(m, "from").replace(/<.*$/, "").trim(), date: new Date(+m.internalDate || 0), dup, on: inv && !dup });
           }));
+          // 2026-12-21：高鐵「付款成功通知」（信件內文，沒有附件）：內容＝出發站 ⭢ 抵達站、發票號碼＝-、廠商＝高鐵交通
+          try {
+            const l2 = await G.api("https://gmail.googleapis.com/gmail/v1/users/me/messages?" + new URLSearchParams({ q: `from:eticket@thsrc.com.tw subject:付款成功 newer_than:${days}d`, maxResults: "30" }));
+            const m2 = []; const i2 = (l2.messages || []).map(m => m.id);
+            for (let i = 0; i < i2.length; i += 6) m2.push(...await Promise.all(i2.slice(i, i + 6).map(id => G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`))));
+            m2.forEach(m => { const t = thsrOf(m); if (t) found.push({ kind: "thsr", name: "高鐵 " + t.legs.join("、"), subject: `訂位代號 ${t.rid}・$${t.amount}`, from: "台灣高鐵", date: new Date(+m.internalDate || 0), dup: list.some(y => y.rid === t.rid), x: t.x }); });
+          } catch (e) { /* 高鐵搜尋失敗不影響發票 PDF */ }
+          found.sort((a, b) => b.date - a.date);
           body.innerHTML = found.length ? found.map((f, i) => `<label class="r${f.dup ? " dup" : ""}"><input type="checkbox" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.subject)}</small><small>${f.date.getFullYear()}/${f.date.getMonth() + 1}/${f.date.getDate()}・${esc(f.from)}${f.dup ? "・這張已經記過了" : ""}</small></span></label>`).join("")
             : `<div class="ex-empty">這段時間沒找到有 PDF 附件的發票信。<br>可以把天數拉長再搜尋。</div>`;
           body.querySelectorAll("input").forEach(i => i.onchange = upd); upd();
@@ -6422,11 +6440,13 @@
         const files = [];
         try {
           for (const f of pick) {
+            if (f.kind === "thsr") continue;
             const a = await G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${f.mid}/attachments/${f.aid}`);
             files.push(new File([b64u(a.data)], f.name, { type: "application/pdf" }));
           }
         } catch (e) { alert("下載附件失敗：" + (e.message || e)); okb.disabled = false; upd(); return; }
         el.remove(); handle(files, true);
+        pick.filter(f => f.kind === "thsr").forEach(f => openCard({ x: Object.assign({}, f.x, { id: rid(), at: Date.now() }), thsr: true }, false));
       };
       search();
     }
