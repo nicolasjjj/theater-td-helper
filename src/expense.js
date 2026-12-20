@@ -50,7 +50,7 @@
   function sheetRow(x) {
     const d = x.date ? x.date.replace(/-/g, "/") : "";
     const note = String(x.note || "");
-    const nt = x.photo ? `=HYPERLINK("${q(x.photo)}","${q(note ? note + "（單據）" : "單據照片")}")` : note;
+    const nt = x.mail && x.photo ? (note ? note + " " : "") + x.photo : note;   // 2026-12-21：備註不再放「單據照片」文字；只有 Gmail 下載的電子發票才附上雲端硬碟連結
     return ["", d, x.vendor || "", x.content || "", x.type || "", x.number || "", x.amount === "" || x.amount === null || x.amount === undefined ? "" : +x.amount, nt];
   }
   const sheetIdOf = (u) => { const m = String(u || "").match(/spreadsheets\/d\/([\w-]{20,})/); return m ? m[1] : (/^[\w-]{20,}$/.test(String(u || "")) ? String(u) : ""); };
@@ -357,12 +357,12 @@
       };
     }
 
-    async function handle(files) {
+    async function handle(files, fromMail) {
       for (const f of files) {
         pending++;
         const ph = document.createElement("div"); ph.className = "ex-card busy"; ph.innerHTML = `<span class="ex-spin"></span><span>換景中，請稍候…</span>`;
         $("exNew").appendChild(ph);
-        try { const r = await recognize(f, (t) => { ph.querySelector("span:last-child").textContent = t; }); ph.remove(); openCard(r, false); }
+        try { const r = await recognize(f, (t) => { ph.querySelector("span:last-child").textContent = t; }); if (fromMail && r.x) r.x.mail = true; ph.remove(); openCard(r, false); }
         catch (e) { ph.innerHTML = `<span>讀不到這張：${esc(e.message || e)}</span>`; setTimeout(() => ph.remove(), 4000); }
         pending--;
       }
@@ -418,7 +418,7 @@
             files.push(new File([b64u(a.data)], f.name, { type: "application/pdf" }));
           }
         } catch (e) { alert("下載附件失敗：" + (e.message || e)); okb.disabled = false; upd(); return; }
-        el.remove(); handle(files);
+        el.remove(); handle(files, true);
       };
       search();
     }
