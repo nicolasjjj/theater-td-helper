@@ -29,6 +29,9 @@
     get signedIn() { return !!T.cfg.gRefresh; },
     CAL_SCOPE: "https://www.googleapis.com/auth/calendar.app.created",
     hasCal() { return /calendar/.test(T.cfg.gScope || ""); },
+    // 2026-12-20：結案「支出」可以從 Gmail 匯入發票 PDF（只讀、只在使用者按下時才搜尋）
+    GMAIL_SCOPE: "https://www.googleapis.com/auth/gmail.readonly",
+    hasGmail() { return /gmail\.readonly/.test(T.cfg.gScope || ""); },
     async ready() { return (await config()).ready; },
     // 導到 Google 登入；回來後頁面會重新載入。after：回來後要自動做的事（例如 "sheet"）
     async login(after, extra) {
@@ -36,7 +39,7 @@
       if (!c.ready) throw err("not_configured", "Google 登入還沒設定好");
       const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
       try { localStorage.setItem("tdh.gstate", JSON.stringify({ state, after: after || "", hash: location.hash })); } catch (e) {}
-      const q = new URLSearchParams({ client_id: c.clientId, redirect_uri: redirect(), response_type: "code", scope: SCOPE + (extra ? " " + extra : "") + (!extra && /calendar/.test(T.cfg.gScope || "") ? " " + G.CAL_SCOPE : ""), access_type: "offline", prompt: "consent", include_granted_scopes: "true", state });
+      const q = new URLSearchParams({ client_id: c.clientId, redirect_uri: redirect(), response_type: "code", scope: SCOPE + (extra ? " " + extra : "") + (extra !== G.CAL_SCOPE && /calendar/.test(T.cfg.gScope || "") ? " " + G.CAL_SCOPE : "") + (extra !== G.GMAIL_SCOPE && G.hasGmail() ? " " + G.GMAIL_SCOPE : ""), access_type: "offline", prompt: "consent", include_granted_scopes: "true", state });
       if (T.cfg.gEmail) q.set("login_hint", T.cfg.gEmail);
       location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + q;
       await new Promise(() => {});

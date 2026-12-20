@@ -493,7 +493,8 @@
     if (!r) return;
     const b = document.createElement("div");
     b.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:10000;background:" + (r.error ? "#b3261e" : "#2f5d50") + ";color:#fff;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;box-shadow:0 4px 16px rgba(0,0,0,.2)";
-    b.textContent = r.error || (String(r.after).startsWith("sheet") ? "✓ 已登入 Google。回到「結案 → 時段表」，再按一次「建立 Google 試算表」。" : "✓ 已登入 Google。");
+    if (!r.error && r.after === "gmail" && !T.google.hasGmail()) { b.style.background = "#b3261e"; b.textContent = "Google 沒有給 Gmail 權限：授權畫面上「檢視你的 Gmail 郵件」那一項要打勾。"; }
+    else b.textContent = r.error || (r.after === "gmail" ? "✓ 已授權 Gmail。回到「結案 → 支出」，再按一次「📧 從 Gmail 匯入」。" : String(r.after).startsWith("sheet") ? "✓ 已登入 Google。回到「結案 → 時段表」，再按一次「建立 Google 試算表」。" : "✓ 已登入 Google。");
     b.onclick = () => b.remove(); document.body.appendChild(b); setTimeout(() => b.remove(), 9000);
   });
 })();

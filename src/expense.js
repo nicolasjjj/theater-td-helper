@@ -213,6 +213,9 @@
   .ex-add label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:12px 8px;font-weight:700;font-size:15px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
   .ex-add label.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
   .ex-add input{display:none}
+  .ex-gm .r{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4;cursor:pointer}
+  .ex-gm .r:first-of-type{border-top:0}.ex-gm .r input{margin-top:3px;width:20px;height:20px;flex:0 0 auto}
+  .ex-gm .r b{display:block;word-break:break-all}.ex-gm .r small{color:var(--muted);display:block}.ex-gm .r.dup{opacity:.55}
   .ex-sync{font-size:12px;color:var(--muted);margin:-4px 2px 12px;line-height:1.6}
   .ex-it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
   .ex-it .d{flex:0 0 auto;font-size:12px;color:var(--muted);width:42px;line-height:1.3}
@@ -300,6 +303,7 @@
     let list = [], rec = null, pending = 0;
     box.innerHTML = `<div class="ex-top"><div class="s">支出合計<b id="exTot">—</b></div><div class="s" id="exN"></div></div>
       <div class="ex-add"><label class="pri">📷 拍單據<input type="file" accept="image/*" capture="environment" id="exCam"></label><label>選照片／PDF<input type="file" accept="image/*,application/pdf" multiple id="exPick"></label></div>
+      <div class="ex-add"><label id="exMail" style="flex:1">📧 從 Gmail 匯入發票</label></div>
       <div class="ex-sync" id="exSync"></div><div id="exNew"></div><div id="exList"><div class="ex-empty">換景中，請稍候…</div></div>`;
     const $ = (id) => box.querySelector("#" + id);
     const draw = () => {
@@ -363,6 +367,62 @@
         pending--;
       }
     }
+    // ---------- 從 Gmail 匯入發票 PDF（只讀；搜尋只在按下按鈕時做，信件內容不經過劇場幫幫的伺服器） ----------
+    const b64u = (s) => { s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+    const pdfParts = (p, out = []) => { if (!p) return out; if (p.filename && p.body && p.body.attachmentId && (p.mimeType === "application/pdf" || /\.pdf$/i.test(p.filename))) out.push(p); (p.parts || []).forEach(q => pdfParts(q, out)); return out; };
+    const hdr = (m, n) => ((m.payload.headers || []).find(h => h.name.toLowerCase() === n) || {}).value || "";
+    async function gmailImport() {
+      const G = T.google;
+      if (!G.hasGmail()) { await G.login("gmail", G.GMAIL_SCOPE); return; }
+      const old = $("exNew").querySelector(".ex-gm"); if (old) old.remove();
+      const el = document.createElement("div"); el.className = "ex-card ex-gm";
+      el.innerHTML = `<div style="font-weight:700;margin-bottom:6px">Gmail 裡的發票 PDF</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px">找最近 <select id="gmDays"><option value="14">14</option><option value="30">30</option><option value="60" selected>60</option><option value="120">120</option></select> 天
+        <button type="button" id="gmGo" style="margin-left:auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700">重新搜尋</button></div>
+        <div id="gmBody"></div><div class="ex-btn"><button type="button" data-a="no">關閉</button><button type="button" class="pri" id="gmOk" disabled>匯入選取的</button></div>`;
+      $("exNew").prepend(el);
+      const body = el.querySelector("#gmBody"), okb = el.querySelector("#gmOk"); let found = [];
+      const upd = () => { const n = el.querySelectorAll(".r input:checked").length; okb.disabled = !n; okb.textContent = n ? `匯入 ${n} 張` : "匯入選取的"; };
+      async function search() {
+        okb.disabled = true; body.innerHTML = `<div class="ex-empty">搜尋信箱中…</div>`;
+        try {
+          const days = el.querySelector("#gmDays").value;
+          const qs = `has:attachment filename:pdf newer_than:${days}d (發票 OR 電子發票 OR 證明聯 OR invoice OR receipt OR 收據)`;
+          const lst = await G.api("https://gmail.googleapis.com/gmail/v1/users/me/messages?" + new URLSearchParams({ q: qs, maxResults: "30" }));
+          const ids = (lst.messages || []).map(m => m.id);
+          const msgs = []; for (let i = 0; i < ids.length; i += 6) msgs.push(...await Promise.all(ids.slice(i, i + 6).map(id => G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`))));
+          found = [];
+          msgs.sort((a, b) => (+b.internalDate || 0) - (+a.internalDate || 0)).forEach(m => pdfParts(m.payload).forEach(p => {
+            const no = (p.filename.match(/[A-Z]{2}\d{8}/) || [])[0] || "";
+            const dup = !!no && list.some(y => String(y.number || "").toUpperCase() === no);
+            const inv = /發票|invoice|證明聯|receipt|收據/i.test(p.filename + " " + hdr(m, "subject"));
+            found.push({ mid: m.id, aid: p.body.attachmentId, name: p.filename, subject: hdr(m, "subject"), from: hdr(m, "from").replace(/<.*$/, "").trim(), date: new Date(+m.internalDate || 0), dup, on: inv && !dup });
+          }));
+          body.innerHTML = found.length ? found.map((f, i) => `<label class="r${f.dup ? " dup" : ""}"><input type="checkbox" data-i="${i}" ${f.on ? "checked" : ""}><span><b>${esc(f.name)}</b><small>${esc(f.subject)}</small><small>${f.date.getFullYear()}/${f.date.getMonth() + 1}/${f.date.getDate()}・${esc(f.from)}${f.dup ? "・這張已經記過了" : ""}</small></span></label>`).join("")
+            : `<div class="ex-empty">這段時間沒找到有 PDF 附件的發票信。<br>可以把天數拉長再搜尋。</div>`;
+          body.querySelectorAll("input").forEach(i => i.onchange = upd); upd();
+        } catch (e) {
+          const msg = String(e.message || e);
+          body.innerHTML = `<div class="ex-empty">搜尋失敗：${esc(msg)}${/not been used|disabled|insufficient|forbidden/i.test(msg) || e.code === "forbidden" ? "<br>可能是 Gmail 權限沒開，請重新授權。" : ""}</div>`;
+        }
+      }
+      el.querySelector("#gmGo").onclick = search;
+      el.querySelector('[data-a="no"]').onclick = () => el.remove();
+      okb.onclick = async () => {
+        const pick = [...el.querySelectorAll(".r input:checked")].map(i => found[+i.dataset.i]);
+        okb.disabled = true; okb.textContent = "下載中…";
+        const files = [];
+        try {
+          for (const f of pick) {
+            const a = await G.api(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${f.mid}/attachments/${f.aid}`);
+            files.push(new File([b64u(a.data)], f.name, { type: "application/pdf" }));
+          }
+        } catch (e) { alert("下載附件失敗：" + (e.message || e)); okb.disabled = false; upd(); return; }
+        el.remove(); handle(files);
+      };
+      search();
+    }
+    $("exMail").onclick = () => gmailImport().catch(e => alert("Gmail 匯入失敗：" + (e.message || e)));
     ["exCam", "exPick"].forEach(id => $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) handle(fs); });
   }
 
