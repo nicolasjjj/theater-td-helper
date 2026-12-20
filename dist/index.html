@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.21-0028";</script>
+<script>window.TDH_VERSION="2026.12.21-0040";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -6034,6 +6034,14 @@
     await T.store().update("cases", idOf(caseId), { "支出": list.length ? JSON.stringify(sorted(list)) : "" });
   }
 
+  // 2026-12-21：所有單據照片／發票所在的雲端硬碟資料夾連結（有單據才建、才附）
+  async function dirUrl(caseTitle) {
+    try {
+      const G = T.google, root = await G.rootFolder();
+      const nm = String(caseTitle || "案子").replace(/[\\/]/g, "／").trim() || "案子";
+      return "https://drive.google.com/drive/folders/" + await G.folder("支出單據", await G.folder(nm, root));
+    } catch (e) { return ""; }
+  }
   // ---------- 試算表的「支出明細表」每一列 ----------
   const q = (s) => String(s).replace(/"/g, '""');
   function sheetRow(x) {
@@ -6048,23 +6056,33 @@
     const sid = sheetIdOf(rec && rec["時段表試算表"]);
     if (!sid) return "none";
     const G = T.google, SS = `https://sheets.googleapis.com/v4/spreadsheets/${sid}`;
-    const meta = await G.api(`${SS}?fields=sheets.properties(sheetId,title)`);
+    const meta = await G.api(`${SS}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`);
     const tab = (meta.sheets || []).map(s => s.properties).find(p => p.title === EXP_TAB);
     if (!tab) return "none";
     const col = await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B1:B1000`)}`);
     const vals = (col.values || []).map(r => String((r || [])[0] || "").trim());
     const tot = vals.findIndex((v, i) => i >= 2 && v === "總計");
     if (tot < 0) return "none";
-    let cap = tot - 2;
+    let cap = tot - 2, totRow = tot + 1;   // totRow：總計在第幾列（1-based）
     const rows = sorted(list).map(sheetRow);
     if (rows.length > cap) {
       const add = rows.length - cap + 3;
       await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: [{ insertDimension: { range: { sheetId: tab.sheetId, dimension: "ROWS", startIndex: tot - 1, endIndex: tot - 1 + add }, inheritFromBefore: true } }] } });
-      cap += add;
+      cap += add; totRow += add;
     }
     const blank = ["", "", "", "", "", "", "", ""];
     const data = Array.from({ length: cap }, (_, i) => (rows[i] || blank).slice(1));
     await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B3:H${2 + cap}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: data } });
+    if (list.some(x => x.photo)) {   // 總計下面一行：單據資料夾連結
+      const url = await dirUrl(rec && rec["案名"]);
+      if (url) {
+        const link = totRow + 1, rc = (tab.gridProperties || {}).rowCount || 0, rg = { sheetId: tab.sheetId, startRowIndex: link - 1, endRowIndex: link, startColumnIndex: 1, endColumnIndex: 8 };
+        const rq = []; if (rc && rc < link) rq.push({ appendDimension: { sheetId: tab.sheetId, dimension: "ROWS", length: link - rc } });
+        rq.push({ mergeCells: { range: rg, mergeType: "MERGE_ALL" } }, { repeatCell: { range: rg, cell: { userEnteredFormat: { horizontalAlignment: "LEFT", textFormat: { bold: false, fontSize: 10 } } }, fields: "userEnteredFormat(horizontalAlignment,textFormat)" } });
+        await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: rq } });
+        await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B${link}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: [["單據連結：" + url]] } });
+      }
+    }
     return "ok";
   }
 
@@ -6416,7 +6434,7 @@
     ["exCam", "exPick"].forEach(id => $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) handle(fs); });
   }
 
-  T.expense = { mount, listFor, sheetRow, recognize, parseInvoice, syncSheet, TYPES };
+  T.expense = { mount, listFor, dirUrl, sheetRow, recognize, parseInvoice, syncSheet, TYPES };
 })();
 
 </script>
@@ -9434,7 +9452,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     if (ptab === "sheet") {
       const stops = tourStops(c), merge = c.tour && stops.length > 1 && tourMerge[c.tour] !== false;
       const fresh = async () => { loadTable(c); const m = $("tsMsg"); for (let i = 0; i < 80 && Object.values(tables).includes("loading"); i++) { if (m) m.textContent = "等 Call Time 表格讀取完成…"; await new Promise(r => setTimeout(r, 250)); } return merge ? buildTourSheet(c) : buildSheet(c, recOf(c), tableMap(c)); };
-      const fx = async () => { const s = await fresh(); try { s.exps = window.__tdh.expense ? await window.__tdh.expense.listFor(c.id) : []; } catch (e) { s.exps = []; } return s; };
+      const fx = async () => { const s = await fresh(); try { s.exps = window.__tdh.expense ? await window.__tdh.expense.listFor(c.id) : []; if (s.exps.some(x => x.photo)) s.expDir = await window.__tdh.expense.dirUrl(c.title); } catch (e) { s.exps = []; } return s; };
       $("tsMake").onclick = async () => { const b = $("tsMake"); if (b.dataset.busy) return; b.dataset.busy = "1"; const t0 = b.textContent; b.disabled = true; b.textContent = "換景中，請稍候…"; try { await makeGoogleSheet(c, await fx()); } finally { delete b.dataset.busy; if (b.textContent === "換景中，請稍候…") { b.disabled = false; b.textContent = t0; } } }; $("tsXlsx").onclick = async () => makeXlsx(c, await fx());
       const wide = () => showWide(wideShotHtml(merge ? buildTourSheet(c) : buildSheet(c, recOf(c), tableMap(c))));
       if ($("tsShot")) $("tsShot").onclick = wide;
@@ -10403,6 +10421,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const rows2 = [["", `${s.short}・支出明細`, "", "", "", "", "", ""], ["", "發票日期", "廠商", "內容", "單據類型", "發票號碼", "金額", "備註"]];
     for (let i = 0; i < NX; i++) rows2.push(EXPS[i] && T_EXP() ? T_EXP().sheetRow(EXPS[i]) : ["", "", "", "", "", "", "", ""]);
     rows2.push(["", "總計", "", "", "", "", `=SUM(G3:G${2 + NX})`, `←${lead}墊付總金額`]);
+    if (s.expDir) rows2.push(["", "單據連結：" + s.expDir, "", "", "", "", "", ""]);   // 2026-12-21：最下面多一行，放所有單據的雲端硬碟資料夾連結
 
     const reqs = (SID, SID2, target = "sheets") => {
       const G = (a, b, c, d, sid = SID) => ({ sheetId: sid, startRowIndex: a, endRowIndex: b, startColumnIndex: c, endColumnIndex: d });
@@ -10494,7 +10513,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       }
       // 支出明細表
       const E = (a, b, c, d) => G(a, b, c, d, SID2);
-      const eLast = rows2.length - 1;
+      const eLast = rows2.length - 1 - (s.expDir ? 1 : 0);
       out.push(
         { updateSheetProperties: { properties: { sheetId: SID2, gridProperties: { frozenRowCount: 0, hideGridlines: true } }, fields: "gridProperties.frozenRowCount,gridProperties.hideGridlines" } },
         fmt(E(0, eLast + 1, 0, 8), { verticalAlignment: "MIDDLE", wrapStrategy: "WRAP", textFormat: TF() }, "verticalAlignment,wrapStrategy,textFormat"),
@@ -10509,6 +10528,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         tx(E(eLast, eLast + 1, 7, 8), { color: P.muted, fontSize: 9 }),
         { updateBorders: { range: E(1, eLast + 1, 1, 8), innerHorizontal: line(P.line), bottom: line(P.ink, "SOLID_MEDIUM") } },
         { updateBorders: { range: E(eLast, eLast + 1, 1, 8), top: line(P.ink, "SOLID_MEDIUM") } },
+        ...(s.expDir ? [merge(E(eLast + 1, eLast + 2, 1, 8)), tx(E(eLast + 1, eLast + 2, 1, 8), { fontSize: 10, color: P.muted }, { horizontalAlignment: "LEFT" }, "horizontalAlignment"), rowH(eLast + 1, eLast + 2, 28, SID2)] : []),
         colW(0, 1, 16, SID2), colW(1, 2, 95, SID2), colW(2, 3, 150, SID2), colW(3, 4, 170, SID2), colW(4, 5, 110, SID2), colW(5, 6, 115, SID2), colW(6, 7, 90, SID2), colW(7, 8, 200, SID2),
         rowH(0, 1, 40, SID2), rowH(1, 2, 30, SID2), rowH(2, eLast, 26, SID2), rowH(eLast, eLast + 1, 32, SID2),
       );

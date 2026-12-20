@@ -78,6 +78,7 @@
     const rows2 = [["", `${s.short}・支出明細`, "", "", "", "", "", ""], ["", "發票日期", "廠商", "內容", "單據類型", "發票號碼", "金額", "備註"]];
     for (let i = 0; i < NX; i++) rows2.push(EXPS[i] && T_EXP() ? T_EXP().sheetRow(EXPS[i]) : ["", "", "", "", "", "", "", ""]);
     rows2.push(["", "總計", "", "", "", "", `=SUM(G3:G${2 + NX})`, `←${lead}墊付總金額`]);
+    if (s.expDir) rows2.push(["", "單據連結：" + s.expDir, "", "", "", "", "", ""]);   // 2026-12-21：最下面多一行，放所有單據的雲端硬碟資料夾連結
 
     const reqs = (SID, SID2, target = "sheets") => {
       const G = (a, b, c, d, sid = SID) => ({ sheetId: sid, startRowIndex: a, endRowIndex: b, startColumnIndex: c, endColumnIndex: d });
@@ -169,7 +170,7 @@
       }
       // 支出明細表
       const E = (a, b, c, d) => G(a, b, c, d, SID2);
-      const eLast = rows2.length - 1;
+      const eLast = rows2.length - 1 - (s.expDir ? 1 : 0);
       out.push(
         { updateSheetProperties: { properties: { sheetId: SID2, gridProperties: { frozenRowCount: 0, hideGridlines: true } }, fields: "gridProperties.frozenRowCount,gridProperties.hideGridlines" } },
         fmt(E(0, eLast + 1, 0, 8), { verticalAlignment: "MIDDLE", wrapStrategy: "WRAP", textFormat: TF() }, "verticalAlignment,wrapStrategy,textFormat"),
@@ -184,6 +185,7 @@
         tx(E(eLast, eLast + 1, 7, 8), { color: P.muted, fontSize: 9 }),
         { updateBorders: { range: E(1, eLast + 1, 1, 8), innerHorizontal: line(P.line), bottom: line(P.ink, "SOLID_MEDIUM") } },
         { updateBorders: { range: E(eLast, eLast + 1, 1, 8), top: line(P.ink, "SOLID_MEDIUM") } },
+        ...(s.expDir ? [merge(E(eLast + 1, eLast + 2, 1, 8)), tx(E(eLast + 1, eLast + 2, 1, 8), { fontSize: 10, color: P.muted }, { horizontalAlignment: "LEFT" }, "horizontalAlignment"), rowH(eLast + 1, eLast + 2, 28, SID2)] : []),
         colW(0, 1, 16, SID2), colW(1, 2, 95, SID2), colW(2, 3, 150, SID2), colW(3, 4, 170, SID2), colW(4, 5, 110, SID2), colW(5, 6, 115, SID2), colW(6, 7, 90, SID2), colW(7, 8, 200, SID2),
         rowH(0, 1, 40, SID2), rowH(1, 2, 30, SID2), rowH(2, eLast, 26, SID2), rowH(eLast, eLast + 1, 32, SID2),
       );

@@ -645,3 +645,8 @@ for _a, _b in [('`這檔走完了，辛苦了！`', '`這檔完成了！辛苦�
 for _a, _b in [('<div class="e-nh">備註${window.__tdh.help', '<div class="e-nh">${d.stage === "裝車" ? "前置內容" : "備註"}${window.__tdh.help'), ('<input id="eNote" value="${esc(cur.note)}" placeholder="例如：下午才到">', '<input id="eNote" value="${esc(cur.note)}" placeholder="${d.stage === "裝車" ? "例如：先搬器材、佈置舞台" : "例如：下午才到"}">')]:
     assert h.count(_a) == 1, _a[:60]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-21 時段表：支出明細表總計下面一行放單據資料夾連結
+for _a, _b in [('s.exps = window.__tdh.expense ? await window.__tdh.expense.listFor(c.id) : []; }', 's.exps = window.__tdh.expense ? await window.__tdh.expense.listFor(c.id) : []; if (s.exps.some(x => x.photo)) s.expDir = await window.__tdh.expense.dirUrl(c.title); }')]:
+    assert h.count(_a) == 1, _a[:60]
+    h = h.replace(_a, _b, 1)

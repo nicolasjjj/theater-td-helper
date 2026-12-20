@@ -45,6 +45,14 @@
     await T.store().update("cases", idOf(caseId), { "支出": list.length ? JSON.stringify(sorted(list)) : "" });
   }
 
+  // 2026-12-21：所有單據照片／發票所在的雲端硬碟資料夾連結（有單據才建、才附）
+  async function dirUrl(caseTitle) {
+    try {
+      const G = T.google, root = await G.rootFolder();
+      const nm = String(caseTitle || "案子").replace(/[\\/]/g, "／").trim() || "案子";
+      return "https://drive.google.com/drive/folders/" + await G.folder("支出單據", await G.folder(nm, root));
+    } catch (e) { return ""; }
+  }
   // ---------- 試算表的「支出明細表」每一列 ----------
   const q = (s) => String(s).replace(/"/g, '""');
   function sheetRow(x) {
@@ -59,23 +67,33 @@
     const sid = sheetIdOf(rec && rec["時段表試算表"]);
     if (!sid) return "none";
     const G = T.google, SS = `https://sheets.googleapis.com/v4/spreadsheets/${sid}`;
-    const meta = await G.api(`${SS}?fields=sheets.properties(sheetId,title)`);
+    const meta = await G.api(`${SS}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`);
     const tab = (meta.sheets || []).map(s => s.properties).find(p => p.title === EXP_TAB);
     if (!tab) return "none";
     const col = await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B1:B1000`)}`);
     const vals = (col.values || []).map(r => String((r || [])[0] || "").trim());
     const tot = vals.findIndex((v, i) => i >= 2 && v === "總計");
     if (tot < 0) return "none";
-    let cap = tot - 2;
+    let cap = tot - 2, totRow = tot + 1;   // totRow：總計在第幾列（1-based）
     const rows = sorted(list).map(sheetRow);
     if (rows.length > cap) {
       const add = rows.length - cap + 3;
       await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: [{ insertDimension: { range: { sheetId: tab.sheetId, dimension: "ROWS", startIndex: tot - 1, endIndex: tot - 1 + add }, inheritFromBefore: true } }] } });
-      cap += add;
+      cap += add; totRow += add;
     }
     const blank = ["", "", "", "", "", "", "", ""];
     const data = Array.from({ length: cap }, (_, i) => (rows[i] || blank).slice(1));
     await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B3:H${2 + cap}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: data } });
+    if (list.some(x => x.photo)) {   // 總計下面一行：單據資料夾連結
+      const url = await dirUrl(rec && rec["案名"]);
+      if (url) {
+        const link = totRow + 1, rc = (tab.gridProperties || {}).rowCount || 0, rg = { sheetId: tab.sheetId, startRowIndex: link - 1, endRowIndex: link, startColumnIndex: 1, endColumnIndex: 8 };
+        const rq = []; if (rc && rc < link) rq.push({ appendDimension: { sheetId: tab.sheetId, dimension: "ROWS", length: link - rc } });
+        rq.push({ mergeCells: { range: rg, mergeType: "MERGE_ALL" } }, { repeatCell: { range: rg, cell: { userEnteredFormat: { horizontalAlignment: "LEFT", textFormat: { bold: false, fontSize: 10 } } }, fields: "userEnteredFormat(horizontalAlignment,textFormat)" } });
+        await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: rq } });
+        await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B${link}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: [["單據連結：" + url]] } });
+      }
+    }
     return "ok";
   }
 
@@ -427,5 +445,5 @@
     ["exCam", "exPick"].forEach(id => $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) handle(fs); });
   }
 
-  T.expense = { mount, listFor, sheetRow, recognize, parseInvoice, syncSheet, TYPES };
+  T.expense = { mount, listFor, dirUrl, sheetRow, recognize, parseInvoice, syncSheet, TYPES };
 })();
