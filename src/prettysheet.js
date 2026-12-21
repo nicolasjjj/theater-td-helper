@@ -15,9 +15,7 @@
     const CW = Array(W).fill(72);
     CW[C.pad] = 18; CW[C.name] = 118; CW[C.rate] = 64; CW[C.prep] = 104; CW[C.total] = 70; CW[C.pay] = 92; CW[C.send] = 92; CW[C.note] = 170;
     s.allCols.forEach((col, k) => { CW[C.day0 + k] = col.d.slot ? 64 : 72; });
-    // 2026-12-21：裝車前置（+0.5／+1 段）放到「前置」欄：「12/13（日）」換行寫前置內容；前置欄寬度照最長的一行拉寬，不讓一行被切成兩行
-    const preOf = (p) => { const L = []; let S = 0; if (p.role !== "TD") p.cells.forEach((cell, k) => { const x = cell.raw; if (!cell.text || !x || !x.pre) return; const d = s.allCols[k].d.date, rest = (x.note || []).slice(1); L.push(`${md(d)}（${wk(d)}）` + (rest.length ? "\n" + rest.join("、") : "")); S += x.pre; }); return { L, S }; };
-    const prepTxt = (p) => [p.prep || "", ...preOf(p).L].filter(Boolean).join("\n");
+    const prepTxt = (p) => p.prep || "";
     const fw = (v, f) => Math.max(0, ...String(v).split("\n").map(ln => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f * 1.34 : f * 0.8; return w; }));
     CW[C.prep] = Math.min(360, Math.max(104, Math.ceil(Math.max(0, ...s.people.map(p => fw(prepTxt(p), 9))) + 26)));
     const EXPS = (s.exps || []).slice(), NX = EXPS.length ? EXPS.length + 2 : EXP_ROWS;   // 支出明細：有記帳的話先填進去，格子不夠就多開幾列
@@ -43,7 +41,6 @@
       a[C.rate] = p.flat ? "整筆" : (p.rate || "");
       a[C.prep] = prepTxt(p);
       b[C.prep] = p.prepSeg === "" ? "" : p.prepSeg;
-      { const pr = preOf(p); if (pr.S) b[C.prep] = (+b[C.prep] || 0) + pr.S; }
       p.cells.forEach((cell, k) => {
         const x = cell.raw;
         if (!cell.text || !x) return;
@@ -52,11 +49,11 @@
         if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
         const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
         if (ls) t.push(`超+${fmtSeg(ls)}`);
-        (x.pre ? [] : (x.note || [])).forEach(n => t.push(n));   // 有前置的：前置與內容已經放在「前置」欄
+        (x.note || []).forEach(n => t.push(n));
         const tm = x.slot ? SLOTS[x.slot] : `${x.tin || "?"}\n${x.tout || "?"}`;
         a[C.day0 + k] = tm + (t.length ? "\n" + t.join(" ") : "");
         if (t.length) tagCells.push({ r: rows.length, c: C.day0 + k, text: a[C.day0 + k], at: tm.length + 1 });
-        b[C.day0 + k] = cell.seg === "" ? "" : cell.seg - (x.pre || 0);
+        b[C.day0 + k] = cell.seg === "" ? "" : cell.seg;
       });
       const segFrom = colL(C.prep), segTo = colL(C.dEnd - 1);
       a[C.total] = `=SUM(${segFrom}${rb}:${segTo}${rb})`;
