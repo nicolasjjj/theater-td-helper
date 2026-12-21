@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.21-1150";</script>
+<script>window.TDH_VERSION="2026.12.21-1215";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -9430,9 +9430,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       } else {
       const names = crewOrder(c, rec, tmap);
       h += `<div class="card rates pe"><div class="pe-h"><b>Crew 時段費 / 前置時段</b><span>${names.filter(n => rec.rates[n]).length}/${names.length} 人已填</span></div><div class="mg-kvs">
-        ${names.length ? peRow("rateAll", "全部套用", "", "一次填給還沒填的人") : ""}
         ${names.map(n => { const last = lastRate(crewByName[n]); const ps = preSeg((rec.pre || {})[n]); return peRow("rate:" + n, esc(n), (rec.rates[n] ? "$" + money(rec.rates[n]) : "") + (ps ? `<small style="margin-left:${rec.rates[n] ? 8 : 0}px;opacity:.75">前置 ${fmtSeg(ps)} 段</small>` : ""), last ? "上次 " + last : ""); }).join("") || `<div class="note">還沒有 Crew</div>`}
-      </div><div class="note">填好的時段費也會記在這個人的 Crew 資料裡，下次會提示「上次」多少。點開名字可以填前置內容，一行一項，段數寫在後面（例如：鋼索前置_1段），會自動加進他的時段數。</div></div>`;
+      </div></div>`;
       }
     } else if (ptab === "give") {
       const sh = giveSheet(c, rec, tmap), crewP = sh.people;
@@ -9852,7 +9851,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         });
         return;
       }
-      box.firstElementChild.innerHTML = `<div class="ie-in">${k.startsWith("rate:") ? `<input inputmode="decimal" value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off"></div><div class="ie-in" style="margin-top:8px"><textarea rows="3" placeholder="前置內容（沒有就空白），一行一項，段數寫在後面，例如：&#10;鋼索前置_1段&#10;繩子裁切_0.5段">${esc((rec.pre || {})[k.slice(5)] || "")}</textarea>` : k === "prepText" ? `<textarea rows="3" placeholder="一行一項，例如：&#10;技協 1 段&#10;開會 1 段">${esc(v || "")}</textarea>` : `<input ${isNum ? 'inputmode="decimal"' : ""} value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off">`}</div>
+      box.firstElementChild.innerHTML = `<div class="ie-in">${k.startsWith("rate:") ? `<div style="font-size:12px;color:var(--muted);margin:0 0 4px 2px">時段費</div><input inputmode="decimal" value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off"></div><div class="ie-in" style="margin-top:10px"><div style="font-size:12px;color:var(--muted);margin:0 0 4px 2px">前置</div><textarea rows="3" placeholder="前置內容（沒有就空白），一行一項，段數寫在後面，例如：&#10;鋼索前置_1段&#10;繩子裁切_0.5段">${esc((rec.pre || {})[k.slice(5)] || "")}</textarea>` : k === "prepText" ? `<textarea rows="3" placeholder="一行一項，例如：&#10;技協 1 段&#10;開會 1 段">${esc(v || "")}</textarea>` : `<input ${isNum ? 'inputmode="decimal"' : ""} value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off">`}</div>
         <div class="ie-btns"><button type="button" class="ghost" data-x>取消</button><button type="button" class="pri" data-ok>${k === "rateAll" ? "套用到還沒填的人" : "儲存"}</button></div>`;
       row.classList.add("on"); requestAnimationFrame(() => box.classList.add("open"));
       const f = box.querySelector("input,textarea"); setTimeout(() => f.focus(), 280);

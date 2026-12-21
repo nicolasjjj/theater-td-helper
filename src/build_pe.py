@@ -699,3 +699,13 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-21 Crew 時段費卡片：拿掉「全部套用」和底下說明；輸入格前加小標題（時段費、前置）
+for _a, _b in [
+    ('        ${names.length ? peRow("rateAll", "全部套用", "", "一次填給還沒填的人") : ""}\n', ''),
+    ('</div><div class="note">填好的時段費也會記在這個人的 Crew 資料裡，下次會提示「上次」多少。點開名字可以填前置內容，一行一項，段數寫在後面（例如：鋼索前置_1段），會自動加進他的時段數。</div></div>', '</div></div>'),
+    ('<div class="ie-in">${k.startsWith("rate:") ? `<input inputmode="decimal"', '<div class="ie-in">${k.startsWith("rate:") ? `<div style="font-size:12px;color:var(--muted);margin:0 0 4px 2px">時段費</div><input inputmode="decimal"'),
+    ('</div><div class="ie-in" style="margin-top:8px"><textarea rows="3" placeholder="前置內容', '</div><div class="ie-in" style="margin-top:10px"><div style="font-size:12px;color:var(--muted);margin:0 0 4px 2px">前置</div><textarea rows="3" placeholder="前置內容'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
