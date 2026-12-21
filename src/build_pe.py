@@ -709,3 +709,10 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-21 Crew 前置輸入格：標題改「前置內容」、提示文字改版
+for _a, _b in [
+    ('margin:0 0 4px 2px">前置</div><textarea rows="3" placeholder="前置內容（沒有就空白），一行一項，段數寫在後面，例如：&#10;鋼索前置_1段&#10;繩子裁切_0.5段">', 'margin:0 0 4px 2px">前置內容</div><textarea rows="4" placeholder="如果有前置，一行一項填寫：&#10;鋼索前置_1段&#10;繩子裁切_0.5段">'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
