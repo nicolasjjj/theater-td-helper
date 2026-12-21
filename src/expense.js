@@ -95,7 +95,7 @@
         const rq = []; if (rc && rc < link) rq.push({ appendDimension: { sheetId: tab.sheetId, dimension: "ROWS", length: link - rc } });
         rq.push({ mergeCells: { range: rg, mergeType: "MERGE_ALL" } }, { repeatCell: { range: rg, cell: { userEnteredFormat: { horizontalAlignment: "LEFT", textFormat: { bold: false, fontSize: 10 } } }, fields: "userEnteredFormat(horizontalAlignment,textFormat)" } });
         await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: rq } });
-        await G.api(`${SS}/values/${encodeURIComponent(`'${EXP_TAB}'!B${link}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", body: { values: [[`=HYPERLINK("${url}","單據連結：${url}")`]] } });
+        await G.api(`${SS}:batchUpdate`, { method: "POST", body: { requests: [{ updateCells: { range: { sheetId: tab.sheetId, startRowIndex: link - 1, endRowIndex: link, startColumnIndex: 1, endColumnIndex: 2 }, fields: "userEnteredValue,textFormatRuns", rows: [{ values: [{ userEnteredValue: { stringValue: "單據連結：" + url }, textFormatRuns: [{ startIndex: 0, format: { fontSize: 10 } }, { startIndex: 5, format: { fontSize: 10, underline: true, link: { uri: url }, foregroundColorStyle: { rgbColor: { red: 0.07, green: 0.33, blue: 0.8 } } } }] }] }] } }] } });
       }
     }
     return "ok";
