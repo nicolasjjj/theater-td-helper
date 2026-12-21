@@ -18,8 +18,8 @@
     // 2026-12-21：裝車前置（+0.5／+1 段）放到「前置」欄：「12/13（日）」換行寫前置內容；前置欄寬度照最長的一行拉寬，不讓一行被切成兩行
     const preOf = (p) => { const L = []; let S = 0; if (p.role !== "TD") p.cells.forEach((cell, k) => { const x = cell.raw; if (!cell.text || !x || !x.pre) return; const d = s.allCols[k].d.date, rest = (x.note || []).slice(1); L.push(`${md(d)}（${wk(d)}）` + (rest.length ? "\n" + rest.join("、") : "")); S += x.pre; }); return { L, S }; };
     const prepTxt = (p) => [p.prep || "", ...preOf(p).L].filter(Boolean).join("\n");
-    const fw = (v, f) => Math.max(0, ...String(v).split("\n").map(ln => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f : f * 0.58; return w; }));
-    CW[C.prep] = Math.min(360, Math.max(104, Math.ceil(Math.max(0, ...s.people.map(p => fw(prepTxt(p), 10))) + 20)));
+    const fw = (v, f) => Math.max(0, ...String(v).split("\n").map(ln => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f * 1.34 : f * 0.8; return w; }));
+    CW[C.prep] = Math.min(360, Math.max(104, Math.ceil(Math.max(0, ...s.people.map(p => fw(prepTxt(p), 9))) + 26)));
     const EXPS = (s.exps || []).slice(), NX = EXPS.length ? EXPS.length + 2 : EXP_ROWS;   // 支出明細：有記帳的話先填進去，格子不夠就多開幾列
     const expRef = `'${EXP_TAB}'!G${2 + NX + 1}`;
     const lead = window.TDN();
@@ -69,10 +69,10 @@
       } else { a[C.send] = `=${colL(C.pay)}${ra}`; if (p.subSeg) a[C.note] = `代班 ${fmtSeg(p.subSeg)} 段比照${lead}時段費 ${p.subRate}`; }
       rows.push(a, b);
       // 列高：照「換行後」的行數算（中文字一個字一格寬），讓前置內容、格子裡的字、備註都能全部露出來
-      const vis = (v, px, f) => String(v).split("\n").reduce((n, ln) => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f : f * 0.58; return n + Math.max(1, Math.ceil(w / Math.max(20, px - 16))); }, 0);
+      const vis = (v, px, f) => String(v).split("\n").reduce((n, ln) => { let w = 0; for (const ch of ln) w += /[\u2E80-\uFF60]/.test(ch) ? f * 1.34 : f * 0.8; return n + Math.max(1, Math.ceil(w / Math.max(20, px - 16))); }, 0);
       let la = 1;
-      a.forEach((v, c) => { if (typeof v !== "string" || v.startsWith("=") || !v) return; la = Math.max(la, vis(v, CW[c] || 72, c === C.note ? 9.5 : c === C.prep ? 10 : c >= C.day0 ? 11.5 : 11)); });
-      heights.push(Math.max(40, la * 15 + 18), 28);
+      a.forEach((v, c) => { if (typeof v !== "string" || v.startsWith("=") || !v) return; la = Math.max(la, vis(v, CW[c] || 72, c === C.note ? 9.5 : c === C.prep ? 9 : c >= C.day0 ? 11.5 : 11)); });
+      heights.push(Math.max(40, la * 17 + 20), 28);
     });
     const last = rows.length;
     const ft = row(), sumCol = (c) => `=SUM(${colL(c)}${personStart + 1}:${colL(c)}${last})`;
