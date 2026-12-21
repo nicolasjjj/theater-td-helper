@@ -683,3 +683,19 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-21 Crew 前置：預設只在名字那列多顯示「前置 N 段」，點開名字才出現前置內容輸入框
+for _a, _b in [
+    ('const pt = (rec.pre || {})[n], ps = preSeg(pt); return peRow("rate:" + n, esc(n), rec.rates[n] ? "$" + money(rec.rates[n]) : "", last ? "上次 " + last : "") + peRow("crewpre:" + n, "\u3000前置內容", pt ? esc(pt).replace(/\\n/g, "<br>") + (ps ? `<br><small>共 ${fmtSeg(ps)} 段</small>` : "") : "", "例如 鋼索前置_1段"); }).join("")', 'const ps = preSeg((rec.pre || {})[n]); return peRow("rate:" + n, esc(n), (rec.rates[n] ? "$" + money(rec.rates[n]) : "") + (ps ? `<small style="margin-left:${rec.rates[n] ? 8 : 0}px;opacity:.75">前置 ${fmtSeg(ps)} 段</small>` : ""), last ? "上次 " + last : ""); }).join("")'),
+    ('點名字填他一段多少錢，下面一列可以填他的前置內容（例如：鋼索前置_1段）；', '點名字填他一段多少錢，也可以填他的前置內容（例如：鋼索前置_1段）；'),
+    ('前置內容一行一項，段數寫在後面（例如：鋼索前置_1段），會自動加進他的時段數。', '點開名字可以填前置內容，一行一項，段數寫在後面（例如：鋼索前置_1段），會自動加進他的時段數。'),
+    (' : k.startsWith("crewpre:") ? (rec.pre || {})[k.slice(8)] : "";', ' : "";'),
+    (', isNum = k !== "prepText" && k !== "tdName" && !k.startsWith("crewpre:"), isTa = k === "prepText" || k.startsWith("crewpre:"), taPh = k.startsWith("crewpre:") ? "一行一項，段數寫在後面，例如：&#10;鋼索前置_1段&#10;繩子裁切_0.5段" : "一行一項，例如：&#10;技協 1 段&#10;開會 1 段";', ', isNum = k !== "prepText" && k !== "tdName";'),
+    ('if (k !== "rateAll") {   // 2026-12-07', 'if (k !== "rateAll" && !k.startsWith("rate:")) {   // 2026-12-07'),
+    ('const html = isTa ? `<textarea placeholder="${taPh}">', 'const html = k === "prepText" ? `<textarea placeholder="一行一項，例如：&#10;技協 1 段&#10;開會 1 段">'),
+    ('          else if (k.startsWith("rate:")) { setRate(c, rec, k.slice(5), n); saveRec(c); }\n          else if (k.startsWith("crewpre:")) { rec.pre = rec.pre || {}; if (raw) rec.pre[k.slice(8)] = raw; else delete rec.pre[k.slice(8)]; saveRec(c); }\n          render();', '          render();'),
+    ('<div class="ie-in">${k === "prepText" ? `<textarea rows="3"', '<div class="ie-in">${k.startsWith("rate:") ? `<input inputmode="decimal" value="${esc(v ?? "")}" placeholder="${esc(ph(k))}" autocomplete="off"></div><div class="ie-in" style="margin-top:8px"><textarea rows="3" placeholder="前置內容（沒有就空白），一行一項，段數寫在後面，例如：&#10;鋼索前置_1段&#10;繩子裁切_0.5段">${esc((rec.pre || {})[k.slice(5)] || "")}</textarea>` : k === "prepText" ? `<textarea rows="3"'),
+    ('        else if (k.startsWith("rate:")) { setRate(c, rec, k.slice(5), n); saveRec(c); }\n        render();\n      };', '        else if (k.startsWith("rate:")) { const nm = k.slice(5), ta = box.querySelector("textarea"), tx = ta ? ta.value.trim() : ""; setRate(c, rec, nm, n); rec.pre = rec.pre || {}; if (tx) rec.pre[nm] = tx; else delete rec.pre[nm]; saveRec(c); }\n        render();\n      };'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
