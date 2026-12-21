@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.21-1235";</script>
+<script>window.TDH_VERSION="2026.12.21-1252";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -9430,7 +9430,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       } else {
       const names = crewOrder(c, rec, tmap);
       h += `<div class="card rates pe"><div class="pe-h"><b>Crew 時段費 / 前置時段</b><span>${names.filter(n => rec.rates[n]).length}/${names.length} 人已填</span></div><div class="mg-kvs">
-        ${names.map(n => { const last = lastRate(crewByName[n]); const ps = preSeg((rec.pre || {})[n]); return peRow("rate:" + n, esc(n), (rec.rates[n] ? "$" + money(rec.rates[n]) : "") + (ps ? `<small style="margin-left:${rec.rates[n] ? 8 : 0}px;opacity:.75">前置 ${fmtSeg(ps)} 段</small>` : ""), last ? "上次 " + last : ""); }).join("") || `<div class="note">還沒有 Crew</div>`}
+        ${names.map(n => { const last = lastRate(crewByName[n]); const ps = preSeg((rec.pre || {})[n]); return peRow("rate:" + n, esc(n), (rec.rates[n] ? "$" + money(rec.rates[n]) : "") + (ps ? `<small style="margin-left:${rec.rates[n] ? 18 : 0}px;opacity:.75">前置 ${fmtSeg(ps)} 段</small>` : ""), last ? "上次 " + last : ""); }).join("") || `<div class="note">還沒有 Crew</div>`}
       </div></div>`;
       }
     } else if (ptab === "give") {

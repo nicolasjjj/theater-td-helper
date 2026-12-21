@@ -716,3 +716,10 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-21 Crew 名字列「前置 N 段」與時段費的間距拉大
+for _a, _b in [
+    ('margin-left:${rec.rates[n] ? 8 : 0}px', 'margin-left:${rec.rates[n] ? 18 : 0}px'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
