@@ -176,7 +176,7 @@
   .mg-gofind{position:absolute;right:14px;left:auto;bottom:10px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--accent);border-radius:10px;padding:5px 10px 5px 12px;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s}
   .mg-gofind:active{transform:scale(.94)}
   .mg-gofind i{width:6px;height:6px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}
-  .mg-hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mg-hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px}
   .mg-addcrew{border:0;border-radius:999px;padding:5px 11px;white-space:nowrap;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:transform .12s}.mg-addcrew:active{transform:scale(.94)}
   .mg-nm[data-who],.mg-nm[data-me]{cursor:pointer}
   .mg-nm.me{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.mg-nm.me small{font-size:11px;font-weight:700;margin-left:5px;padding:1px 5px;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff)}
@@ -235,7 +235,7 @@
   .cf-slot button{border:1.2px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
   .cf-slot button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
   .mg-nm.memo::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 2px 0 5px;flex:none}
-  .mg-hbtns{display:flex;gap:6px;align-items:center;flex:0 0 auto}.mg-hrow>span:first-child{white-space:nowrap;min-width:0}
+  .mg-hbtns{display:flex;gap:6px;align-items:center;flex:0 0 auto;margin-left:auto}.mg-hrow>span:first-child{white-space:nowrap}
   .mg-edtbl{border:1.5px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
   .pk-memo{margin-top:18px}.pk-memo .clabel,.cf-memo-l{display:flex;align-items:center;gap:6px;margin:0 0 8px!important}
   .pk-memo .tdh-q,.cf-memo-l .tdh-q{width:20px;height:20px;min-width:20px;font-size:12px;margin:0}
@@ -1721,7 +1721,13 @@
     const settle = () => { fit(); B.scrollTop = 0; };   // 換頁時回到最上面，避免內容短了卻停在很下面而一片空白
     if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
     const shut = () => { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } md.classList.remove("in"); setTimeout(() => md.remove(), 180); };
-    md.querySelector("#pkX").onclick = shut; md.onclick = (e) => { if (e.target === md) shut(); };
+    md.querySelector("#pkX").onclick = shut;
+    // 2026-12-23：鍵盤開著時按面板裡的按鈕，不要讓輸入框先失焦（鍵盤一收、面板往下移，那一下會點到背景，整個面板就關了）
+    const typing = () => { const a = document.activeElement; return a && dlg.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
+    dlg.addEventListener("mousedown", (e) => { if (e.target.closest("button") && typing()) e.preventDefault(); });
+    let bgDown = false, bgTyping = false;
+    md.addEventListener("pointerdown", (e) => { bgDown = e.target === md; bgTyping = typing(); });
+    md.onclick = (e) => { if (e.target !== md || !bgDown) return; if (bgTyping) { if (typing()) document.activeElement.blur(); return; } shut(); };   // 按下和放開都在背景才關；打字中點背景只收鍵盤
     // 2026-12-03：跟問人紀錄一樣，從下面滑上來；拉住上面往下滑就收起
     { const dl = md.querySelector(".mg-dlg"); let y0 = null, dy = 0, t0 = 0;
       dl.addEventListener("touchstart", (e) => { if (!e.target.closest(".ak-grab,.mg-dlg-h") || e.target.closest("button")) return; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); dl.style.transition = "none"; }, { passive: true });
@@ -1743,7 +1749,7 @@
           ${qq ? "" : `<div class="mg-note" style="margin-top:12px">名單裡沒有？在上面輸入名字，就能新增全新的 Crew。</div>`}`;
         B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { qi.blur(); step2(b.dataset.n); });   // 先收鍵盤再換頁；鍵盤動畫結束後會重新量一次高度（見 step2）
         if (B.querySelector("#pkNew")) B.querySelector("#pkNew").onclick = () => {
-          if (qq && !crew.includes(qq)) return step2(qq);
+          if (qq && !crew.includes(qq)) { qi.blur(); return step2(qq); }
           B.innerHTML = `<div class="clabel">名單外的名字</div><div class="bk-newrow"><input id="pkNN" placeholder="輸入名字" enterkeyhint="done"><button type="button" id="pkNO">下一步</button></div>
             <div class="mg-note" style="margin-top:8px">名單外的名字會用虛線框標出來。常合作的人，建議到「資料庫 → Crew」新增。</div><button type="button" class="linkbtn" id="pkNB" style="margin-top:10px">← 回到名單</button>`;
           const ni = B.querySelector("#pkNN"); ni.focus();
