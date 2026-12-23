@@ -174,7 +174,7 @@ head_extra = f"""<meta name="apple-mobile-web-app-capable" content="yes">
 <script>\n{(ROOT/'src/swipe.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/expense.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/profile.js').read_text()}\n</script>
-<script>\n{(ROOT/'src/forms.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/asks.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/feedback.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/survey.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/inline.js').read_text()}\n</script>
+<script>\n{(ROOT/'src/forms.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/asks.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/feedback.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/survey.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/inline.js').read_text()}\n</script>\n<script>\n{(ROOT/'src/keyboard.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/energy.js').read_text()}\n</script>
 """
 rep("</head>", head_extra + "</head>", 1)
