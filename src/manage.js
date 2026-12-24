@@ -463,7 +463,7 @@
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
-      if (cv === "cal" && calOn) { T.caseCal.render(box, data.cases, { open: (id) => edit("cases", id) }); return; }
+      if (cv === "cal" && calOn) { T.caseCal.render(box, data.cases, { open: (id) => edit("cases", id), venue: (r) => (r["進場地點"] || []).map(x => nameOf("venue", x)).filter(Boolean).join("、") }); return; }
       const cv0 = cv;   // 只有「全部」跟「已結束」會列出已經結束的案子
       // 當 TD／當 Crew：只列那一種案子，排法跟「全部」一樣
       if ((cv === "lead" || cv === "crew") && !(T.solo && T.solo())) { const wantCrew = cv === "crew"; rows = rows.filter(r => (r["職位"] === "Crew") === wantCrew); cv = "list"; }

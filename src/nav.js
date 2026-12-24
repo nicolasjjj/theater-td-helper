@@ -475,7 +475,7 @@
     const place = (y, sc, op) => { tip.style.transform = `translateY(${Math.max(y / 2 - 21, -60)}px) scale(${sc})`; tip.style.opacity = op; };
     const reset = () => { tip.classList.add("spring"); tip.classList.remove("ready", "loading", "done"); tip.style.transform = ""; tip.style.opacity = ""; arc.style.strokeDashoffset = ""; arw.style.transform = ""; move(0, true); };
     document.addEventListener("touchstart", e => {
-      if (busy) { y0 = null; return; }
+      if (busy || e.target.closest(".cc-sc, .cc-chk")) { y0 = null; return; }   // 行事曆自己上下滑
       const emb = document.querySelector(".mg.embed");
       if (document.querySelector(".mg:not(.embed), .tdh-ov, .tdh-drawer.open, .mg-modal, .ak-ov, .psheet.show, .tdh-tour") || document.body.classList.contains("tdh-sheet-open")) { y0 = null; return; }
       const sc = emb ? emb.querySelector("#mgScroll") : null;

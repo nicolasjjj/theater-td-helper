@@ -16,7 +16,7 @@ async def main():
     fg = FakeGoogle(); fc = FakeCloud(); CAL = {}
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+        ctx = await b.new_context(viewport={"width": 375, "height": 667}, color_scheme="dark", device_scale_factor=2, has_touch=True, is_mobile=True)
         await ctx.add_init_script(CLOCK); pg = await ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: (errs.append(str(e)), print("PAGEERR", e)))
         pg.on("console", lambda m: (errs.append("console:" + m.text) if m.type == "error" else None))
@@ -90,15 +90,20 @@ async def main():
         print("NOT_OWNER_CHIP", await pg.locator('[data-v="cal"]').count())
         await pg.evaluate("localStorage.setItem('tdh.ph.me','1')"); await open_cases()
         print("CHIPS", await pg.locator(".mg-views button").all_inner_texts())
-        await pg.click('[data-v="cal"]'); await pg.wait_for_timeout(800)
-        print("TILES", await pg.locator(".cc-two").inner_text()); print("MSG", await pg.locator(".cc-msg").all_inner_texts())
-        await pg.screenshot(path=str(OUT / "cal_top.png"))
-        await pg.evaluate("document.querySelector('.cc-chk').scrollIntoView()"); await pg.wait_for_timeout(300); await pg.screenshot(path=str(OUT / "cal_bottom.png"))
-        await pg.fill("#ccDate", "2027-02-07"); await pg.wait_for_timeout(400); print("CHECK_FEB", await pg.locator(".cc-chk .cc-msg").inner_text())
-        await pg.click('[data-m="1"]'); await pg.wait_for_timeout(400); print("NEXT", await pg.locator(".cc-nav b").inner_text(), await pg.locator(".cc-two").inner_text())
-        await pg.click('[data-m="-1"]'); await pg.wait_for_timeout(400); await pg.locator(".cc-bar").first.click(); await pg.wait_for_timeout(1500); print("OPENED", await pg.locator("#mgTitle").inner_text())
-        await pg.click("#mgHBack"); await pg.wait_for_timeout(2000); print("BACK_GRID", await pg.locator(".cc-grid").count())
-        await pg.click('[data-v="month"]'); await pg.wait_for_timeout(600); print("MONTH", await pg.locator(".mg-board").count(), await pg.locator(".mg-sbox:visible").count())
+        await pg.evaluate("""async()=>{const rid=(await window.__tdh.store().list('cases'))[0].id;const d=(s,e)=>({start:s,end:e});const L=[['1','洋基之子','2026-12-14','2026-12-20','負責人','ET實驗劇場'],['2','會演是英雄','2026-12-22','2026-12-27','負責人','水源劇場'],['3','亡者方舟','2026-12-09',null,'Crew','雲門劇場'],['4','少少影展','2027-01-29','2027-02-02','負責人','松菸']].map(([id,n,s,e,p,v])=>({id:id==='4'?rid:id,'案名':n,'進場日期':d(s,e),'職位':p,_v:v}));
+          const C=window.__tdh.caseCal,R=C.render;C.render=(box,_,o)=>R(box,L,{...o,venue:r=>r._v});}""")
+        await pg.click('[data-v="cal"]'); await pg.wait_for_timeout(1200)
+        state = lambda: pg.evaluate("""()=>{const q=s=>document.querySelector(s),R=e=>{const r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),Math.round(r.right)]};
+          return {title:q('.cc-top b').textContent,dock:q('.cc-dock').innerText.replace(/\\n/g,' '),sc:R(q('.cc-sc')),dockR:R(q('.cc-dock')),add:R(q('.mg-add')),top:q('.cc-sc').scrollTop,page:q('#mgScroll').scrollTop,head:q('.cc-hd').innerText.replace(/\\s+/g,'')}}""")
+        print("START", await state()); await pg.screenshot(path=str(OUT / "cal_top.png"))
+        await pg.evaluate("document.querySelector('.cc-sc').scrollBy(0,200)"); await pg.wait_for_timeout(400)
+        s1 = await state(); print("SCROLLED", s1["title"], s1["dock"], s1["top"]); await pg.screenshot(path=str(OUT / "cal_scrolled.png"))
+        await pg.locator('.cc-bar', has_text="少少影展").first.click(); await pg.wait_for_timeout(1500); print("OPENED", await pg.locator("#mgTitle").inner_text(), "DOCK_LEFT", await pg.locator(".cc-dock").count())
+        await pg.click("#mgHBack"); await pg.wait_for_timeout(2500); s2 = await state(); print("BACK", s2["title"], s2["top"])
+        await pg.click('[data-a="today"]'); await pg.wait_for_timeout(700); print("TODAY", (await state())["title"])
+        await pg.click('[data-a="check"]'); await pg.wait_for_timeout(700); await pg.screenshot(path=str(OUT / "cal_check.png")); print("CHECK", await pg.locator(".cc-chk .cc-msg").inner_text())
+        await pg.click('[data-a="check"]'); await pg.wait_for_timeout(700); print("GRID", await pg.locator(".cc-sc:visible").count())
+        await pg.click('[data-v="month"]'); await pg.wait_for_timeout(600); print("MONTH", await pg.locator(".mg-board").count(), await pg.locator(".cc").count())
         print("ERRS", errs); await b.close()
     srv.shutdown()
 asyncio.run(main())
