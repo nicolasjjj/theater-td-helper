@@ -30,6 +30,7 @@
       const k = line.slice(0, i).split(";")[0], v = line.slice(i + 1);
       if (k === "SUMMARY") ev.title = unesc(v);
       else if (k === "UID") ev.uid = v;
+      else if (k === "LOCATION") ev.loc = unesc(v);
       else if (k === "STATUS") ev.status = v;
       else if (k === "DTSTART") ev.start = when(v);
       else if (k === "DTEND") ev.end = when(v);
@@ -85,7 +86,8 @@
       for (const s of starts(ev, to)) {
         if (!ev.rid && (ev.ex.includes(s) || moved.has(ev.uid + "|" + s))) continue;
         const days = []; for (let i = 0; i < Math.min(len, 90); i++) { const x = add(s, i); if (x >= from && x <= to) days.push(x); }
-        if (days.length) out.push({ title: ev.title || "（行程）", days, busy: a.allDay || mins >= 240 });
+        const hm = (n) => `${p2(Math.floor(n / 60) % 24)}:${p2(n % 60)}`;
+        if (days.length) out.push({ title: ev.title || "（行程）", days, busy: a.allDay || mins >= 240, loc: ev.loc || "", time: a.allDay ? "整天" : hm(a.min) + (mins ? "–" + hm(a.min + mins) : "") });
       }
     }
     return out;

@@ -31,7 +31,11 @@
   .cc-n i{font-style:normal;display:inline-block;min-width:19px;border-radius:10px}.cc-n.now i{background:#c0483a;color:#fff}
   .cc-bar{align-self:start;margin:0 1px;border:0;border-radius:4px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-size:10.5px;font-weight:700;line-height:15px;padding:0 3px;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer;min-width:0;min-height:0}
   .cc-bar.crew{background:var(--cc-pink)}
-  .cc-bar.ap{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--muted);cursor:default;font-weight:600}
+  .cc{position:relative}.cc-bar{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .cc-tip{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.45)}
+  .cc-tip div{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-width:200px;max-width:100%;box-sizing:border-box;box-shadow:0 8px 24px rgba(0,0,0,.4);word-break:break-word}
+  .cc-tip b{display:block;font-size:17px;margin-bottom:6px}.cc-tip span{display:block;font-size:13px;color:var(--muted);line-height:1.7}
+  .cc-bar.ap{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--muted);cursor:pointer;font-weight:600}
   .cc-bar.two{line-height:13px;font-size:10px;padding:1px 2px}.cc-bar.two span,.cc-bar.two small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc-bar.two small{font-size:9px;opacity:.85;margin:0;padding:0;color:inherit;line-height:12px}
   .cc-rest{background:var(--cc-blue);color:#fff}.cc-prep{background:var(--cc-amber);color:#fff}
   .cc-dock{margin:8px 74px 0 -4px;height:60px;box-sizing:border-box;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:4px 8px}
@@ -127,6 +131,9 @@
     const days = [...m.busy].sort(), lo = [add(today, -92), days[0] || today].sort()[0], first = [lo, add(today, -730)].sort()[1];
     const last = [add(today, 365), days[days.length - 1] || today].sort()[1];
     let weeks = "";
+    const tips = [];
+    const span = (days) => days.length > 1 ? `${md(days[0])} – ${md(days[days.length - 1])}` : md(days[0]);
+    const tip = (b) => tips.push(b.a ? [b.a.title, span(b.a.days) + "　" + b.a.time, b.a.loc && "@" + b.a.loc] : [b.r["案名"] || "（未命名）", span(myDays(b.r)), o.venue && o.venue(b.r) && "@" + o.venue(b.r)]) - 1;
     for (let w = monday(first.slice(0, 7) + "-01"); w <= last; w = add(w, 7)) {
       const ds = [0, 1, 2, 3, 4, 5, 6].map(i => add(w, i)), ym = ds[3].slice(0, 7), kind = infoOf(ym).kind[w];
       const lanes = [], bars = [];
@@ -146,7 +153,7 @@
       weeks += `<div class="cc-wk" data-ym="${ym}" data-w="${w}" style="--rows:${Math.max(2, lanes.length) + 1}">`
         + (kind ? `<i class="cc-mark cc-${kind}">${kind === "rest" ? "休" : "前"}</i>` : "")
         + ds.map((x, i) => `<span class="cc-n${x === today ? " now" : ""}" style="grid-column:${i + 2}"><i>${+x.slice(8)}</i></span>`).join("")
-        + bars.map(b => b.a ? `<span class="cc-bar ap" style="grid-column:${b.i + 2}/${b.j + 3};grid-row:${b.lane + 2}">${label(b)}</span>` : `<button type="button" class="cc-bar${isLead(b.r) ? "" : " crew"}${b.j - b.i < 2 ? " two" : ""}" data-id="${esc(b.r.id)}" style="grid-column:${b.i + 2}/${b.j + 3};grid-row:${b.lane + 2}">${label(b)}</button>`).join("")
+        + bars.map(b => b.a ? `<span class="cc-bar ap" data-k="${tip(b)}" style="grid-column:${b.i + 2}/${b.j + 3};grid-row:${b.lane + 2}">${label(b)}</span>` : `<button type="button" class="cc-bar${isLead(b.r) ? "" : " crew"}${b.j - b.i < 2 ? " two" : ""}" data-id="${esc(b.r.id)}" data-k="${tip(b)}" style="grid-column:${b.i + 2}/${b.j + 3};grid-row:${b.lane + 2}">${label(b)}</button>`).join("")
         + `</div>`;
     }
     const c = check(m, pick, today);
@@ -199,7 +206,27 @@
       put(LINKS, links); put(CACHE, null); const done = sync(); redraw(); done.then(redraw);
     };
     const off = $('[data-a="off"]'); if (off) off.onclick = () => { put(LINKS, null); put(CACHE, null); syncErr = ""; redraw(); };
-    box.querySelectorAll(".cc-bar").forEach(b => b.onclick = () => { pos = sc.scrollTop; sc.onscroll = null; o.open(b.dataset.id); });   // 先記住位置，返回時回到同一個月
+    // 長按任何一條看完整名稱；點一下：幫幫的案子進編輯頁，Apple 行程只看內容
+    const showTip = (k) => {
+      const [name, ...rest] = tips[k], el = document.createElement("div"); let ready = false; setTimeout(() => { ready = true; }, 400);   // 長按放開的那一下不要馬上關掉
+      el.className = "cc-tip";
+      el.innerHTML = `<div><b>${esc(name)}</b>${rest.filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
+      el.onclick = () => { if (ready) el.remove(); };
+      $(".cc").appendChild(el);
+    };
+    box.querySelectorAll(".cc-bar").forEach(b => {
+      let timer = null, held = false, x = 0, y = 0;
+      const stop = () => { clearTimeout(timer); timer = null; };
+      b.onpointerdown = (e) => { held = false; x = e.clientX; y = e.clientY; stop(); timer = setTimeout(() => { held = true; showTip(b.dataset.k); }, 450); };
+      b.onpointermove = (e) => { if (Math.abs(e.clientX - x) > 8 || Math.abs(e.clientY - y) > 8) stop(); };
+      b.onpointerup = b.onpointercancel = b.onpointerleave = stop;
+      b.oncontextmenu = (e) => e.preventDefault();
+      b.onclick = () => {
+        if (held) { held = false; return; }
+        if (!b.dataset.id) return showTip(b.dataset.k);
+        pos = sc.scrollTop; sc.onscroll = null; o.open(b.dataset.id);   // 先記住位置，返回時回到同一個月
+      };
+    });
     $("#ccDate").onchange = (e) => { if (e.target.value) { pick = e.target.value; render(box, cases, o); } };
   }
   T.caseCal = { render, model, monthInfo, check, myDays };
