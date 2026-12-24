@@ -9,6 +9,7 @@
 // 其他路徑      → 網頁檔案（dist/）
 // 短網址：放在社群上的連結，自動加上來源標記（utm），使用分析就分得出大家從哪裡來
 const SHORT = { ig: "instagram", th: "threads", fb: "facebook", dc: "discord", line: "line" };
+import { ics } from "./ics.js";
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -20,6 +21,7 @@ export default {
       return Response.redirect(to.toString(), 302);
     }
     try {
+      if (url.pathname === "/api/ics") return await ics(request);
       if (url.pathname.startsWith("/api/data")) return await data(url, request, env);
       if (url.pathname.startsWith("/api/admin/")) return await admin(url, request, env);
       if (url.pathname.startsWith("/api/feedback")) return await feedback(url, request, env);

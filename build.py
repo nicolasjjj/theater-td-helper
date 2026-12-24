@@ -167,6 +167,7 @@ head_extra = f"""<meta name="apple-mobile-web-app-capable" content="yes">
 <script>\n{(ROOT/'src/calendar.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/xlsx.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/setup.js').read_text()}\n</script>
+<script>\n{(ROOT/'src/ics.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/casecal.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/manage.js').read_text()}\n</script>
 <script>\n{(ROOT/'src/nav.js').read_text()}\n</script>
