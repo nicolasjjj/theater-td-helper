@@ -395,7 +395,7 @@
   function fail(e) { $("mgBody").innerHTML = `<div class="mg-empty">讀取失敗：${esc((e && e.message) || e)}<br><button class="mg-chip" id="mgRetry">再試一次</button></div>`; $("mgRetry").onclick = () => list(true); }
 
   // ---------- 列表 ----------
-  let lastMode = "list";
+  let lastMode = "list", calOn = false;   // 行事曆先只開放給冠佑
   function reveal(mode) {
     const b = $("mgBody"); if (!b) return;
     const dir = lastMode === "list" && mode === "item" ? "a-fwd" : lastMode === "item" && mode === "list" ? "a-back" : mode === "list" ? "a-list" : "a-fade";
@@ -424,6 +424,7 @@
       await loadKind(tab, force);
       if (tab === "cases") await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
       if (tab === "cases") setTimeout(healNeed, 1500);
+      if (tab === "cases") calOn = !!(T.caseCal && T.isOwner && await T.isOwner());
       if (tab === "crew" || tab === "troupe") await loadKind("cases");
     } catch (e) { return fail(e); }
     const k = tab;
@@ -455,11 +456,14 @@
       if (sub) rows = rows.filter(r => sub === "__none" ? !r[key] : r[key] === sub);
     } else if (k === "cases") {   // 案子的顯示方式：清單／月份／還缺人／已完成
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
-      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${(() => { const LT = window.ROLE && !/^crew$/i.test(window.ROLE()) ? window.ROLE() : "TD"; return [["list", "全部"], ["lead", "當" + LT], ["crew", "當Crew"], ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]]; })().filter(([v]) => !(T.solo && T.solo() && ["need", "lead", "crew"].includes(v))).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+      if (cv === "cal" && !calOn) cv = "list";
+      { const sb = $("mgQ") && $("mgQ").closest(".mg-sbox"); if (sb) sb.hidden = cv === "cal"; }
+      $("mgSubTabs").innerHTML = `<div class="mg-sub mg-views">${(() => { const LT = window.ROLE && !/^crew$/i.test(window.ROLE()) ? window.ROLE() : "TD"; return [["list", "全部"], ["lead", "當" + LT], ["crew", "當Crew"], ...(calOn ? [["cal", "行事曆"]] : []), ["month", "月份"], ["need", "還缺人"], ["done", "已結束"]]; })().filter(([v]) => !(T.solo && T.solo() && ["need", "lead", "crew"].includes(v))).map(([v, t]) => `<button data-v="${v}" class="${cv === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
       $("mgSubTabs").querySelectorAll("button").forEach(b => b.onclick = () => { try { localStorage.setItem("tdh.caseView", b.dataset.v); } catch (e) {} results(); const bd = $("mgList"); if (bd) { bd.classList.remove("mg-vin"); void bd.offsetWidth; bd.classList.add("mg-vin"); } });
     } else $("mgSubTabs").innerHTML = "";
     if (k === "cases") {
       let cv = "list"; try { cv = localStorage.getItem("tdh.caseView") || "list"; } catch (e) {}
+      if (cv === "cal" && calOn) { T.caseCal.render(box, data.cases, { open: (id) => edit("cases", id) }); return; }
       const cv0 = cv;   // 只有「全部」跟「已結束」會列出已經結束的案子
       // 當 TD／當 Crew：只列那一種案子，排法跟「全部」一樣
       if ((cv === "lead" || cv === "crew") && !(T.solo && T.solo())) { const wantCrew = cv === "crew"; rows = rows.filter(r => (r["職位"] === "Crew") === wantCrew); cv = "list"; }
