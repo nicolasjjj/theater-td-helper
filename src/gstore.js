@@ -193,6 +193,21 @@
     if (kind === "cases" && T.cal) T.cal.changed(id);
     return id;
   }
+  // 複製案子（2026-12-26）：帶走案子資訊和 Call Time 表格，不帶打卡、結案、支出、問人紀錄、繳交清單、備份
+  const NO_COPY = ["打卡", "前置", "前置段數", "支出", "時段表資料夾", "時段表試算表", "問人紀錄", "資料繳交", "Call Time 備份", "封存"];
+  async function duplicate(srcId) {
+    await load(true);
+    const src = await recOf(srcId);
+    if (!src || src.kind !== "cases") throw err("not_found", "找不到這個案子");
+    const c = await loadW(), id = T.hex32(), v = Object.assign({}, src.v);
+    NO_COPY.forEach(k => { if (k in v) v[k] = ""; });
+    v["案名"] = `${String(v["案名"] || "").trim() || "（未命名）"} 的副本`;
+    await ops([{ op: "set", kind: "cases", id, v }]);
+    const rec = { id, kind: "cases", v };
+    c.cases.rows.push(rec); c.byId[id] = rec; T.snap.drop(k => k === SNAPK);
+    if (T.cal) T.cal.changed(id);
+    return id;
+  }
   async function remove(kind, id) {
     const h = idOf(id); if (!h) return;
     await ops([{ op: "del", id: h }]);
@@ -316,7 +331,7 @@
   T.gstore = {
     getMemo, setMemo,
     prefsGet, prefsSet, surveyGet, surveySet, addBuiltinVenues, importFrom, seedNew, isEmpty,
-    ensure, load, queryView, fetchText, updateContent, updateProps, create, remove,
+    ensure, load, queryView, fetchText, updateContent, updateProps, create, duplicate, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },
     async update(kind, id, vals) { const rec = await recOf(id); if (!rec) throw err("not_found", "找不到這筆資料"); await writeFields(rec, vals); },
     async getContent(id) { const c = await load(); const rec = c.byId[idOf(id)]; return rec ? contentOf(rec) : { notes: [], table: [] }; },

@@ -163,6 +163,9 @@
   .ie-btns .pri{background:var(--accent);color:var(--accent-ink,#fff);border-color:transparent}
   .mg-delw{display:flex;justify-content:center;margin:34px 0 20px}
   .mg-del{border:0;background:transparent;color:#c0392b;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px}
+  .mg-dup{border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:12px;font:inherit;font-size:14px;font-weight:700;padding:10px 22px;cursor:pointer}
+  .mg-dup:disabled{opacity:.6}
+  .mg-delw:has(.mg-dup){margin:26px 0 0}.mg-delw:has(.mg-dup)+.mg-delw{margin-top:14px}
   .mg-del.arm{background:#c0392b;color:#fff;text-decoration:none;border-radius:10px;padding:10px 18px;font-weight:700}
   .mg-rel{margin-top:14px}.mg-rel>summary{font-size:16px}
   .mg-yr{margin:6px 0 4px}
@@ -895,6 +898,17 @@
   function delBtn(kind, id, nm) {
     return `<div class="mg-delw"><button type="button" class="mg-del" id="mgDel2">${kind === "cases" ? "刪除整個案子" : "刪除這筆" + K[kind]}</button></div>`;
   }
+  function bindDup(id) {
+    const b = $("mgDup"); if (!b) return;
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = "複製中…";
+      try {
+        const nid = await T.gstore.duplicate(id); dirty = true; await loadKind("cases", true);
+        if (T.toast) T.toast("已複製，現在看的是副本");
+        caseBoard(nid);
+      } catch (e) { b.disabled = false; b.textContent = "複製失敗，再試一次"; }
+    };
+  }
   function bindDel(kind, id, nm) {
     const b = $("mgDel2"); if (!b) return;
     b.onclick = async () => {
@@ -1279,6 +1293,7 @@
     const keep = keepScroll, sy = $("mgScroll") ? $("mgScroll").scrollTop : 0; keepScroll = false;
     if (!keep) busy("換景中，請稍候…");
     await Promise.all([loadKind("venue"), loadKind("troupe"), loadKind("crew")]);
+    const canDup = !!(T.cfg.mode === "google" && T.isOwner && await T.isOwner());   // 複製案子：目前只開給冠佑
     if (!keep || !ct) await loadCT(r, false);
     const tr = (data.troupe || []).find(x => x.id === (r["劇團"] || [])[0]) || null;
     const vn = (r["進場地點"] || []).map(x => nameOf("venue", x)).filter(Boolean).join("、");
@@ -1383,8 +1398,9 @@
     if (!isCrew) h += `<div class="mg-h">截圖${T.help("點開會變成全螢幕卡片，直接用手機截圖傳給製作方；點一下畫面就關閉。卡片會自動縮放成一整張塞進畫面，手機直拿時字會偏小，打橫拿畫面會比較大、比較好截。")}</div>
       <div class="mg-shots"><button type="button" class="mg-shot" data-shot="crew"><b>${esc(window.TEAM ? window.TEAM() : "")}人員名單</b><span>給製作：每天預計的便當總數（含${esc(window.ROLE ? window.ROLE() : "TD")}）</span></button>
       <button type="button" class="mg-shot" data-shot="tax"><b>抬頭・統編</b><span>${tr && (tr["抬頭"] || tr["統編"]) ? esc(tr["抬頭"] || "") + (tr["統編"] ? "・" + esc(tr["統編"]) : "") : "在基本資料填抬頭、統編"}</span></button></div>`;
-    h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>` + delBtn("cases", id, r["案名"]);
+    h += `<div class="mg-gow"><button class="mg-go" id="mgGoClose">去結案<i></i></button></div>` + (canDup ? `<div class="mg-delw"><button type="button" class="mg-dup" id="mgDup">複製這個案子</button></div>` : "") + delBtn("cases", id, r["案名"]);
     $("mgBody").innerHTML = h;
+    if (canDup) bindDup(id);
     if (keep) $("mgScroll").scrollTop = sy; else { $("mgScroll").scrollTop = 0; reveal("item"); }
     $("mgGoClose").onclick = () => T.showTab && T.showTab("close", { caseId: id });
     $("mgBody").querySelectorAll("[data-shot]").forEach(b => b.onclick = async () => {
