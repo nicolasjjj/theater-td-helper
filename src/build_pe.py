@@ -800,3 +800,8 @@ for _a, _b in [
 _a = '#eMeals .segc i{display:block;margin:0}'
 assert h.count(_a) == 1
 h = h.replace(_a, '#eMeals .segc i{display:block;margin:0}\n  .day .meal button{white-space:nowrap} .day .meal button[data-v="0"]{flex:.6}', 1)
+
+# 2026-12-27 午餐／晚餐那排：「休滿」放寬，未休滿兩格往右
+_a, _b = '.day .meal button[data-v="0"]{flex:.6}', '.day .meal .segc button{flex:1 0 67px} .day .meal .segc button[data-v="0"],.day .meal .segc button[data-v="w"]{flex:0 1 57px}'
+assert h.count(_a) == 1
+h = h.replace(_a, _b, 1)

@@ -113,6 +113,10 @@ async def main():
         await pg.set_viewport_size({"width": 375, "height": 667}); await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500)
         await day().locator(".meal").first.evaluate("e => e.scrollIntoView({block: 'center'})"); await shot("w4_narrow")
         print("overflow:", await day().locator(".meal button").evaluate_all("bs => bs.map(b => [b.scrollWidth, b.clientWidth, b.offsetHeight])"))
+        for w in (375, 360):
+            await pg.set_viewport_size({"width": w, "height": 667}); await pg.wait_for_timeout(300)
+            r = await day().locator(".meal button").evaluate_all("bs => bs.map(b => { const g = document.createRange(); g.selectNodeContents(b); return [Math.round(g.getBoundingClientRect().width), b.clientWidth] })")
+            print("fit", w, r[:4]); assert all(t <= c for t, c in r)
         await pg.set_viewport_size({"width": 390, "height": 844}); await pg.emulate_media(color_scheme="light")
         # 修改其他人：預設同你；改成「無」少 0.25
         chip = day().locator(".pchip:not(.add):not(.off)").first
