@@ -454,7 +454,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.26-2239";</script>
+<script>window.TDH_VERSION="2026.12.27-1453";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -9395,7 +9395,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   // ---- 段數規則 ----
   // 早段 09-12、午段 13-17、晚段 18-22：做滿算 1 段；部分每小時 0.25，進位到 0.25。
   // 22:00 之後每 30 分鐘 0.25 段（double）。有上班至少 1 段。午／晚餐休息不足另加。
-  function segments(tin, tout, lunch, dinner, adj) {
+  function segments(tin, tout, lunch, dinner, adj, wrap) {
     if (adj !== null && adj !== undefined) return adj;
     let a = toMin(tin), b = toMin(tout);
     if (a === null || b === null) return null;
@@ -9407,7 +9407,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (o >= y - x) s += 1; else if (o > 0) s += Math.ceil(o / 60) * 0.25;
     }
     s += lateSeg(tin, tout);
-    return s + (lunch || 0) + (dinner || 0);
+    return s + (lunch || 0) + (dinner || 0) + (wrap || 0);
   }
 
   // ===================== 打卡文字格式 =====================
@@ -9428,7 +9428,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const note = noteIdx >= 0 ? line.slice(noteIdx + 2).trim() : "";
       const toks = (noteIdx >= 0 ? line.slice(0, noteIdx) : line).trim().split(/\s+/);
       const dm = toks[0].match(/^(\d{1,2})\/(\d{1,2})$/);
-      const o = { tin: "", tout: "", lunch: null, dinner: null, adj: null, note };
+      const o = { tin: "", tout: "", lunch: null, dinner: null, wl: null, wd: null, adj: null, note };
       const rest = (start) => {
         for (const t of toks.slice(start)) {
           let m;
@@ -9439,6 +9439,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
           else if ((m = t.match(/^午([\d.]+)$/))) o.lunch = +m[1];
           else if ((m = t.match(/^晚([\d.]+)$/))) o.dinner = +m[1];
           else if ((m = t.match(/^段([\d.]+)$/))) o.adj = +m[1];
+          else if ((m = t.match(/^收午([\d.]+)$/))) o.wl = +m[1];
+          else if ((m = t.match(/^收晚([\d.]+)$/))) o.wd = +m[1];
           else if ((m = t.match(/^前置([\d.]+)$/))) o.pre = +m[1];
           else if (t === "缺席") o.absent = true;
         }
@@ -9448,7 +9450,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         if (mo - (c.start.getMonth() + 1) > 6) y--; else if ((c.start.getMonth() + 1) - mo > 6) y++;
         rest(1);
         cur = Object.assign({ date: new Date(y, mo - 1, +dm[2]), stage: o.stage || "進場", people: [] }, o);
-        cur.lunch = cur.lunch || 0; cur.dinner = cur.dinner || 0;
+        cur.lunch = cur.lunch || 0; cur.dinner = cur.dinner || 0; cur.wl = cur.wl || 0; cur.wd = cur.wd || 0;
         delete cur.absent;
         rec.days.push(cur);
       } else if (cur) {
@@ -9471,6 +9473,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (d.tin || d.tout) t.push(`${d.tin}-${d.tout}`);
       if (d.lunch) t.push("午" + d.lunch);
       if (d.dinner) t.push("晚" + d.dinner);
+      if (d.wl) t.push("收午" + d.wl);
+      if (d.wd) t.push("收晚" + d.wd);
       if (d.adj !== null) t.push("段" + d.adj);
       if (d.note) t.push("註:" + d.note.replace(/\n/g, " "));
       out.push(t.join(" "));
@@ -9479,6 +9483,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         if (p.tin || p.tout) s.push(`${p.tin}-${p.tout}`);
         if (p.lunch !== null) s.push("午" + p.lunch);
         if (p.dinner !== null) s.push("晚" + p.dinner);
+        if (p.wl != null) s.push("收午" + p.wl);
+        if (p.wd != null) s.push("收晚" + p.wd);
         if (p.absent) s.push("缺席");
         if (p.adj !== null) s.push("段" + p.adj);
         if (p.note) s.push("註:" + p.note.replace(/\n/g, " "));
@@ -9649,11 +9655,13 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const tin = (p && p.tin) || sIn || d.tin, tout = (p && p.tout) || sOut || d.tout;
     const lunch = p && p.lunch !== null ? p.lunch : (sl && !(hasE && hasA) ? 0 : d.lunch);
     const dinner = p && p.dinner !== null ? p.dinner : (sl && !(hasA && hasN) ? 0 : d.dinner);
-    const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null);
+    const wl = p && p.wl != null ? p.wl : (sl && !hasE ? 0 : d.wl || 0);
+    const wd = p && p.wd != null ? p.wd : (sl && !hasA ? 0 : d.wd || 0);
+    const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.wl != null || p.wd != null);
     const adj = p && p.adj !== null ? p.adj : (custom ? null : d.adj);
-    return { tin, tout, lunch, dinner, adj, note: p && p.note ? [p.note] : [], seg: segments(tin, tout, lunch, dinner, adj), ex: !!p };
+    return { tin, tout, lunch, dinner, wl, wd, adj, note: p && p.note ? [p.note] : [], seg: segments(tin, tout, lunch, dinner, adj, wl + wd), ex: !!p };
   }
-  const tdSeg = (d) => d.off ? 0 : d.stage === "裝車" ? (d.slot || (d.tin && d.tout) ? (d.adj ?? 1) : null) : segments(d.tin, d.tout, d.lunch, d.dinner, d.adj);
+  const tdSeg = (d) => d.off ? 0 : d.stage === "裝車" ? (d.slot || (d.tin && d.tout) ? (d.adj ?? 1) : null) : segments(d.tin, d.tout, d.lunch, d.dinner, d.adj, (d.wl || 0) + (d.wd || 0));
   // ---- 進場週（週一到週日為一週）與場館 ----
   const monday = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
   function weeksOf(c, rec) {
@@ -9685,6 +9693,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     return `<div class="meal"><span>${key}餐</span><div class="segc">${opts.map(([v, l]) =>
       `<button class="${cls} ${val === v ? "on" : ""}" data-v="${v === null ? "" : v}">${l.replace("未休滿", "未休滿<br>")}${v ? `<i>+${v}</i>` : ""}</button>`).join("")}</div></div>`;
   };
+  const WRAPS = [["wl", "12-13"], ["wd", "17-18"]];
+  const wrapSum = (x) => (x.wl || 0) + (x.wd || 0);
   let wantToday = true, scrollTimer = 0, hiddenAt = 0, ptab = "punch", scrolledFor = null, clearArm = null, phase = "live";
   const PHASE_TABS = window.__tdh && window.__tdh.solo && window.__tdh.solo() && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["mine", "我的時段明細"]] } : window.__tdh && window.__tdh.ui && window.__tdh.ui() !== "C" ? { live: [["punch", "每日打卡"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] } : { live: [["punch", "每日打卡"], ["shot", "截圖"]], close: [["crew", "時段費"], ["sheet", "時段表"], ["give", "時段明細"]] };
   const todayD = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
@@ -9842,10 +9852,10 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const absent = d.people.filter(p => p.absent).map(p => p.name);
     const chips = people.map(n => {
       const x = personDay(d, n), p = d.people.find(q => q.name === n);
-      const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.adj !== null);
+      const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.wl != null || p.wd != null || p.adj !== null);
       return `<button class="pchip ${custom ? "ex" : ""}" data-i="${i}" data-name="${esc(n)}">${esc(n)}${custom ? `<small>${x.tin || "?"}-${x.tout || "?"}</small>` : ""}</button>`;
     }).join("") + absent.map(n => `<button class="pchip off" data-i="${i}" data-name="${esc(n)}">${esc(n)}<small>缺席</small></button>`).join("");
-    const extra = [d.lunch ? `午+${d.lunch}` : "", d.dinner ? `晚+${d.dinner}` : "", lateSeg(d.tin, d.tout) ? `超時+${lateSeg(d.tin, d.tout)}` : "", d.adj !== null ? "手動" : "", ""].filter(Boolean).join("・");
+    const extra = [d.lunch ? `午+${d.lunch}` : "", d.dinner ? `晚+${d.dinner}` : "", wrapSum(d) ? `收拾+${wrapSum(d)}` : "", lateSeg(d.tin, d.tout) ? `超時+${lateSeg(d.tin, d.tout)}` : "", d.adj !== null ? "手動" : "", ""].filter(Boolean).join("・");
     return `<div class="day ${st}" data-i="${i}">
       <div class="dtop"><div><div class="dd">${dw(d.date)}</div><span class="stg s-${d.stage}">${d.stage}</span><span class="pill">${STATE_PILL[st]}</span></div>
         <div class="big ${seg === null ? "empty" : ""}">${seg === null ? "—" : fmtSeg(seg)}<small>段</small></div></div>
@@ -9860,6 +9870,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       <div class="qrow"><span>下班</span>${quick(d.tout, OUT_OPTS, "qout")}</div>
       <details class="more"><summary>誤餐 / 沒上班${extra ? `<span>${esc(extra)}</span>` : ""}</summary>
         ${mealSeg("午", d.lunch, "ml", false)}${mealSeg("晚", d.dinner, "md", false)}
+        <div class="meal wrapup"><span style="width:auto">演後收拾</span><div class="segc">${WRAPS.map(([k, l]) => `<button class="wr ${d[k] ? "on" : ""}" data-k="${k}">${l}<i>+0.25</i></button>`).join("")}</div></div>
         <button class="offbtn ck"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button>
         </details>`}
       <div class="crew"><div class="clabel">特殊上下班時間${window.__tdh.help ? window.__tdh.help("點名字，就能設定他跟你不一樣的地方：上下班時間、誤餐，或當天缺席。沒設定的人都跟你一樣。") : ""}</div>${chips || `<span class="note">還沒有人，請到案子的 Call Time 表格加人</span>`}</div>
@@ -9935,10 +9946,10 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       el.querySelector(".clearDay").onclick = () => {
         if (clearArm !== i) { clearArm = i; render(); return; }
         clearArm = null; if (window.__tdh && window.__tdh.haptic) window.__tdh.haptic();   // 確定清除：震一下
-        Object.assign(d, { off: false, tin: "", tout: "", slot: "", lunch: 0, dinner: 0, adj: null, note: "", people: [] });
+        Object.assign(d, { off: false, tin: "", tout: "", slot: "", lunch: 0, dinner: 0, wl: 0, wd: 0, adj: null, note: "", people: [] });
         openMore.delete(i); saveRec(c); render();
       };
-      el.querySelector(".offbtn").onclick = () => { d.off = !d.off; if (d.off) Object.assign(d, { tin: "", tout: "", slot: "", lunch: 0, dinner: 0, adj: null }); saveRec(c); render(); };
+      el.querySelector(".offbtn").onclick = () => { d.off = !d.off; if (d.off) Object.assign(d, { tin: "", tout: "", slot: "", lunch: 0, dinner: 0, wl: 0, wd: 0, adj: null }); saveRec(c); render(); };
       if (d.off) return;
       if (d.stage === "裝車") {
         el.querySelectorAll(".slot").forEach(b => b.onclick = () => { const empty = tdSeg(d) === null, from = totalSeg(); d.slot = d.slot === b.dataset.s ? "" : b.dataset.s; d.tin = ""; d.tout = ""; saveRec(c); render(); cheer(d, i, empty, from); });
@@ -9964,6 +9975,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       el.querySelector(".more").ontoggle = (e) => { if (e.target.open) openMore.add(i); else openMore.delete(i); };
       el.querySelectorAll(".ml").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.lunch = +b.dataset.v; saveRec(c); render(); extra(d, i, from); });
       el.querySelectorAll(".md").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.dinner = +b.dataset.v; saveRec(c); render(); extra(d, i, from); });
+      el.querySelectorAll(".wr").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d[b.dataset.k] = d[b.dataset.k] ? 0 : 0.25; saveRec(c); render(); extra(d, i, from); });
       const adj = el.querySelector(".adj"); if (adj) adj.onchange = () => { keepOpen(); d.adj = num(adj.value); saveRec(c); render(); };
     });
     document.querySelectorAll(".pchip").forEach(p => p.onclick = () => {
@@ -10142,7 +10154,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if ((multi || p.role === "TD") && col.gkey !== lastG) { body += `<tr class="cs-sep"><td colspan="4">${esc(s.stops ? col.glabel.replace("\n", " ") : col.glabel.replace("\n", "").replace(/（[^）]*）$/, ""))}</td></tr>`; lastG = col.gkey; }
       const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
       const notes = [x.lunch ? `午餐${MEAL_NAME[x.lunch] || ""} +${fmtSeg(x.lunch)}` : "", x.dinner ? `晚餐${MEAL_NAME[x.dinner] || ""} +${fmtSeg(x.dinner)}` : "",
-        ls ? `超過22:00 +${fmtSeg(ls)}` : "", x.adj !== null && x.adj !== undefined ? "手動調整" : ""].concat(x.note || []).filter(Boolean);
+        wrapSum(x) ? `演後收拾 +${fmtSeg(wrapSum(x))}` : "", ls ? `超過22:00 +${fmtSeg(ls)}` : "", x.adj !== null && x.adj !== undefined ? "手動調整" : ""].concat(x.note || []).filter(Boolean);
       body += `<tr><td class="d">${md(col.d.date)}<small>${wk(col.d.date)}</small></td><td class="t">${x.slot ? SLOTS[x.slot] + "裝車" + (x.tin || x.tout ? ` ${esc(x.tin || "?")}–${esc(x.tout || "?")}` : "") : `${esc(x.tin || "?")}–${esc(x.tout || "?")}`}</td>
         <td class="s">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</td><td class="r">${notes.map(n => `<div>${esc(n)}</div>`).join("")}</td></tr>`;
     });
@@ -10164,7 +10176,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       s.allCols.forEach((col, k) => {
         const cell = p.cells[k]; if (!col.d || !cell.text) return;
         const x = cell.raw;
-        const extra = [x.lunch ? mealText("午", x.lunch) : "", x.dinner ? mealText("晚", x.dinner) : "", lateSeg(x.tin, x.tout) ? `超過22:00(${fmtSeg(lateSeg(x.tin, x.tout))}段)` : ""].filter(Boolean);
+        const extra = [x.lunch ? mealText("午", x.lunch) : "", x.dinner ? mealText("晚", x.dinner) : "", wrapSum(x) ? `演後收拾(${fmtSeg(wrapSum(x))}段)` : "", lateSeg(x.tin, x.tout) ? `超過22:00(${fmtSeg(lateSeg(x.tin, x.tout))}段)` : ""].filter(Boolean);
         lines.push(`${dw(col.d.date)}${col.group !== "進場" ? " " + col.group : ""}　${x.tin}-${x.tout}　${fmtSeg(cell.seg)} 段${extra.length ? "\n　└ " + extra.join("、") : ""}`);
       });
       lines.push("", `總時段：${fmtSeg(p.total)} 段`);
@@ -10284,6 +10296,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const p0 = d.people.find(x => x.name === name);
     const cur = Object.assign({ tin: "", tout: "", lunch: null, dinner: null, adj: null, note: "", absent: false }, p0 || {});
     let lunch = cur.lunch, dinner = cur.dinner;
+    const wrap = { wl: cur.wl ?? null, wd: cur.wd ?? null };
     const sheet = $("pSheet");
     sheet.innerHTML = `<div class="sh-in"><b>${esc(name)}・${dw(d.date)} ${d.stage}</b>
       <div class="note">空白＝跟你一樣（${d.tin || "?"}-${d.tout || "?"}）</div>
@@ -10291,7 +10304,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         <label>下班<input id="eOut" inputmode="numeric" maxlength="4" value="${cur.tout}" placeholder="${d.tout}"></label></div>
       <div class="qrow"><span>上班</span>${quick(cur.tin, IN_OPTS, "eqin")}</div>
       <div class="qrow"><span>下班</span>${quick(cur.tout, OUT_OPTS, "eqout")}</div>
-      <div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}</div>
+      <div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}${WRAPS.map(([k, l]) => `<div class="meal"><span style="width:auto">收拾 ${l}</span><div class="segc">${[[null, "同你"], [0, "無"], [0.25, "有"]].map(([v, t]) => `<button class="e${k} ${wrap[k] === v ? "on" : ""}" data-v="${v === null ? "" : v}">${t}${v ? "<i>+0.25</i>" : ""}</button>`).join("")}</div></div>`).join("")}</div>
       <label class="chk"><input type="checkbox" id="eAbs" ${cur.absent ? "checked" : ""}> 當天缺席</label>
       <input id="eAdj" type="hidden" value="${cur.adj ?? ""}">
       <div class="e-note"><div class="e-nh">備註${window.__tdh.help ? window.__tdh.help("可以寫他跟其他人不一樣的原因，例如：下午才到、提早走、請假。會跟著時段表一起留下來，之後對帳比較清楚。") : ""}</div><input id="eNote" value="${esc(cur.note)}" placeholder="${d.stage === "裝車" ? "例如：先搬器材、佈置舞台" : "例如：下午才到"}"></div>
@@ -10304,6 +10317,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       set(b.dataset.v === "" ? null : +b.dataset.v);
     });
     pick("el", v => lunch = v); pick("ed", v => dinner = v);
+    pick("ewl", v => wrap.wl = v); pick("ewd", v => wrap.wd = v);
     const qk = (cls, id) => sheet.querySelectorAll("." + cls).forEach(b => b.onclick = () => {
       const on = b.classList.contains("on"); sheet.querySelectorAll("." + cls).forEach(x => x.classList.remove("on"));
       if (on) $(id).value = ""; else { b.classList.add("on"); $(id).value = b.dataset.t; }
@@ -10312,8 +10326,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     $("eSave").onclick = () => {
       let p = d.people.find(x => x.name === name);
       if (!p) { p = { name }; d.people.push(p); }
-      Object.assign(p, { tin: normTime($("eIn").value), tout: normTime($("eOut").value), lunch, dinner, absent: $("eAbs").checked, adj: num($("eAdj").value), note: $("eNote").value.trim() });
-      if (inTable && !p.absent && !p.tin && !p.tout && p.lunch === null && p.dinner === null && p.adj === null && !p.note) d.people = d.people.filter(x => x !== p);
+      Object.assign(p, { tin: normTime($("eIn").value), tout: normTime($("eOut").value), lunch, dinner, wl: wrap.wl, wd: wrap.wd, absent: $("eAbs").checked, adj: num($("eAdj").value), note: $("eNote").value.trim() });
+      if (inTable && !p.absent && !p.tin && !p.tout && p.lunch === null && p.dinner === null && p.wl === null && p.wd === null && p.adj === null && !p.note) d.people = d.people.filter(x => x !== p);
       saveRec(c); closeSheet(); render();
     };
     if (p0) $("eReset").onclick = () => { d.people = d.people.filter(x => x.name !== name); saveRec(c); closeSheet(); render(); };
@@ -10349,7 +10363,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (x && x.slot) return { text: [SLOTS[x.slot] + (x.tin || x.tout ? ` ${x.tin || "?"}–${x.tout || "?"}` : "")].concat(x.note || []).join("\n"), seg: x.seg === null ? "" : x.seg, raw: x };
       if (!x || (!x.tin && !x.tout)) return { text: "", seg: "" };
       const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
-      const lines = [x.tin || "?", x.tout || "?", mealText("午", x.lunch, true), mealText("晚", x.dinner, true), ls ? "超過2200" : ""].concat(x.note).filter(Boolean);
+      const lines = [x.tin || "?", x.tout || "?", mealText("午", x.lunch, true), mealText("晚", x.dinner, true), wrapSum(x) ? "演後收拾" : "", ls ? "超過2200" : ""].concat(x.note).filter(Boolean);
       return { text: lines.join("\n"), seg: x.seg === null ? "" : x.seg, raw: x };
     };
     const at = (name) => (d) => attendees(d, tmap).includes(name);
@@ -10374,7 +10388,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const person = (name, role) => {
       let total = 0;
       const cells = allCols.map(col => {
-        const x = role === "TD" ? { slot: col.d.slot, tin: col.d.tin, tout: col.d.tout, lunch: col.d.lunch, dinner: col.d.dinner, adj: col.d.adj, note: col.d.note ? [col.d.note] : [], seg: tdSeg(col.d) }
+        const x = role === "TD" ? { slot: col.d.slot, tin: col.d.tin, tout: col.d.tout, lunch: col.d.lunch, dinner: col.d.dinner, wl: col.d.wl, wd: col.d.wd, adj: col.d.adj, note: col.d.note ? [col.d.note] : [], seg: tdSeg(col.d) }
           : (attendees(col.d, tmap).includes(name) ? personDay(col.d, name) : null);
         const cc = cellOf(x); if (typeof cc.seg === "number") total += cc.seg; return cc;
       });
@@ -10809,6 +10823,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         const t = [];
         if (x.lunch) t.push(`午+${fmtSeg(x.lunch)}`);
         if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
+        if ((x.wl || 0) + (x.wd || 0)) t.push(`收+${fmtSeg((x.wl || 0) + (x.wd || 0))}`);
         const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
         if (ls) t.push(`超+${fmtSeg(ls)}`);
         (x.note || []).forEach(n => t.push(n));
@@ -10838,7 +10853,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const ft = row(), sumCol = (c) => `=SUM(${colL(c)}${personStart + 1}:${colL(c)}${last})`;
     ft[C.dEnd - 1 >= C.day0 ? C.dEnd - 1 : C.prep] = "總計"; ft[C.total] = sumCol(C.total); ft[C.pay] = sumCol(C.pay); ft[C.send] = sumCol(C.send);
     const legEnd = C.dEnd - 1 >= C.day0 ? C.prep + 1 : C.prep;   // 午+／晚+／超+ 說明放在總計列左邊（姓名～前置）
-    ft[C.name] = "午+ 午餐誤餐　晚+ 晚餐誤餐　超+ 超過 22:00";
+    ft[C.name] = "午+ 午餐誤餐　晚+ 晚餐誤餐　收+ 演後收拾　超+ 超過 22:00";
     rows.push(ft);
     rows.push(row());
     const ruleR = rows.length; const ru = row(); ru[C.name] = ruleLines(s.late).join("\n"); rows.push(ru);
@@ -10974,6 +10989,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const t = [];
       if (x.lunch) t.push(`午+${fmtSeg(x.lunch)}`);
       if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
+      if ((x.wl || 0) + (x.wd || 0)) t.push(`收+${fmtSeg((x.wl || 0) + (x.wd || 0))}`);
       const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
       if (ls) t.push(`超+${fmtSeg(ls)}`);
       (x.note || []).forEach(n => t.push(n));
@@ -10993,7 +11009,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       h += `<tr class="c-bb${z}"><td>${p.prepSeg !== "" ? `<span class="c-s">${fmtSeg(p.prepSeg)}</span>` : ""}</td>`
         + p.cells.map(cell => cell.text && cell.raw ? `<td><span class="c-s">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</span></td>` : `<td></td>`).join("") + `</tr>`;
     });
-    h += `<tr class="c-t"><td colspan="4" class="c-tl"><span class="c-l"><i>午+</i>午餐誤餐　<i>晚+</i>晚餐誤餐　<i>超+</i>超過 22:00</span></td><td colspan="${s.allCols.length}" class="c-tr">總計</td><td class="c-b">${fmtSeg(segs)}</td><td class="c-b c-m">$${money(grand)}</td></tr></table>
+    h += `<tr class="c-t"><td colspan="4" class="c-tl"><span class="c-l"><i>午+</i>午餐誤餐　<i>晚+</i>晚餐誤餐　<i>收+</i>演後收拾　<i>超+</i>超過 22:00</span></td><td colspan="${s.allCols.length}" class="c-tr">總計</td><td class="c-b">${fmtSeg(segs)}</td><td class="c-b c-m">$${money(grand)}</td></tr></table>
       <div class="c-f">${ruleLines(s.late).map(esc).join("<br>")}</div></div>`;
     return h;
   }
@@ -11093,6 +11109,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const t = [];
       if (x.lunch) t.push(`午+${fmtSeg(x.lunch)}`);
       if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
+      if ((x.wl || 0) + (x.wd || 0)) t.push(`收+${fmtSeg((x.wl || 0) + (x.wd || 0))}`);
       const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
       if (ls) t.push(`超+${fmtSeg(ls)}`);
       if (x.adj !== null && x.adj !== undefined) t.push("手動");

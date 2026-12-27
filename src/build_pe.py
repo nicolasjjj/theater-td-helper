@@ -723,3 +723,40 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-27 演後收拾：12-13、17-18 各 +0.25 段（不算誤餐）
+for _a, _b in [
+    ('function segments(tin, tout, lunch, dinner, adj) {', 'function segments(tin, tout, lunch, dinner, adj, wrap) {'),
+    ('return s + (lunch || 0) + (dinner || 0);', 'return s + (lunch || 0) + (dinner || 0) + (wrap || 0);'),
+    ('const o = { tin: "", tout: "", lunch: null, dinner: null, adj: null, note };', 'const o = { tin: "", tout: "", lunch: null, dinner: null, wl: null, wd: null, adj: null, note };'),
+    ('          else if ((m = t.match(/^段([\\d.]+)$/))) o.adj = +m[1];\n', '          else if ((m = t.match(/^段([\\d.]+)$/))) o.adj = +m[1];\n          else if ((m = t.match(/^收午([\\d.]+)$/))) o.wl = +m[1];\n          else if ((m = t.match(/^收晚([\\d.]+)$/))) o.wd = +m[1];\n'),
+    ('cur.lunch = cur.lunch || 0; cur.dinner = cur.dinner || 0;', 'cur.lunch = cur.lunch || 0; cur.dinner = cur.dinner || 0; cur.wl = cur.wl || 0; cur.wd = cur.wd || 0;'),
+    ('      if (d.dinner) t.push("晚" + d.dinner);\n', '      if (d.dinner) t.push("晚" + d.dinner);\n      if (d.wl) t.push("收午" + d.wl);\n      if (d.wd) t.push("收晚" + d.wd);\n'),
+    ('        if (p.dinner !== null) s.push("晚" + p.dinner);\n', '        if (p.dinner !== null) s.push("晚" + p.dinner);\n        if (p.wl != null) s.push("收午" + p.wl);\n        if (p.wd != null) s.push("收晚" + p.wd);\n'),
+    ('const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null);\n', 'const wl = p && p.wl != null ? p.wl : (sl && !hasE ? 0 : d.wl || 0);\n    const wd = p && p.wd != null ? p.wd : (sl && !hasA ? 0 : d.wd || 0);\n    const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.wl != null || p.wd != null);\n'),
+    ('return { tin, tout, lunch, dinner, adj, note: p && p.note ? [p.note] : [], seg: segments(tin, tout, lunch, dinner, adj), ex: !!p };', 'return { tin, tout, lunch, dinner, wl, wd, adj, note: p && p.note ? [p.note] : [], seg: segments(tin, tout, lunch, dinner, adj, wl + wd), ex: !!p };'),
+    (': segments(d.tin, d.tout, d.lunch, d.dinner, d.adj);', ': segments(d.tin, d.tout, d.lunch, d.dinner, d.adj, (d.wl || 0) + (d.wd || 0));'),
+    ('let wantToday = true, scrollTimer = 0,', 'const WRAPS = [["wl", "12-13"], ["wd", "17-18"]];\n  const wrapSum = (x) => (x.wl || 0) + (x.wd || 0);\n  let wantToday = true, scrollTimer = 0,'),
+    ('const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.adj !== null);', 'const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.wl != null || p.wd != null || p.adj !== null);'),
+    ('d.dinner ? `晚+${d.dinner}` : "", lateSeg', 'd.dinner ? `晚+${d.dinner}` : "", wrapSum(d) ? `收拾+${wrapSum(d)}` : "", lateSeg'),
+    ('${mealSeg("晚", d.dinner, "md", false)}\n', '${mealSeg("晚", d.dinner, "md", false)}\n        <div class="meal wrapup"><span style="width:auto">演後收拾</span><div class="segc">${WRAPS.map(([k, l]) => `<button class="wr ${d[k] ? "on" : ""}" data-k="${k}">${l}<i>+0.25</i></button>`).join("")}</div></div>\n'),
+    ('      const adj = el.querySelector(".adj"); if (adj)', '      el.querySelectorAll(".wr").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d[b.dataset.k] = d[b.dataset.k] ? 0 : 0.25; saveRec(c); render(); extra(d, i, from); });\n      const adj = el.querySelector(".adj"); if (adj)'),
+    ('Object.assign(d, { off: false, tin: "", tout: "", slot: "", lunch: 0, dinner: 0, adj: null, note: "", people: [] });', 'Object.assign(d, { off: false, tin: "", tout: "", slot: "", lunch: 0, dinner: 0, wl: 0, wd: 0, adj: null, note: "", people: [] });'),
+    ('if (d.off) Object.assign(d, { tin: "", tout: "", slot: "", lunch: 0, dinner: 0, adj: null });', 'if (d.off) Object.assign(d, { tin: "", tout: "", slot: "", lunch: 0, dinner: 0, wl: 0, wd: 0, adj: null });'),
+    ('let lunch = cur.lunch, dinner = cur.dinner;\n', 'let lunch = cur.lunch, dinner = cur.dinner;\n    const wrap = { wl: cur.wl ?? null, wd: cur.wd ?? null };\n'),
+    ('${mealSeg("晚", dinner, "ed", true)}</div>', '${mealSeg("晚", dinner, "ed", true)}${WRAPS.map(([k, l]) => `<div class="meal"><span style="width:auto">收拾 ${l}</span><div class="segc">${[[null, "同你"], [0, "無"], [0.25, "有"]].map(([v, t]) => `<button class="e${k} ${wrap[k] === v ? "on" : ""}" data-v="${v === null ? "" : v}">${t}${v ? "<i>+0.25</i>" : ""}</button>`).join("")}</div></div>`).join("")}</div>'),
+    ('pick("el", v => lunch = v); pick("ed", v => dinner = v);', 'pick("el", v => lunch = v); pick("ed", v => dinner = v);\n    pick("ewl", v => wrap.wl = v); pick("ewd", v => wrap.wd = v);'),
+    ('lunch, dinner, absent: $("eAbs").checked,', 'lunch, dinner, wl: wrap.wl, wd: wrap.wd, absent: $("eAbs").checked,'),
+    ('p.lunch === null && p.dinner === null && p.adj === null && !p.note)', 'p.lunch === null && p.dinner === null && p.wl === null && p.wd === null && p.adj === null && !p.note)'),
+    ('lunch: col.d.lunch, dinner: col.d.dinner, adj: col.d.adj,', 'lunch: col.d.lunch, dinner: col.d.dinner, wl: col.d.wl, wd: col.d.wd, adj: col.d.adj,'),
+    ('mealText("晚", x.dinner, true), ls ? "超過2200" : ""]', 'mealText("晚", x.dinner, true), wrapSum(x) ? "演後收拾" : "", ls ? "超過2200" : ""]'),
+    ('ls ? `超過22:00 +${fmtSeg(ls)}` : "",', 'wrapSum(x) ? `演後收拾 +${fmtSeg(wrapSum(x))}` : "", ls ? `超過22:00 +${fmtSeg(ls)}` : "",'),
+    ('x.dinner ? mealText("晚", x.dinner) : "", lateSeg', 'x.dinner ? mealText("晚", x.dinner) : "", wrapSum(x) ? `演後收拾(${fmtSeg(wrapSum(x))}段)` : "", lateSeg'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
+
+# 2026-12-27 演後收拾：時段表預覽的補充文字
+_a = 'if (x.adj !== null && x.adj !== undefined) t.push("手動");'
+assert h.count(_a) == 1, _a
+h = h.replace(_a, 'if ((x.wl || 0) + (x.wd || 0)) t.push(`收+${fmtSeg((x.wl || 0) + (x.wd || 0))}`);\n      ' + _a, 1)

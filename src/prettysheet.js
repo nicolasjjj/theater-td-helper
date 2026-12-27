@@ -47,6 +47,7 @@
         const t = [];
         if (x.lunch) t.push(`午+${fmtSeg(x.lunch)}`);
         if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
+        if ((x.wl || 0) + (x.wd || 0)) t.push(`收+${fmtSeg((x.wl || 0) + (x.wd || 0))}`);
         const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
         if (ls) t.push(`超+${fmtSeg(ls)}`);
         (x.note || []).forEach(n => t.push(n));
@@ -75,7 +76,7 @@
     const ft = row(), sumCol = (c) => `=SUM(${colL(c)}${personStart + 1}:${colL(c)}${last})`;
     ft[C.dEnd - 1 >= C.day0 ? C.dEnd - 1 : C.prep] = "總計"; ft[C.total] = sumCol(C.total); ft[C.pay] = sumCol(C.pay); ft[C.send] = sumCol(C.send);
     const legEnd = C.dEnd - 1 >= C.day0 ? C.prep + 1 : C.prep;   // 午+／晚+／超+ 說明放在總計列左邊（姓名～前置）
-    ft[C.name] = "午+ 午餐誤餐　晚+ 晚餐誤餐　超+ 超過 22:00";
+    ft[C.name] = "午+ 午餐誤餐　晚+ 晚餐誤餐　收+ 演後收拾　超+ 超過 22:00";
     rows.push(ft);
     rows.push(row());
     const ruleR = rows.length; const ru = row(); ru[C.name] = ruleLines(s.late).join("\n"); rows.push(ru);
@@ -211,6 +212,7 @@
       const t = [];
       if (x.lunch) t.push(`午+${fmtSeg(x.lunch)}`);
       if (x.dinner) t.push(`晚+${fmtSeg(x.dinner)}`);
+      if ((x.wl || 0) + (x.wd || 0)) t.push(`收+${fmtSeg((x.wl || 0) + (x.wd || 0))}`);
       const ls = x.adj === null || x.adj === undefined ? lateSeg(x.tin, x.tout) : 0;
       if (ls) t.push(`超+${fmtSeg(ls)}`);
       (x.note || []).forEach(n => t.push(n));
@@ -230,7 +232,7 @@
       h += `<tr class="c-bb${z}"><td>${p.prepSeg !== "" ? `<span class="c-s">${fmtSeg(p.prepSeg)}</span>` : ""}</td>`
         + p.cells.map(cell => cell.text && cell.raw ? `<td><span class="c-s">${cell.seg === "" ? "?" : fmtSeg(cell.seg)}</span></td>` : `<td></td>`).join("") + `</tr>`;
     });
-    h += `<tr class="c-t"><td colspan="4" class="c-tl"><span class="c-l"><i>午+</i>午餐誤餐　<i>晚+</i>晚餐誤餐　<i>超+</i>超過 22:00</span></td><td colspan="${s.allCols.length}" class="c-tr">總計</td><td class="c-b">${fmtSeg(segs)}</td><td class="c-b c-m">$${money(grand)}</td></tr></table>
+    h += `<tr class="c-t"><td colspan="4" class="c-tl"><span class="c-l"><i>午+</i>午餐誤餐　<i>晚+</i>晚餐誤餐　<i>收+</i>演後收拾　<i>超+</i>超過 22:00</span></td><td colspan="${s.allCols.length}" class="c-tr">總計</td><td class="c-b">${fmtSeg(segs)}</td><td class="c-b c-m">$${money(grand)}</td></tr></table>
       <div class="c-f">${ruleLines(s.late).map(esc).join("<br>")}</div></div>`;
     return h;
   }
