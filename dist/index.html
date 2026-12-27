@@ -456,7 +456,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.27-1620";</script>
+<script>window.TDH_VERSION="2026.12.27-2126";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -9934,12 +9934,13 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     const totalSeg = () => rec.days.reduce((s, x) => s + (tdSeg(x) || 0), 0) + (c.prepSeg || 0);
     const cheer = (d, i, wasEmpty, from) => { if (wasEmpty && tdSeg(d) !== null && +d.date === +todayD() && window.__tdh.energy) window.__tdh.energy.punched(i, from, totalSeg(), c.id + ":" + i);
       finale(d, wasEmpty); };
-    // 案子最後一天打卡完成：全螢幕慶祝（每個案子只放一次）
+    // 整檔最後一個空格填完（不管先後順序）：全螢幕慶祝
     const finale = (d, wasEmpty) => {
       try {
-        if (!wasEmpty || tdSeg(d) === null || d.off || d !== rec.days[rec.days.length - 1] || +d.date > +todayD() || !window.__tdh.energy) return;
+        const filled = (x) => x.off || tdSeg(x) !== null;
+        if (!wasEmpty || !filled(d) || !rec.days.every(filled) || +rec.days[rec.days.length - 1].date > +todayD() || !window.__tdh.energy) return;
         // 測試期間：不限制只放一次，每次最後一天打卡完成都會放
-        const done = rec.days.filter(x => x.stage !== "裝車" && tdSeg(x) !== null).length;
+        const done = rec.days.filter(x => x.stage !== "裝車" && !x.off && tdSeg(x) !== null).length;
         window.__tdh.energy.finale({ name: showName(c), days: done, seg: totalSeg() });
       } catch (e) {}
     };
@@ -9953,7 +9954,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         Object.assign(d, { off: false, tin: "", tout: "", slot: "", lunch: 0, dinner: 0, wl: 0, wd: 0, adj: null, note: "", people: [] });
         openMore.delete(i); saveRec(c); render();
       };
-      el.querySelector(".offbtn").onclick = () => { d.off = !d.off; if (d.off) Object.assign(d, { tin: "", tout: "", slot: "", lunch: 0, dinner: 0, wl: 0, wd: 0, adj: null }); saveRec(c); render(); };
+      el.querySelector(".offbtn").onclick = () => { const empty = !d.off && tdSeg(d) === null; d.off = !d.off; if (d.off) Object.assign(d, { tin: "", tout: "", slot: "", lunch: 0, dinner: 0, wl: 0, wd: 0, adj: null }); saveRec(c); render(); finale(d, empty); };
       if (d.off) return;
       if (d.stage === "裝車") {
         el.querySelectorAll(".slot").forEach(b => b.onclick = () => { const empty = tdSeg(d) === null, from = totalSeg(); d.slot = d.slot === b.dataset.s ? "" : b.dataset.s; d.tin = ""; d.tout = ""; saveRec(c); render(); cheer(d, i, empty, from); });

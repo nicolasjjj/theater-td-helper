@@ -816,3 +816,14 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-27 結案慶祝改成：整檔最後一個空格填完就放（不管先後順序）
+for _a, _b in [
+    ('// 案子最後一天打卡完成：全螢幕慶祝（每個案子只放一次）', '// 整檔最後一個空格填完（不管先後順序）：全螢幕慶祝'),
+    ('if (!wasEmpty || tdSeg(d) === null || d.off || d !== rec.days[rec.days.length - 1] || +d.date > +todayD() || !window.__tdh.energy) return;', 'const filled = (x) => x.off || tdSeg(x) !== null;\n        if (!wasEmpty || !filled(d) || !rec.days.every(filled) || +rec.days[rec.days.length - 1].date > +todayD() || !window.__tdh.energy) return;'),
+    ('const done = rec.days.filter(x => x.stage !== "裝車" && tdSeg(x) !== null).length;', 'const done = rec.days.filter(x => x.stage !== "裝車" && !x.off && tdSeg(x) !== null).length;'),
+    ('el.querySelector(".offbtn").onclick = () => { d.off = !d.off;', 'el.querySelector(".offbtn").onclick = () => { const empty = !d.off && tdSeg(d) === null; d.off = !d.off;'),
+    ('wl: 0, wd: 0, adj: null }); saveRec(c); render(); };\n      if (d.off) return;', 'wl: 0, wd: 0, adj: null }); saveRec(c); render(); finale(d, empty); };\n      if (d.off) return;'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
