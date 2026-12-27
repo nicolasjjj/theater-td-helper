@@ -456,7 +456,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.27-2136";</script>
+<script>window.TDH_VERSION="2026.12.27-2329";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -9139,7 +9139,6 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         return cr.height > window.innerHeight - 24 || card.scrollWidth > card.clientWidth + 1 || edge; };
     while (over() && fs > 7) { fs -= 0.5; card.style.fontSize = fs + "px"; }
       { const tt = card.querySelector(".crewlist .shot-t, .shot-t"); if (tt && card.classList.contains("crewlist")) { let k = card.classList.contains("tblv") ? 1.55 : 1.2; tt.style.fontSize = k + "em"; while (tt.scrollWidth > tt.clientWidth + 1 && k > 0.6) { k -= 0.05; tt.style.fontSize = k + "em"; } } }
-    setTimeout(() => { const t = o.querySelector(".shot-hint"); if (t) t.classList.add("gone"); }, 4000);
   }
   // 問人進度往右滑：直接打開這個人的「＋ Crew」選日期
   window.__findCrew = async (cid, pid) => {
@@ -10077,7 +10076,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       else { inner.style.transform = `scale(${k})`; box.style.width = w * k + "px"; box.style.height = h * k + "px"; }
     };
     fit();
-    const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 4500);
+   
     // 兩指縮放、放大後一指拖曳；點兩下放大／還原；沒放大時點一下關閉
     let z = 1, tx = 0, ty = 0, st = null, moved = false, lastTap = 0, tapT = null;
     const apply = (anim) => { box.style.transition = anim ? "transform .25s cubic-bezier(.2,.8,.2,1)" : "none"; box.style.transform = z === 1 && !tx && !ty ? "" : `translate(${tx}px,${ty}px) scale(${z})`; };
@@ -10138,7 +10137,6 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       if (tooSmall || overflow) { o.classList.remove("show"); showWide(`<div class="shot-in land as-wide">${html}</div>`); return; }
     }
     const onR = () => setTimeout(() => { fit(); if (card.classList.contains("tax")) fitTax(); }, 120); window.addEventListener("resize", onR);
-    const hint = o.querySelector(".shot-hint"); setTimeout(() => hint.classList.add("gone"), 4000);
     o.onclick = () => { o.classList.remove("show"); window.removeEventListener("resize", onR); };
   }
   // ---------- 給 Crew：表格截圖 ----------
@@ -11271,6 +11269,33 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
   document.addEventListener("mousedown", (e) => { if (open && e.target.closest && e.target.closest(".ak-ov button")) e.preventDefault(); }, true);
 })();
 
+</script>
+<style>
+  .shot-hint{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:18px;padding:12px 16px 10px}
+  .shot-hint .sh-row{display:flex;align-items:center;gap:18px;font-size:14px;font-weight:600}
+  .shot-hint label{display:flex;align-items:center;gap:7px;padding:6px 0;cursor:pointer}
+  .shot-hint input{width:18px;height:18px;margin:0;accent-color:#7fb8a2}
+  .shot-hint{padding:14px 40px 8px 20px}
+  .shot-hint button{position:absolute;top:2px;right:2px;width:36px;height:36px;border:0;background:transparent;color:#fff;font:inherit;font-size:22px;font-weight:400;line-height:1;cursor:pointer}
+</style>
+<script>
+// 全螢幕截圖提示：不會自動消失，可按右上角 × 收起，也可勾「下次不再顯示」
+(() => {
+  const layer = document.getElementById("shotLayer"), KEY = "tdh.shothint.off";
+  if (!layer) return;
+  const off = () => { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } };
+  new MutationObserver(() => {
+    const h = layer.querySelector(".shot-hint:not([data-x])");
+    if (!h) return;
+    if (off()) return h.remove();
+    h.dataset.x = "1";
+    h.insertAdjacentHTML("beforeend", `<div class="sh-row"><label><input type="checkbox">下次不再顯示</label></div><button type="button" aria-label="關閉">×</button>`);
+    // 點提示本身不要連整個畫面一起關掉
+    ["click", "touchstart", "touchend"].forEach(t => h.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+    h.querySelector("input").onchange = (e) => { try { e.target.checked ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY); } catch (er) {} };
+    h.querySelector("button").onclick = () => h.remove();
+  }).observe(layer, { childList: true });
+})();
 </script>
 </body>
 </html>
