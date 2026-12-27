@@ -772,3 +772,31 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-27 演後收拾併進午餐／晚餐那兩排，與誤餐擇一
+for _a, _b in [
+    ('const mealSeg = (key, val, cls, withInherit) => {\n    const opts = (withInherit ? [[null, "同你"]] : []).concat(MEAL_OPTS);\n    return `<div class="meal"><span>${key}餐</span><div class="segc">${opts.map(([v, l]) =>\n      `<button class="${cls} ${val === v ? "on" : ""}" data-v="${v === null ? "" : v}">${l.replace("未休滿", "未休滿<br>")}${v ? `<i>+${v}</i>` : ""}</button>`).join("")}</div></div>`;\n  };', 'const mealSeg = (key, val, cls, withInherit, wrap) => {\n    const opts = (withInherit ? [[null, "同你"]] : []).concat(MEAL_OPTS);\n    return `<div class="meal"><span>${key}餐</span><div class="segc">${opts.map(([v, l]) =>\n      `<button class="${cls} ${!wrap && val === v ? "on" : ""}" data-v="${v === null ? "" : v}">${l.replace("未休滿", "未休滿<br>")}${v ? `<i>+${v}</i>` : ""}</button>`).join("")}<button class="${cls} ${wrap ? "on" : ""}" data-v="w">演後收拾<br><i>+0.25</i></button></div></div>`;\n  };'),
+    ('<summary>誤餐 / 超時 / 沒上班${extra', '<summary>誤餐 / 演後收拾 / 沒上班${extra'),
+    ('${mealSeg("午", d.lunch, "ml", false)}${mealSeg("晚", d.dinner, "md", false)}', '${mealSeg("午", d.lunch, "ml", false, d.wl)}${mealSeg("晚", d.dinner, "md", false, d.wd)}'),
+    ('\n        <div class="meal wrapup"><span>演出<br>超時</span><div class="segc">${[["", "沒超時"], ["wl", "12-13演後收拾<br>+0.25"], ["wd", "17-18演後收拾<br>+0.25"]].map(([k, l]) => `<button class="wr ${(k ? d[k] : !wrapSum(d)) ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div></div>', ''),
+    ('${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}', '${mealSeg("午", lunch, "el", true, wrap.wl)}${mealSeg("晚", dinner, "ed", true, wrap.wd)}'),
+    ('<div class="meal wrapup"><span>演出<br>超時</span><div class="segc">${[["", "同你"], ["n", "沒超時"], ["wl", "12-13收拾<br>+0.25"], ["wd", "17-18收拾<br>+0.25"]].map(([k, l]) => `<button class="ewr ${k === (wrap.wl === null && wrap.wd === null ? "" : wrap.wl ? "wl" : wrap.wd ? "wd" : "n") ? "on" : ""}" data-v="${k}">${l}</button>`).join("")}</div></div>', ''),
+    ('\n    sheet.querySelectorAll(".ewr").forEach(b => b.onclick = () => {\n      sheet.querySelectorAll(".ewr").forEach(x => x.classList.remove("on")); b.classList.add("on");\n      const k = b.dataset.v; wrap.wl = k ? (k === "wl" ? 0.25 : 0) : null; wrap.wd = k ? (k === "wd" ? 0.25 : 0) : null;\n    });', ''),
+    ('\n      el.querySelectorAll(".wr").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.wl = b.dataset.k === "wl" ? 0.25 : 0; d.wd = b.dataset.k === "wd" ? 0.25 : 0; saveRec(c); render(); extra(d, i, from); });', ''),
+    ('d.lunch = +b.dataset.v; saveRec', 'const w = b.dataset.v === "w"; d.lunch = w ? 0 : +b.dataset.v; d.wl = w ? 0.25 : 0; saveRec'),
+    ('d.dinner = +b.dataset.v; saveRec', 'const w = b.dataset.v === "w"; d.dinner = w ? 0 : +b.dataset.v; d.wd = w ? 0.25 : 0; saveRec'),
+    ('set(b.dataset.v === "" ? null : +b.dataset.v);', 'set(b.dataset.v === "" ? null : b.dataset.v === "w" ? "w" : +b.dataset.v);'),
+    ('pick("el", v => lunch = v); pick("ed", v => dinner = v);', 'pick("el", v => { wrap.wl = v === null ? null : v === "w" ? 0.25 : 0; lunch = v === "w" ? 0 : v; });\n    pick("ed", v => { wrap.wd = v === null ? null : v === "w" ? 0.25 : 0; dinner = v === "w" ? 0 : v; });'),
+    ('const lunch = p && p.lunch !== null ? p.lunch :', 'let lunch = p && p.lunch !== null ? p.lunch :'),
+    ('const dinner = p && p.dinner !== null ? p.dinner :', 'let dinner = p && p.dinner !== null ? p.dinner :'),
+    ('const wl = p && p.wl != null ? p.wl : (sl && !hasE ? 0 : d.wl || 0);', 'const wl = p && p.wl != null ? p.wl : ((p && p.lunch !== null) || (sl && !hasE) ? 0 : d.wl || 0);'),
+    ('const wd = p && p.wd != null ? p.wd : (sl && !hasA ? 0 : d.wd || 0);\n', 'const wd = p && p.wd != null ? p.wd : ((p && p.dinner !== null) || (sl && !hasA) ? 0 : d.wd || 0);\n    if (wl) lunch = 0;\n    if (wd) dinner = 0;\n'),
+    ('cur.wl = cur.wl || 0; cur.wd = cur.wd || 0;', 'cur.wl = cur.wl || 0; cur.wd = cur.wd || 0; if (cur.wl) cur.lunch = 0; if (cur.wd) cur.dinner = 0;'),
+    ('.meal.wrapup>span{line-height:1.4}', '#eMeals .segc i{display:block;margin:0}'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
+
+_a = '#eMeals .segc i{display:block;margin:0}'
+assert h.count(_a) == 1
+h = h.replace(_a, '#eMeals .segc i{display:block;margin:0}\n  .day .meal button{white-space:nowrap} .day .meal button[data-v="0"]{flex:.6}', 1)
