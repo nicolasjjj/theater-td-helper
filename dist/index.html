@@ -456,7 +456,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.27-2126";</script>
+<script>window.TDH_VERSION="2026.12.27-2136";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -8256,7 +8256,6 @@
   // day：今天那一格的 index；from／to：打卡前後的累積段數
   async function go(day, from, to, level) {
     try {
-      if (!T.isOwner || !(await T.isOwner())) return;
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       play(day, from, to, level);
     } catch (e) { console.warn(e); }
@@ -8399,7 +8398,6 @@
 
   async function finale(info) {
     try {
-      if (!T.isOwner || !(await T.isOwner())) return;
       setTimeout(() => celebrate(info), 2600);   // 等今天打卡的粒子動畫跑完
     } catch (e) { console.warn(e); }
   }
@@ -9939,7 +9937,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       try {
         const filled = (x) => x.off || tdSeg(x) !== null;
         if (!wasEmpty || !filled(d) || !rec.days.every(filled) || +rec.days[rec.days.length - 1].date > +todayD() || !window.__tdh.energy) return;
-        // 測試期間：不限制只放一次，每次最後一天打卡完成都會放
+        // 不限制只放一次：每次最後一個空格填完都會放
         const done = rec.days.filter(x => x.stage !== "裝車" && !x.off && tdSeg(x) !== null).length;
         window.__tdh.energy.finale({ name: showName(c), days: done, seg: totalSeg() });
       } catch (e) {}

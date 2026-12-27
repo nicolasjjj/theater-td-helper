@@ -827,3 +827,12 @@ for _a, _b in [
 ]:
     assert h.count(_a) == 1, _a[:70]
     h = h.replace(_a, _b, 1)
+
+# 2026-12-27 打卡粒子動畫與結案慶祝開放所有人
+for _a, _b in [
+    ('      if (!T.isOwner || !(await T.isOwner())) return;\n      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;\n      play(day, from, to, level);', '      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;\n      play(day, from, to, level);'),
+    ('      if (!T.isOwner || !(await T.isOwner())) return;\n      setTimeout(() => celebrate(info), 2600);', '      setTimeout(() => celebrate(info), 2600);'),
+    ('// 測試期間：不限制只放一次，每次最後一天打卡完成都會放', '// 不限制只放一次：每次最後一個空格填完都會放'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
