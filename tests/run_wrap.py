@@ -103,17 +103,22 @@ async def main():
         await day().locator('.wr[data-k="wd"]').click(); await pg.wait_for_timeout(800)
         one = await big(); print("+17-18:", one); await day().scroll_into_view_if_needed(); await shot("w1")
         await day().locator('.wr[data-k="wl"]').click(); await pg.wait_for_timeout(800)
-        two = await big(); print("+12-13:", two, "|", await day().locator("summary").inner_text())
+        two = await big(); print("12-13:", two, "|", await day().locator("summary").inner_text())
         num = lambda t: float(t.replace("段", ""))
-        assert num(one) == num(before) + .25 and num(two) == num(before) + .5
-        await day().locator('.wr[data-k="wl"]').click(); await pg.wait_for_timeout(2500)
-        assert num(await big()) == num(one)
+        assert num(one) == num(before) + .25 and num(two) == num(one) and await day().locator(".wr.on").count() == 1
+        await day().locator('.wr[data-k=""]').click(); await pg.wait_for_timeout(800)
+        assert num(await big()) == num(before)
+        await day().locator('.wr[data-k="wd"]').click(); await pg.wait_for_timeout(2500)
+        await pg.set_viewport_size({"width": 375, "height": 667}); await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500)
+        await day().locator(".wrapup").evaluate("e => e.scrollIntoView({block: 'center'})"); await shot("w4_narrow")
+        print("overflow:", await day().locator(".wr").evaluate_all("bs => bs.map(b => [b.scrollWidth, b.clientWidth, b.offsetHeight])"))
+        await pg.set_viewport_size({"width": 390, "height": 844}); await pg.emulate_media(color_scheme="light")
         # 修改其他人：預設同你；改成「無」少 0.25
         chip = day().locator(".pchip:not(.add):not(.off)").first
         print("people:", await day().locator(".pchip").all_inner_texts())
         if await chip.count():
             await chip.click(); await pg.wait_for_timeout(600); await shot("w2_editor")
-            await pg.locator('#pSheet .ewd[data-v="0"]').click(); await pg.click("#eSave"); await pg.wait_for_timeout(2500)
+            await pg.locator('#pSheet .ewr[data-v="n"]').click(); await pg.click("#eSave"); await pg.wait_for_timeout(2500)
         print("saved:", [l for l in __import__("re").findall(r"[^\\\n\"]*收晚[^\\\"]*", json.dumps(fc.__dict__, ensure_ascii=False, default=str))][:4])
         await pg.reload(); await pg.wait_for_timeout(6000)
         await pg.click('.tdh-tabbar [data-t="live"]'); await pg.wait_for_timeout(2500)

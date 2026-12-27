@@ -426,6 +426,7 @@
   .big small{font-size:14px;font-weight:500;color:var(--muted)}
   .big.empty{color:var(--line)}
   .meal{display:flex;align-items:center;gap:8px;margin-top:8px} .meal>span{font-size:12px;color:var(--muted);width:28px}
+  .meal.wrapup>span{line-height:1.4}
   .segc{display:flex;flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:2px}
   .segc button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;border-radius:8px;cursor:pointer}
   .segc button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -454,7 +455,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.27-1453";</script>
+<script>window.TDH_VERSION="2026.12.27-1523";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -5594,7 +5595,7 @@
       ["#caseSel", "選案子", "進場中的案子會自動選好，也可以在這裡換。"],
       ["#pSum .sum", "累積時段", "你這一檔累積的段數。點一下看自己的時段明細；下面的進度條是這一檔過了幾天。"],
       ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .times", "每天記上下班", "打上班、下班的時間（例如 0900、2200），或點下面常用的時間，這一天的段數就自動算好。", "union:.qrow"],
-      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、沒上班", "點「誤餐 / 沒上班」就會像這樣展開：午餐、晚餐休息不夠時記誤餐，段數會自動加上去；整天沒來就按「當天沒上班」。", "open"],
+      ["#punchView .stage:not(.st-裝車):not(.st-卸車) .day .more", "誤餐、超時、沒上班", "點「誤餐 / 超時 / 沒上班」就會像這樣展開：午餐、晚餐休息不夠時記誤餐，演後收拾記超時，段數會自動加上去；整天沒來就按「當天沒上班」。", "open"],
       ["#pSheet.show .sh-in", "修改其他人", "有人上下班時間跟你不一樣、誤餐不同或沒來，點下面他的名字就會打開這個畫面：填他自己的上下班、誤餐，或標「缺席」。空白就是跟你一樣。", "tap:#punchView .stage:not(.st-裝車):not(.st-卸車) .day .crew .pchip:not(.add):not(.off)"],
     ],
     close: () => solo() ? [
@@ -9868,9 +9869,9 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       </div>
       <div class="qrow"><span>上班</span>${quick(d.tin, IN_OPTS, "qin")}</div>
       <div class="qrow"><span>下班</span>${quick(d.tout, OUT_OPTS, "qout")}</div>
-      <details class="more"><summary>誤餐 / 沒上班${extra ? `<span>${esc(extra)}</span>` : ""}</summary>
+      <details class="more"><summary>誤餐 / 超時 / 沒上班${extra ? `<span>${esc(extra)}</span>` : ""}</summary>
         ${mealSeg("午", d.lunch, "ml", false)}${mealSeg("晚", d.dinner, "md", false)}
-        <div class="meal wrapup"><span style="width:auto">演後收拾</span><div class="segc">${WRAPS.map(([k, l]) => `<button class="wr ${d[k] ? "on" : ""}" data-k="${k}">${l}<i>+0.25</i></button>`).join("")}</div></div>
+        <div class="meal wrapup"><span>演出<br>超時</span><div class="segc">${[["", "沒超時"], ["wl", "12-13演後收拾<br>+0.25"], ["wd", "17-18演後收拾<br>+0.25"]].map(([k, l]) => `<button class="wr ${(k ? d[k] : !wrapSum(d)) ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div></div>
         <button class="offbtn ck"><span class="box"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>當天沒上班</button>
         </details>`}
       <div class="crew"><div class="clabel">特殊上下班時間${window.__tdh.help ? window.__tdh.help("點名字，就能設定他跟你不一樣的地方：上下班時間、誤餐，或當天缺席。沒設定的人都跟你一樣。") : ""}</div>${chips || `<span class="note">還沒有人，請到案子的 Call Time 表格加人</span>`}</div>
@@ -9975,7 +9976,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       el.querySelector(".more").ontoggle = (e) => { if (e.target.open) openMore.add(i); else openMore.delete(i); };
       el.querySelectorAll(".ml").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.lunch = +b.dataset.v; saveRec(c); render(); extra(d, i, from); });
       el.querySelectorAll(".md").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.dinner = +b.dataset.v; saveRec(c); render(); extra(d, i, from); });
-      el.querySelectorAll(".wr").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d[b.dataset.k] = d[b.dataset.k] ? 0 : 0.25; saveRec(c); render(); extra(d, i, from); });
+      el.querySelectorAll(".wr").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.wl = b.dataset.k === "wl" ? 0.25 : 0; d.wd = b.dataset.k === "wd" ? 0.25 : 0; saveRec(c); render(); extra(d, i, from); });
       const adj = el.querySelector(".adj"); if (adj) adj.onchange = () => { keepOpen(); d.adj = num(adj.value); saveRec(c); render(); };
     });
     document.querySelectorAll(".pchip").forEach(p => p.onclick = () => {
@@ -10304,7 +10305,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         <label>下班<input id="eOut" inputmode="numeric" maxlength="4" value="${cur.tout}" placeholder="${d.tout}"></label></div>
       <div class="qrow"><span>上班</span>${quick(cur.tin, IN_OPTS, "eqin")}</div>
       <div class="qrow"><span>下班</span>${quick(cur.tout, OUT_OPTS, "eqout")}</div>
-      <div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}${WRAPS.map(([k, l]) => `<div class="meal"><span style="width:auto">收拾 ${l}</span><div class="segc">${[[null, "同你"], [0, "無"], [0.25, "有"]].map(([v, t]) => `<button class="e${k} ${wrap[k] === v ? "on" : ""}" data-v="${v === null ? "" : v}">${t}${v ? "<i>+0.25</i>" : ""}</button>`).join("")}</div></div>`).join("")}</div>
+      <div id="eMeals">${mealSeg("午", lunch, "el", true)}${mealSeg("晚", dinner, "ed", true)}<div class="meal wrapup"><span>演出<br>超時</span><div class="segc">${[["", "同你"], ["n", "沒超時"], ["wl", "12-13收拾<br>+0.25"], ["wd", "17-18收拾<br>+0.25"]].map(([k, l]) => `<button class="ewr ${k === (wrap.wl === null && wrap.wd === null ? "" : wrap.wl ? "wl" : wrap.wd ? "wd" : "n") ? "on" : ""}" data-v="${k}">${l}</button>`).join("")}</div></div></div>
       <label class="chk"><input type="checkbox" id="eAbs" ${cur.absent ? "checked" : ""}> 當天缺席</label>
       <input id="eAdj" type="hidden" value="${cur.adj ?? ""}">
       <div class="e-note"><div class="e-nh">備註${window.__tdh.help ? window.__tdh.help("可以寫他跟其他人不一樣的原因，例如：下午才到、提早走、請假。會跟著時段表一起留下來，之後對帳比較清楚。") : ""}</div><input id="eNote" value="${esc(cur.note)}" placeholder="${d.stage === "裝車" ? "例如：先搬器材、佈置舞台" : "例如：下午才到"}"></div>
@@ -10317,7 +10318,10 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       set(b.dataset.v === "" ? null : +b.dataset.v);
     });
     pick("el", v => lunch = v); pick("ed", v => dinner = v);
-    pick("ewl", v => wrap.wl = v); pick("ewd", v => wrap.wd = v);
+    sheet.querySelectorAll(".ewr").forEach(b => b.onclick = () => {
+      sheet.querySelectorAll(".ewr").forEach(x => x.classList.remove("on")); b.classList.add("on");
+      const k = b.dataset.v; wrap.wl = k ? (k === "wl" ? 0.25 : 0) : null; wrap.wd = k ? (k === "wd" ? 0.25 : 0) : null;
+    });
     const qk = (cls, id) => sheet.querySelectorAll("." + cls).forEach(b => b.onclick = () => {
       const on = b.classList.contains("on"); sheet.querySelectorAll("." + cls).forEach(x => x.classList.remove("on"));
       if (on) $(id).value = ""; else { b.classList.add("on"); $(id).value = b.dataset.t; }

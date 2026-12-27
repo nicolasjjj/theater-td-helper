@@ -760,3 +760,15 @@ for _a, _b in [
 _a = 'if (x.adj !== null && x.adj !== undefined) t.push("手動");'
 assert h.count(_a) == 1, _a
 h = h.replace(_a, 'if ((x.wl || 0) + (x.wd || 0)) t.push(`收+${fmtSeg((x.wl || 0) + (x.wd || 0))}`);\n      ' + _a, 1)
+
+# 2026-12-27 演出超時改成單選三格；標題「誤餐 / 超時 / 沒上班」
+for _a, _b in [
+    ('<summary>誤餐 / 沒上班${extra', '<summary>誤餐 / 超時 / 沒上班${extra'),
+    ('<div class="meal wrapup"><span style="width:auto">演後收拾</span><div class="segc">${WRAPS.map(([k, l]) => `<button class="wr ${d[k] ? "on" : ""}" data-k="${k}">${l}<i>+0.25</i></button>`).join("")}</div></div>', '<div class="meal wrapup"><span>演出<br>超時</span><div class="segc">${[["", "沒超時"], ["wl", "12-13演後收拾<br>+0.25"], ["wd", "17-18演後收拾<br>+0.25"]].map(([k, l]) => `<button class="wr ${(k ? d[k] : !wrapSum(d)) ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div></div>'),
+    ('el.querySelectorAll(".wr").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d[b.dataset.k] = d[b.dataset.k] ? 0 : 0.25; saveRec(c); render(); extra(d, i, from); });', 'el.querySelectorAll(".wr").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); d.wl = b.dataset.k === "wl" ? 0.25 : 0; d.wd = b.dataset.k === "wd" ? 0.25 : 0; saveRec(c); render(); extra(d, i, from); });'),
+    ('${WRAPS.map(([k, l]) => `<div class="meal"><span style="width:auto">收拾 ${l}</span><div class="segc">${[[null, "同你"], [0, "無"], [0.25, "有"]].map(([v, t]) => `<button class="e${k} ${wrap[k] === v ? "on" : ""}" data-v="${v === null ? "" : v}">${t}${v ? "<i>+0.25</i>" : ""}</button>`).join("")}</div></div>`).join("")}', '<div class="meal wrapup"><span>演出<br>超時</span><div class="segc">${[["", "同你"], ["n", "沒超時"], ["wl", "12-13收拾<br>+0.25"], ["wd", "17-18收拾<br>+0.25"]].map(([k, l]) => `<button class="ewr ${k === (wrap.wl === null && wrap.wd === null ? "" : wrap.wl ? "wl" : wrap.wd ? "wd" : "n") ? "on" : ""}" data-v="${k}">${l}</button>`).join("")}</div></div>'),
+    ('pick("ewl", v => wrap.wl = v); pick("ewd", v => wrap.wd = v);', 'sheet.querySelectorAll(".ewr").forEach(b => b.onclick = () => {\n      sheet.querySelectorAll(".ewr").forEach(x => x.classList.remove("on")); b.classList.add("on");\n      const k = b.dataset.v; wrap.wl = k ? (k === "wl" ? 0.25 : 0) : null; wrap.wd = k ? (k === "wd" ? 0.25 : 0) : null;\n    });'),
+    ('.meal>span{font-size:12px;color:var(--muted);width:28px}', '.meal>span{font-size:12px;color:var(--muted);width:28px}\n  .meal.wrapup>span{line-height:1.4}'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
