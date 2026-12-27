@@ -447,7 +447,7 @@
   const HAPTIC_SEL = [
     ".tdh-tabbar button",                         // 底部分頁
     "#copy", "[data-copy]", "button.primary",     // 複製訊息、主要按鈕
-    ".qrow button", ".mini.same", ".offbtn",      // 打卡：常用時間、同前一天、沒上班
+    ".qrow button", ".mini.same", ".offbtn", ".segc button", ".slot", ".pchip",      // 打卡：常用時間、同前一天、沒上班
     ".ie-btns .pri", "[data-ok]",                 // 編輯完按「好」存檔
     ".mg-tag", ".me-chips button",                // 選標籤（缺幾、不吃的）
     ".fm-go",                                      // 自動填寫、傳表單

@@ -456,7 +456,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.27-1617";</script>
+<script>window.TDH_VERSION="2026.12.27-1620";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -5319,7 +5319,7 @@
   const HAPTIC_SEL = [
     ".tdh-tabbar button",                         // 底部分頁
     "#copy", "[data-copy]", "button.primary",     // 複製訊息、主要按鈕
-    ".qrow button", ".mini.same", ".offbtn",      // 打卡：常用時間、同前一天、沒上班
+    ".qrow button", ".mini.same", ".offbtn", ".segc button", ".slot", ".pchip",      // 打卡：常用時間、同前一天、沒上班
     ".ie-btns .pri", "[data-ok]",                 // 編輯完按「好」存檔
     ".mg-tag", ".me-chips button",                // 選標籤（缺幾、不吃的）
     ".fm-go",                                      // 自動填寫、傳表單
@@ -9452,7 +9452,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
         if (mo - (c.start.getMonth() + 1) > 6) y--; else if ((c.start.getMonth() + 1) - mo > 6) y++;
         rest(1);
         cur = Object.assign({ date: new Date(y, mo - 1, +dm[2]), stage: o.stage || "進場", people: [] }, o);
-        cur.lunch = cur.lunch || 0; cur.dinner = cur.dinner || 0; cur.wl = cur.wl || 0; cur.wd = cur.wd || 0; if (cur.wl) cur.lunch = 0; if (cur.wd) cur.dinner = 0;
+        cur.lunch = cur.lunch || 0; cur.dinner = cur.dinner || 0; cur.wl = cur.wl || 0; cur.wd = cur.wd || 0; if (cur.wl && cur.wd) cur.wl = 0; if (cur.wl) cur.lunch = 0; if (cur.wd) cur.dinner = 0;
         delete cur.absent;
         rec.days.push(cur);
       } else if (cur) {
@@ -9659,6 +9659,7 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
     let dinner = p && p.dinner !== null ? p.dinner : (sl && !(hasA && hasN) ? 0 : d.dinner);
     const wl = p && p.wl != null ? p.wl : ((p && p.lunch !== null) || (sl && !hasE) ? 0 : d.wl || 0);
     const wd = p && p.wd != null ? p.wd : ((p && p.dinner !== null) || (sl && !hasA) ? 0 : d.wd || 0);
+    if (wl && wd) { if (p && p.wl && !p.wd) wd = 0; else wl = 0; }
     if (wl) lunch = 0;
     if (wd) dinner = 0;
     const custom = p && (p.tin || p.tout || p.lunch !== null || p.dinner !== null || p.wl != null || p.wd != null);
@@ -9976,8 +9977,8 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       const keepOpen = () => { openMore.add(i); };
       el.querySelector(".more").open = openMore.has(i);
       el.querySelector(".more").ontoggle = (e) => { if (e.target.open) openMore.add(i); else openMore.delete(i); };
-      el.querySelectorAll(".ml").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); const w = b.dataset.v === "w"; d.lunch = w ? 0 : +b.dataset.v; d.wl = w ? 0.25 : 0; saveRec(c); render(); extra(d, i, from); });
-      el.querySelectorAll(".md").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); const w = b.dataset.v === "w"; d.dinner = w ? 0 : +b.dataset.v; d.wd = w ? 0.25 : 0; saveRec(c); render(); extra(d, i, from); });
+      el.querySelectorAll(".ml").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); const w = b.dataset.v === "w"; d.lunch = w ? 0 : +b.dataset.v; d.wl = w ? 0.25 : 0; if (w) d.wd = 0; saveRec(c); render(); extra(d, i, from); });
+      el.querySelectorAll(".md").forEach(b => b.onclick = () => { keepOpen(); const from = totalSeg(); const w = b.dataset.v === "w"; d.dinner = w ? 0 : +b.dataset.v; d.wd = w ? 0.25 : 0; if (w) d.wl = 0; saveRec(c); render(); extra(d, i, from); });
       const adj = el.querySelector(".adj"); if (adj) adj.onchange = () => { keepOpen(); d.adj = num(adj.value); saveRec(c); render(); };
     });
     document.querySelectorAll(".pchip").forEach(p => p.onclick = () => {
@@ -10318,8 +10319,9 @@ document.getElementById("pRefresh").addEventListener("click", () => window.__pun
       sheet.querySelectorAll("." + cls).forEach(x => x.classList.remove("on")); b.classList.add("on");
       set(b.dataset.v === "" ? null : b.dataset.v === "w" ? "w" : +b.dataset.v);
     });
-    pick("el", v => { wrap.wl = v === null ? null : v === "w" ? 0.25 : 0; lunch = v === "w" ? 0 : v; });
-    pick("ed", v => { wrap.wd = v === null ? null : v === "w" ? 0.25 : 0; dinner = v === "w" ? 0 : v; });
+    const rest = (cls) => sheet.querySelectorAll("." + cls).forEach(x => x.classList.toggle("on", x.dataset.v === "0"));
+    pick("el", v => { wrap.wl = v === null ? null : v === "w" ? 0.25 : 0; lunch = v === "w" ? 0 : v; if (v === "w" && wrap.wd) { wrap.wd = 0; dinner = 0; rest("ed"); } });
+    pick("ed", v => { wrap.wd = v === null ? null : v === "w" ? 0.25 : 0; dinner = v === "w" ? 0 : v; if (v === "w" && wrap.wl) { wrap.wl = 0; lunch = 0; rest("el"); } });
     const qk = (cls, id) => sheet.querySelectorAll("." + cls).forEach(b => b.onclick = () => {
       const on = b.classList.contains("on"); sheet.querySelectorAll("." + cls).forEach(x => x.classList.remove("on"));
       if (on) $(id).value = ""; else { b.classList.add("on"); $(id).value = b.dataset.t; }

@@ -105,9 +105,11 @@ async def main():
         W = '[data-v="w"]'
         await tap('.md[data-v="0.5"]'); assert num(await big()) == num(before) + .5
         await tap('.md' + W); assert num(await big()) == num(before) + .25 and await day().locator(".md.on").count() == 1
-        await tap('.ml' + W); assert num(await big()) == num(before) + .5
-        await tap('.ml[data-v="0.25"]'); assert num(await big()) == num(before) + .5 and await day().locator(".ml.on").count() == 1
-        await tap('.ml[data-v="0"]'); one = await big(); assert num(one) == num(before) + .25
+        await tap('.ml' + W); assert num(await big()) == num(before) + .25 and await day().locator(".md.on").get_attribute("data-v") == "0"
+        await tap('.md' + W); assert num(await big()) == num(before) + .25 and await day().locator(".ml.on").get_attribute("data-v") == "0"
+        await tap('.ml' + W); await pg.evaluate("window.__vib=0; navigator.vibrate=()=>{window.__vib++; return true}; 0"); 
+        await tap('.ml[data-v="0.25"]'); print("vibrate:", await pg.evaluate("window.__vib")); assert num(await big()) == num(before) + .25 and await day().locator(".ml.on").count() == 1
+        await tap('.ml[data-v="0"]'); await tap('.md' + W); one = await big(); assert num(one) == num(before) + .25
         print("summary:", await day().locator("summary").inner_text())
         await pg.wait_for_timeout(2000)
         await pg.set_viewport_size({"width": 375, "height": 667}); await pg.emulate_media(color_scheme="dark"); await pg.wait_for_timeout(500)
@@ -123,6 +125,8 @@ async def main():
         print("people:", await day().locator(".pchip").all_inner_texts())
         if await chip.count():
             await pg.set_viewport_size({"width": 375, "height": 800}); await chip.click(); await pg.wait_for_timeout(600); await shot("w2_editor")
+            await pg.locator('#pSheet .el[data-v="w"]').click(); await pg.locator('#pSheet .ed[data-v="w"]').click()
+            on = [await pg.locator(f"#pSheet .{c}.on").get_attribute("data-v") for c in ("el", "ed")]; print("editor:", on); assert on == ["0", "w"]
             await pg.locator('#pSheet .ed[data-v="0"]').click(); await pg.click("#eSave"); await pg.wait_for_timeout(2500)
         print("saved:", [l for l in __import__("re").findall(r"[^\\\n\"]*收晚[^\\\"]*", json.dumps(fc.__dict__, ensure_ascii=False, default=str))][:4])
         await pg.reload(); await pg.wait_for_timeout(6000)

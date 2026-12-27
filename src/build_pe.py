@@ -805,3 +805,14 @@ h = h.replace(_a, '#eMeals .segc i{display:block;margin:0}\n  .day .meal button{
 _a, _b = '.day .meal button[data-v="0"]{flex:.6}', '.day .meal .segc button{flex:1 0 67px} .day .meal .segc button[data-v="0"],.day .meal .segc button[data-v="w"]{flex:0 1 57px}'
 assert h.count(_a) == 1
 h = h.replace(_a, _b, 1)
+
+# 2026-12-27 午、晚的演後收拾一天只能選一個
+for _a, _b in [
+    ('d.wl = w ? 0.25 : 0; saveRec', 'd.wl = w ? 0.25 : 0; if (w) d.wd = 0; saveRec'),
+    ('d.wd = w ? 0.25 : 0; saveRec', 'd.wd = w ? 0.25 : 0; if (w) d.wl = 0; saveRec'),
+    ('if (cur.wl) cur.lunch = 0; if (cur.wd) cur.dinner = 0;', 'if (cur.wl && cur.wd) cur.wl = 0; if (cur.wl) cur.lunch = 0; if (cur.wd) cur.dinner = 0;'),
+    ('    if (wl) lunch = 0;\n', '    if (wl && wd) { if (p && p.wl && !p.wd) wd = 0; else wl = 0; }\n    if (wl) lunch = 0;\n'),
+    ('pick("el", v => { wrap.wl = v === null ? null : v === "w" ? 0.25 : 0; lunch = v === "w" ? 0 : v; });\n    pick("ed", v => { wrap.wd = v === null ? null : v === "w" ? 0.25 : 0; dinner = v === "w" ? 0 : v; });', 'const rest = (cls) => sheet.querySelectorAll("." + cls).forEach(x => x.classList.toggle("on", x.dataset.v === "0"));\n    pick("el", v => { wrap.wl = v === null ? null : v === "w" ? 0.25 : 0; lunch = v === "w" ? 0 : v; if (v === "w" && wrap.wd) { wrap.wd = 0; dinner = 0; rest("ed"); } });\n    pick("ed", v => { wrap.wd = v === null ? null : v === "w" ? 0.25 : 0; dinner = v === "w" ? 0 : v; if (v === "w" && wrap.wl) { wrap.wl = 0; lunch = 0; rest("el"); } });'),
+]:
+    assert h.count(_a) == 1, _a[:70]
+    h = h.replace(_a, _b, 1)
