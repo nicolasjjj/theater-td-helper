@@ -105,7 +105,7 @@
   // ---------- 2026-12-07：設定畫面開著時出錯，多記「在哪個畫面、剛按了什麼」 ----------
   // iPhone 只給「Script error.」看不到內容；至少知道是不是發生在第一次設定、按了哪一顆按鈕之後
   let lastTap = "";
-  document.addEventListener("click", (e) => { try { const b = e.target.closest && e.target.closest("button,a,[id]"); lastTap = b ? (b.id || (b.dataset && (b.dataset.who || b.dataset.go)) || b.tagName.toLowerCase()) : ""; } catch (x) {} }, true);
+  document.addEventListener("click", (e) => { try { if (e.target.closest && e.target.closest("[data-tdh-haptic]")) return;   /* 震動用的假點擊，不算「剛按了什麼」 */ const b = e.target.closest && e.target.closest("button,a,[id]"); lastTap = b ? (b.id || (b.dataset && (b.dataset.who || b.dataset.go)) || b.tagName.toLowerCase()) : ""; } catch (x) {} }, true);
   let errN = 0;
   window.addEventListener("error", (e) => {
     try {

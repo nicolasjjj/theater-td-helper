@@ -411,6 +411,8 @@
     try {
       const lb = document.createElement("label"), inp = document.createElement("input");
       inp.type = "checkbox"; inp.setAttribute("switch", ""); lb.setAttribute("aria-hidden", "true"); lb.style.display = "none";
+      // 2026-12-28：這個「按一下」是程式自己按的，不要讓 PostHog 記成點擊（之前每次震動都記一筆，連續震動還被算成「連按」）
+      lb.className = "ph-no-capture"; inp.className = "ph-no-capture"; lb.dataset.tdhHaptic = "1";
       lb.appendChild(inp); document.head.appendChild(lb); lb.click(); lb.remove();
     } catch (e) {}
   }

@@ -456,7 +456,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3">
-<script>window.TDH_VERSION="2026.12.27-2329";</script>
+<script>window.TDH_VERSION="2026.12.28-0903";</script>
 <script>
 // 劇場幫幫｜在 LINE、Facebook、Instagram 等 App 內建瀏覽器打開時：先請大家改用 Safari / Chrome
 // 2026-12-01：Android 一鍵改用 Chrome；iPhone 先試直接跳 Safari，不行再教複製網址；加上 App 畫面預覽；送出使用分析事件
@@ -5283,6 +5283,8 @@
     try {
       const lb = document.createElement("label"), inp = document.createElement("input");
       inp.type = "checkbox"; inp.setAttribute("switch", ""); lb.setAttribute("aria-hidden", "true"); lb.style.display = "none";
+      // 2026-12-28：這個「按一下」是程式自己按的，不要讓 PostHog 記成點擊（之前每次震動都記一筆，連續震動還被算成「連按」）
+      lb.className = "ph-no-capture"; inp.className = "ph-no-capture"; lb.dataset.tdhHaptic = "1";
       lb.appendChild(inp); document.head.appendChild(lb); lb.click(); lb.remove();
     } catch (e) {}
   }
@@ -6020,7 +6022,7 @@
   // ---------- 2026-12-07：設定畫面開著時出錯，多記「在哪個畫面、剛按了什麼」 ----------
   // iPhone 只給「Script error.」看不到內容；至少知道是不是發生在第一次設定、按了哪一顆按鈕之後
   let lastTap = "";
-  document.addEventListener("click", (e) => { try { const b = e.target.closest && e.target.closest("button,a,[id]"); lastTap = b ? (b.id || (b.dataset && (b.dataset.who || b.dataset.go)) || b.tagName.toLowerCase()) : ""; } catch (x) {} }, true);
+  document.addEventListener("click", (e) => { try { if (e.target.closest && e.target.closest("[data-tdh-haptic]")) return;   /* 震動用的假點擊，不算「剛按了什麼」 */ const b = e.target.closest && e.target.closest("button,a,[id]"); lastTap = b ? (b.id || (b.dataset && (b.dataset.who || b.dataset.go)) || b.tagName.toLowerCase()) : ""; } catch (x) {} }, true);
   let errN = 0;
   window.addEventListener("error", (e) => {
     try {
