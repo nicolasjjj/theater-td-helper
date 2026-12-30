@@ -356,6 +356,11 @@
     return data[k];
   }
   const has = (k, name) => (fields[k] || []).includes(name);
+  document.addEventListener("tdh:crew-renamed", () => {
+    if (data.cases) loadKind("cases", true).catch(() => { data.cases = null; });
+    if (data.crew) loadKind("crew", true).catch(() => { data.crew = null; });
+    if (window.__punch && window.__punch.refresh) window.__punch.refresh();
+  });
   const nameOf = (k, id) => { const r = (data[k] || []).find(x => x.id === id); return r ? r[T.SCHEMA[k].fields[0][0]] : ""; };
 
   // 嵌在下方分頁裡：section = "cases"（案子）或 "lists"（Crew、場館、劇團）

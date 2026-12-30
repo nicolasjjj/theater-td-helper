@@ -161,7 +161,66 @@
     if (type === "content") return typeof v === "string" ? v : JSON.stringify(v);
     return String(v);
   }
+  // ---------- Crew 改名（2026-12-30）：Call Time 表格、打卡、備註等是用「名字」記的，改名時一起換 ----------
+  function renameIn(v, a, b) {   // v＝一個案子的欄位；回傳要改的欄位
+    const out = {}, json = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
+    const swap = (x) => String(x || "").trim() === a ? b : x;
+    const cell = (s) => {   // 一格裡的多個名字（、,，換行、/ 或空白隔開）
+      let hit = false;
+      const parts = String(s || "").split(/([、,，\n\/]+)/).map((p, i) => {
+        if (i % 2) return p;
+        if (p.trim() === a) { hit = true; return b; }
+        if (/\s/.test(a)) return p;
+        return p.split(/(\s+)/).map(q => q === a ? (hit = true, b) : q).join("");
+      });
+      if (!hit) return s;
+      const seen = new Set(); let res = "", sep = "";
+      parts.forEach((p, i) => { if (i % 2) { sep = p; return; } const k = p.trim(); if (k === b && seen.has(k)) return; if (k) seen.add(k); res += (res ? sep : "") + p; });
+      return res;
+    };
+    const table = (rows) => rows.map(r => r.map((x, i) => i ? cell(x) : x));
+    const put = (f, s) => { if (s !== String(v[f] || "")) out[f] = s; };
+    const ct = json(v["內容"]);
+    if (ct && Array.isArray(ct.table)) { const t = table(ct.table); if (JSON.stringify(t) !== JSON.stringify(ct.table)) out["內容"] = JSON.stringify(Object.assign({}, ct, { table: t })); }
+    const bk = json(v["Call Time 備份"]);   // 還原備份時也要是新名字
+    if (Array.isArray(bk)) { const n = bk.map(x => Object.assign({}, x, { rows: table(x.rows || []) })); if (JSON.stringify(n) !== JSON.stringify(bk)) out["Call Time 備份"] = JSON.stringify(n); }
+    ["Crew 備註", "Crew 時段"].forEach(f => {
+      const m = json(v[f]); if (!m || !Object.prototype.hasOwnProperty.call(m, a)) return;
+      if (!Object.prototype.hasOwnProperty.call(m, b)) m[b] = m[a];
+      delete m[a]; out[f] = JSON.stringify(m);
+    });
+    const att = json(v["我的出席"]);
+    if (att) {
+      const n = Object.assign({}, att);
+      if (n.sub) n.sub = swap(n.sub);
+      if (n.subs) n.subs = Object.fromEntries(Object.entries(n.subs).map(([k, x]) => [k, swap(x)]));
+      if (JSON.stringify(n) !== JSON.stringify(att)) out["我的出席"] = JSON.stringify(n);
+    }
+    ["負責人姓名", "找我的人"].forEach(f => put(f, String(swap(v[f] || ""))));
+    // 打卡：例外人員「名字 …」、時段費「$名字 金額」、前置「&名字 內容」
+    put("打卡", String(v["打卡"] || "").split(/(<br\s*\/?>|\n)/).map((line, i) => {
+      if (i % 2) return line;
+      const m = line.match(/^(\s*(?:\\*\$|&)?)(\S+)([\s\S]*)$/);
+      return m && m[2] === a ? m[1] + b + m[3] : line;
+    }).join(""));
+    return out;
+  }
+  async function renameCrew(a, b) {
+    const c = await load(true), list = [];
+    c.cases.rows.forEach(rec => { const patch = renameIn(rec.v, a, b); if (Object.keys(patch).length) list.push({ rec, patch }); });
+    if (list.length) await ops(list.map(x => ({ op: "put", kind: "cases", id: x.rec.id, v: x.patch })));
+    list.forEach(x => { Object.assign(x.rec.v, x.patch); if (T.cal && x.patch["我的出席"] !== undefined) T.cal.changed(x.rec.id); });
+    T.snap.drop(k => k === SNAPK);
+    return list.length;
+  }
   async function writeFields(rec, vals) {
+    const oldName = rec.kind === "crew" ? String(rec.v["姓名"] || "").trim() : "", newName = String(vals["姓名"] || "").trim();
+    let rename = !!(oldName && newName && oldName !== newName);
+    if (rename) {
+      const others = (await load()).crew.rows.filter(r => r.id !== rec.id).map(r => String(r.v["姓名"] || "").trim());
+      if (others.includes(newName)) throw err("duplicate", `名單裡已經有「${newName}」了`);
+      if (others.includes(oldName)) rename = false;   // 同名的還有別人：分不出表格上是誰，只改這一筆
+    }
     const patch = {};
     for (const [name, v] of Object.entries(vals)) {
       if (!typeOf(rec.kind, name)) continue;
@@ -170,6 +229,13 @@
     }
     if (Object.keys(patch).length) await ops([{ op: "put", kind: rec.kind, id: rec.id, v: patch }]);
     T.snap.drop(k => k === SNAPK);
+    if (rename) {
+      try { await renameCrew(oldName, newName); }
+      catch (e) {   // 案子沒改成功：名字改回去，再存一次就會整個重做
+        rec.v["姓名"] = oldName; await ops([{ op: "put", kind: "crew", id: rec.id, v: { "姓名": oldName } }]); T.snap.drop(k => k === SNAPK); throw e;
+      }
+      document.dispatchEvent(new CustomEvent("tdh:crew-renamed"));
+    }
     if (rec.kind === "cases" && T.cal && ["案名", "進場日期", "裝車時間", "裝車時刻", "裝車地點", "進場地點", "劇團", "人力分配", "我的出席", "職位", "略過日期"].some(f => f in patch)) T.cal.changed(rec.id);
   }
   async function updateProps(pageId, props) {
@@ -329,7 +395,7 @@
     await writeFields(rec, { "Crew 備註": Object.keys(m).length ? JSON.stringify(m) : "" });
   }
   T.gstore = {
-    getMemo, setMemo,
+    getMemo, setMemo, renameIn,
     prefsGet, prefsSet, surveyGet, surveySet, addBuiltinVenues, importFrom, seedNew, isEmpty,
     ensure, load, queryView, fetchText, updateContent, updateProps, create, duplicate, remove,
     async list(kind, fresh) { const c = await load(!!fresh); return c[kind].rows.map(raw); },
